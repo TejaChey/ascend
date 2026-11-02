@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheyme Style Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink-900:#05060A; --ink-800:#0B0D17; --ink-700:#131733; --indigo-500:#2A2F6B;
+  --gold-400:#F2C14E; --gold-600:#C8902A; --cyan-300:#6FE7F0; --verm-500:#FF4436;
+  --violet-400:#9B7BFF; --parch-100:#EFE7D6; --parch-400:#A69E8E;
+  --common:#9AA0A6; --uncommon:#58C27D; --rare:#4EA8FF; --epic:#9B7BFF; --legend:#F2C14E;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 600px at 20% -10%,#1a1f4a55,transparent 60%),
+             radial-gradient(900px 500px at 100% 10%,#3a1a0a40,transparent 60%),var(--ink-900);
+  color:var(--parch-100);font-family:Inter,system-ui,sans-serif;min-height:100vh;padding:40px 16px 80px;
+}
+header{max-width:1200px;margin:0 auto 36px}
+h1{font-family:Cinzel,serif;font-weight:900;font-size:clamp(32px,6vw,56px);letter-spacing:.06em;
+   background:linear-gradient(180deg,#FFE29A,var(--gold-400) 45%,var(--gold-600));-webkit-background-clip:text;background-clip:text;color:transparent;
+   text-shadow:0 0 40px #F2C14E22}
+header p{color:var(--parch-400);margin-top:8px;max-width:640px;line-height:1.6}
+section{max-width:1200px;margin:0 auto 48px}
+h2{font-family:"Chakra Petch",sans-serif;font-weight:600;letter-spacing:.18em;text-transform:uppercase;font-size:13px;color:var(--cyan-300);margin-bottom:16px}
+
+/* tokens */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.sw{border:1px solid #ffffff14;border-radius:10px;overflow:hidden;background:var(--ink-800)}
+.sw div{height:56px}
+.sw span{display:block;padding:8px 10px;font:500 12px "JetBrains Mono",monospace;color:var(--parch-400)}
+.type{display:grid;gap:14px;background:var(--ink-800);border:1px solid #ffffff10;border-radius:12px;padding:20px}
+.type .t1{font:900 40px Cinzel,serif;color:var(--gold-400);letter-spacing:.05em}
+.type .t2{font:600 18px "Chakra Petch";letter-spacing:.12em;text-transform:uppercase;color:var(--cyan-300)}
+.type .t3{font:700 28px "JetBrains Mono";color:var(--parch-100)}
+.type .t4{font:400 15px Inter;color:var(--parch-400);line-height:1.6;max-width:560px}
+.type small{font:500 11px "JetBrains Mono";color:#6c6a66;display:block;margin-bottom:2px}
+
+/* phones */
+.phones{display:flex;flex-wrap:wrap;gap:28px;justify-content:center}
+.phone{width:340px;max-width:100%;height:700px;border-radius:44px;padding:12px;background:linear-gradient(160deg,#2a2d3a,#0c0d12);
+  box-shadow:0 30px 80px #000c,inset 0 0 0 1px #ffffff18}
+.screen{position:relative;width:100%;height:100%;border-radius:34px;overflow:hidden;
+  background:radial-gradient(400px 300px at 50% 0%,#20265a66,transparent 70%),var(--ink-900)}
+.screen::before{content:"";position:absolute;inset:0;opacity:.05;
+  background-image:repeating-linear-gradient(45deg,var(--gold-400) 0 1px,transparent 1px 14px),repeating-linear-gradient(-45deg,var(--gold-400) 0 1px,transparent 1px 14px)}
+.rain{position:absolute;inset:0;background-image:linear-gradient(transparent 0 92%,#6FE7F022 92% 100%);background-size:2px 60px;animation:rain .8s linear infinite;opacity:.35}
+@keyframes rain{to{background-position:0 60px}}
+.content{position:relative;padding:28px 18px;height:100%;display:flex;flex-direction:column;gap:14px}
+
+/* system panel */
+.panel{position:relative;background:linear-gradient(180deg,#0e1122ee,#080a14ee);border:1px solid #F2C14E55;padding:16px 14px;
+  box-shadow:0 0 0 1px #000,0 0 30px #F2C14E14,inset 0 0 24px #2A2F6B55;animation:inkIn .9s cubic-bezier(.2,.8,.2,1) both}
+.panel::before,.panel::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--gold-400)}
+.panel::before{top:-3px;left:-3px;border-right:none;border-bottom:none}
+.panel::after{bottom:-3px;right:-3px;border-left:none;border-top:none}
+@keyframes inkIn{0%{clip-path:inset(0 100% 0 0);filter:blur(6px)}60%{filter:blur(0)}100%{clip-path:inset(0 0 0 0)}}
+.ph{font:600 12px "Chakra Petch";letter-spacing:.2em;color:var(--cyan-300);text-transform:uppercase;text-align:center;margin-bottom:10px}
+.ph::before{content:"[ "}.ph::after{content:" ]"}
+.title{font:700 20px Cinzel,serif;color:var(--gold-400);text-align:center;letter-spacing:.06em;text-shadow:0 0 18px #F2C14E44}
+
+/* status */
+.status-top{display:flex;align-items:center;gap:14px}
+.portrait{width:92px;height:118px;border:1px solid #F2C14E66;background:
+  radial-gradient(60px 50px at 50% 35%,#9B7BFF55,transparent 70%),
+  linear-gradient(180deg,#1b1f45,#06070c);position:relative;flex:none;overflow:hidden}
+.portrait::after{content:"";position:absolute;left:50%;top:22px;width:34px;height:34px;border-radius:50%;transform:translateX(-50%);background:#0b0c14;box-shadow:0 46px 0 18px #0b0c14}
+.lv{font:900 44px Cinzel,serif;color:var(--parch-100);line-height:1}
+.lv small{font:600 12px "Chakra Petch";letter-spacing:.2em;color:var(--parch-400);display:block}
+.rank{display:inline-block;margin-top:6px;font:700 12px "Chakra Petch";letter-spacing:.14em;color:var(--ink-900);background:var(--gold-400);padding:3px 8px}
+.titleline{font:500 12px Inter;color:var(--violet-400);margin-top:6px}
+.stats{display:grid;gap:9px;margin-top:4px}
+.stat{display:grid;grid-template-columns:38px 1fr 34px;align-items:center;gap:10px;font:600 12px "Chakra Petch";letter-spacing:.1em}
+.bar{height:6px;background:#1a1d33;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--gold-600),var(--gold-400));box-shadow:0 0 10px var(--gold-400);animation:grow 1.2s ease-out both}
+@keyframes grow{from{width:0!important}}
+.num{font:700 13px "JetBrains Mono";color:var(--parch-100);text-align:right}
+.cond{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cond div{border:1px solid #6FE7F033;padding:8px;text-align:center;font:600 10px "Chakra Petch";letter-spacing:.14em;color:var(--parch-400)}
+.cond b{display:block;font:700 16px "JetBrains Mono";color:var(--cyan-300);margin-top:3px}
+
+/* quest */
+.q{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed #ffffff12;font:500 14px "Chakra Petch"}
+.q:last-child{border:none}
+.ring{width:26px;height:26px;border-radius:50%;background:conic-gradient(var(--cyan-300) var(--p),#1c2038 0);display:grid;place-items:center}
+.ring::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--ink-800)}
+.q.done{color:var(--parch-400);text-decoration:line-through;text-decoration-color:var(--gold-400)}
+.q .ev{font:700 12px "JetBrains Mono";color:var(--gold-400)}
+.q .ct{font:700 12px "JetBrains Mono";color:var(--cyan-300)}
+.reward{font:500 12px Inter;color:var(--parch-400);margin-top:10px;line-height:1.6}
+.reward b{color:var(--gold-400);font-weight:600}
+.pool{display:flex;justify-content:space-between;align-items:center;border:1px solid #9B7BFF44;padding:10px 12px;font:600 11px "Chakra Petch";letter-spacing:.12em;color:var(--violet-400)}
+.pool span{font:700 13px "JetBrains Mono";color:var(--parch-100)}
+.btn{margin-top:auto;font:700 14px "Chakra Petch";letter-spacing:.2em;text-transform:uppercase;color:var(--ink-900);
+  background:linear-gradient(180deg,#FFE29A,var(--gold-400));border:none;padding:14px;cursor:pointer;box-shadow:0 0 24px #F2C14E55}
+
+/* penalty */
+.penalty{border-color:#FF443699;box-shadow:0 0 40px #FF443633,inset 0 0 30px #FF443622;animation:inkIn .9s both,shake .15s 1s 2}
+.penalty::before,.penalty::after{border-color:var(--verm-500)}
+.penalty .ph{color:var(--verm-500)}
+.penalty .title{color:var(--verm-500);text-shadow:0 0 18px #FF443666}
+@keyframes shake{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+.vignette{position:absolute;inset:0;box-shadow:inset 0 0 120px #FF443644;pointer-events:none}
+.ptext{font:500 14px "Chakra Petch";line-height:1.7;color:var(--parch-100)}
+.ptext em{color:var(--cyan-300);font-style:normal}
+.timer{font:700 34px "JetBrains Mono";text-align:center;color:var(--parch-100);letter-spacing:.06em}
+.note{font:400 12px Inter;color:var(--parch-400);text-align:center;line-height:1.5}
+
+/* items */
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}
+.item{--c:var(--common);position:relative;background:radial-gradient(120px 90px at 50% 40%,color-mix(in srgb,var(--c) 22%,transparent),transparent 70%),var(--ink-800);
+  border:1px solid color-mix(in srgb,var(--c) 70%,transparent);padding:16px;transition:transform .25s}
+.item:hover{transform:translateY(-4px) rotateX(4deg)}
+.item.legend{animation:shimmer 3s linear infinite;background-size:200% 100%}
+@keyframes shimmer{0%,100%{box-shadow:0 0 18px #F2C14E33}50%{box-shadow:0 0 34px #F2C14E77}}
+.item svg{width:100%;height:90px;display:block;margin-bottom:10px}
+.item h3{font:700 15px Cinzel,serif;color:var(--parch-100);letter-spacing:.03em}
+.item .r{font:600 10px "Chakra Petch";letter-spacing:.18em;text-transform:uppercase;color:var(--c);margin:4px 0 8px}
+.item p{font:400 12px Inter;color:var(--parch-400);line-height:1.5}
+
+/* boss */
+.boss{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;background:linear-gradient(120deg,#130b14,#0b0d17);border:1px solid #ffffff12;padding:24px;align-items:center}
+.boss-art{aspect-ratio:3/4;max-height:360px;background:
+  repeating-linear-gradient(180deg,#6FE7F01a 0 22px,transparent 22px 30px),
+  radial-gradient(80px 60px at 50% 22%,#FF443655,transparent 70%),
+  linear-gradient(180deg,#1b1030,#05060a);border:1px solid #9B7BFF44;position:relative;overflow:hidden}
+.boss-art::after{content:"";position:absolute;left:30%;right:30%;top:12%;bottom:0;background:linear-gradient(180deg,#0006,#000c);clip-path:polygon(50% 0,80% 12%,70% 40%,95% 100%,5% 100%,30% 40%,20% 12%)}
+.boss h3{font:900 28px Cinzel,serif;color:var(--parch-100)}
+.boss .sub{font:600 12px "Chakra Petch";letter-spacing:.18em;text-transform:uppercase;color:var(--violet-400);margin:4px 0 18px}
+.hp{height:14px;background:#1d0d0d;border:1px solid #FF443655;position:relative}
+.hp i{position:absolute;inset:0 auto 0 0;width:62%;background:linear-gradient(90deg,#7a120c,var(--verm-500));box-shadow:0 0 14px #FF443688}
+.hpl{display:flex;justify-content:space-between;font:700 12px "JetBrains Mono";color:var(--parch-400);margin-top:6px}
+.dmg{font:700 22px "JetBrains Mono";color:var(--gold-400);text-shadow:0 0 12px #F2C14E88;animation:float 2.4s ease-out infinite;display:inline-block;margin-top:14px}
+@keyframes float{0%{transform:translateY(8px);opacity:0}20%{opacity:1}100%{transform:translateY(-22px);opacity:0}}
+.boss p{font:400 14px Inter;color:var(--parch-400);line-height:1.6;margin-top:12px}
+
+@media (max-width:720px){.boss{grid-template-columns:1fr}.boss-art{max-height:260px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>CHEYME · INK &amp; GOLD</h1>
+  <p>Style preview for the Ledger interface. Tokens, type and core components as described in 02-art-direction.md. Illustrations here are placeholders. Commissioned art replaces them.</p>
+</header>
+
+<section>
+  <h2>Color tokens</h2>
+  <div class="swatches">
+    <div class="sw"><div style="background:#05060A"></div><span>ink-900</span></div>
+    <div class="sw"><div style="background:#131733"></div><span>ink-700</span></div>
+    <div class="sw"><div style="background:#2A2F6B"></div><span>indigo-500</span></div>
+    <div class="sw"><div style="background:#F2C14E"></div><span>gold-400</span></div>
+    <div class="sw"><div style="background:#6FE7F0"></div><span>cyan-300</span></div>
+    <div class="sw"><div style="background:#FF4436"></div><span>vermilion-500</span></div>
+    <div class="sw"><div style="background:#9B7BFF"></div><span>violet-400</span></div>
+    <div class="sw"><div style="background:#EFE7D6"></div><span>parchment-100</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>Typography</h2>
+  <div class="type">
+    <div><small>Cinzel 900, mythic display</small><div class="t1">The Weakest Hunter</div></div>
+    <div><small>Chakra Petch 600, system panel</small><div class="t2">[ Daily Quest has arrived ]</div></div>
+    <div><small>JetBrains Mono 700, numbers</small><div class="t3">LV. 14 · 2,840 / 3,200 XP</div></div>
+    <div><small>Inter 400, body / story</small><div class="t4">In the ninth week of the Age, the Bearer entered eleven Rifts and fled none. The Ledger notes this without comment.</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Core screens</h2>
+  <div class="phones">
+
+    <!-- Status window -->
+    <div class="phone"><div class="screen"><div class="rain"></div><div class="content">
+      <div class="panel">
+        <div class="ph">Status</div>
+        <div class="status-top">
+          <div class="portrait"></div>
+          <div>
+            <div class="lv"><small>LEVEL</small>14</div>
+            <span class="rank">D-RANK</span>
+            <div class="titleline">Title · One Who Returned</div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="stats">
+          <div class="stat">STR<div class="bar"><i style="width:38%"></i></div><span class="num">23</span></div>
+          <div class="stat">VIT<div class="bar"><i style="width:52%"></i></div><span class="num">31</span></div>
+          <div class="stat">AGI<div class="bar"><i style="width:61%"></i></div><span class="num">37</span></div>
+          <div class="stat">INT<div class="bar"><i style="width:74%"></i></div><span class="num">45</span></div>
+          <div class="stat">PER<div class="bar"><i style="width:44%"></i></div><span class="num">27</span></div>
+          <div class="stat">BND<div class="bar"><i style="width:18%"></i></div><span class="num">11</span></div>
+        </div>
+      </div>
+      <div class="cond">
+        <div>HP<b>78</b></div><div>MP<b>54</b></div><div>FATIGUE<b>22</b></div>
+      </div>
+      <div class="pool">WEEKLY POOL <span>600 XP · 120 G</span></div>
+      <button class="btn">Open Daily Quest</button>
+    </div></div></div>
+
+    <!-- Daily quest -->
+    <div class="phone"><div class="screen"><div class="rain"></div><div class="content">
+      <div class="panel">
+        <div class="ph">Daily Quest has arrived</div>
+        <div class="title">Preparation of the Bearer</div>
+      </div>
+      <div class="panel">
+        <div class="q done"><div class="ring" style="--p:100%"></div>B12 + Vitamin D taken<span class="ev">◆</span></div>
+        <div class="q"><div class="ring" style="--p:50%"></div>DSA problems · arrays<span class="ct">1/2</span></div>
+        <div class="q"><div class="ring" style="--p:30%"></div>Physio routine<span class="ct">6/20</span></div>
+        <div class="q"><div class="ring" style="--p:0%"></div>Rift · 45 min focus<span class="ct">0/45</span></div>
+        <div class="reward">Reward: <b>+120 XP</b> · <b>+30 Gold</b> · INT, STR, VIT gains<br>Condition: <b style="color:var(--cyan-300)">FULL</b> · Resets 04:00</div>
+      </div>
+      <div class="panel" style="animation-delay:.3s">
+        <div class="ph">Intention</div>
+        <div class="ptext">When I finish lunch, I will solve <em>one</em> array problem at my desk.</div>
+      </div>
+      <button class="btn">Enter Rift</button>
+    </div></div></div>
+
+    <!-- Penalty -->
+    <div class="phone"><div class="screen"><div class="vignette"></div><div class="content">
+      <div class="panel penalty">
+        <div class="ph">Warning</div>
+        <div class="title">Penalty Quest</div>
+      </div>
+      <div class="panel penalty" style="animation-delay:.2s">
+        <div class="ptext">Daily Quest: <em>Preparation of the Bearer</em> was not cleared.<br><br>
+        You have been sent to <em>the Ashen Ghats</em>.<br><br>
+        · Clear today's Daily Quest<br>· Survive one 60-minute Rift</div>
+      </div>
+      <div class="timer">17:42:09</div>
+      <div class="note">Clearing this erases the penalty from your active record.<br>Nothing you have earned is taken.</div>
+      <button class="btn" style="background:linear-gradient(180deg,#ff8a7f,var(--verm-500));box-shadow:0 0 24px #FF443655">Accept Penalty</button>
+    </div></div></div>
+
+  </div>
+</section>
+
+<section>
+  <h2>Items · the Bearer's arsenal</h2>
+  <div class="items">
+    <div class="item" style="--c:var(--common)">
+      <svg viewBox="0 0 200 90"><path d="M30 45 L150 40 L172 45 L150 50 Z" fill="#8b8f96"/><rect x="18" y="38" width="14" height="14" fill="#3a3d47"/><circle cx="40" cy="45" r="3" fill="#F2C14E"/></svg>
+      <h3>First Ink</h3><div class="r">Common · Dagger</div><p>Earned on Awakening. Its glyph glows when a quest is cleared.</p>
+    </div>
+    <div class="item" style="--c:var(--rare)">
+      <svg viewBox="0 0 200 90"><path d="M24 56 Q100 64 178 22 Q110 52 34 46 Z" fill="#9aa3b5"/><path d="M60 52 l4 -6 M80 53 l4 -6 M100 52 l4 -6 M120 49 l4 -6 M140 44 l4 -6" stroke="#FF4436" stroke-width="2"/><rect x="10" y="44" width="18" height="10" fill="#4EA8FF"/></svg>
+      <h3>Ghat-Forged Talwar</h3><div class="r">Rare · Talwar</div><p>One notch for every Penalty Quest survived.</p>
+    </div>
+    <div class="item" style="--c:var(--epic)">
+      <svg viewBox="0 0 200 90"><circle cx="100" cy="45" r="34" fill="none" stroke="#c48a3a" stroke-width="10"/><circle cx="100" cy="45" r="27" fill="none" stroke="#9B7BFF" stroke-width="1.5" stroke-dasharray="3 4"/></svg>
+      <h3>Debt-Cutter Chakram</h3><div class="r">Epic · Chakram</div><p>Its inner edge is inscribed with every EMI paid.</p>
+    </div>
+    <div class="item legend" style="--c:var(--legend)">
+      <svg viewBox="0 0 200 90"><path d="M40 40 L160 34 L178 45 L160 56 L40 50 Z" fill="#d9d2c2"/><rect x="22" y="36" width="20" height="18" fill="#F2C14E"/><circle cx="16" cy="45" r="7" fill="none" stroke="#F2C14E" stroke-width="3"/></svg>
+      <h3>Returner's Khanda</h3><div class="r">Legendary · Khanda</div><p>Its hilt is a door knocker. Forged from coming back five times.</p>
+    </div>
+    <div class="item" style="--c:var(--violet-400)">
+      <svg viewBox="0 0 200 90"><path d="M88 18 h24 v10 h-24z" fill="#2A2F6B"/><path d="M84 28 h32 l6 48 h-44z" fill="#1b1f45" stroke="#9B7BFF"/><path d="M84 52 h38 l2 24 h-42z" fill="#2c2a7a"/><circle cx="96" cy="62" r="2" fill="#fff"/><circle cx="108" cy="58" r="1.5" fill="#fff"/></svg>
+      <h3>Elixir of Rest</h3><div class="r">Apothecary · Consumable</div><p>A planned rest day. Nothing is forfeited.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Hollow Lord · boss HP = real metric</h2>
+  <div class="boss">
+    <div class="boss-art"></div>
+    <div>
+      <h3>The Scroll Wraith</h3>
+      <div class="sub">Lord of the Endless Feed</div>
+      <div class="hp"><i></i></div>
+      <div class="hpl"><span>HP 372 / 600</span><span>minutes over budget this week</span></div>
+      <div class="dmg">−45 · Rift cleared</div>
+      <p>Its HP is the week's entertainment time above your budget. Every Rift you clear and every hour under budget wounds it. At 0 HP it breaks for the week. The Wraith can regenerate. You never lose anything.</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>
