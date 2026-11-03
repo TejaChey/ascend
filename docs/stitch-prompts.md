@@ -25,6 +25,50 @@ Tips:
 
 ---
 
+## 0. Canon skin: what to attach for each screen
+
+The manhwa has already been processed: 46 System-window reference pages are in `skins/canon/refs/` (private, git-ignored), cataloged in [07-canon-catalog.md](07-canon-catalog.md). **You don't need to upload the whole manhwa to Stitch.** Attach only the refs listed for each screen.
+
+| Screen | Attach these refs | Component (07 §A) |
+|---|---|---|
+| Style guide | SYS-05, SYS-11, SYS-30, SYS-33, SYS-17 | All five |
+| Awakening / Welcome | SYS-02, SYS-03 | A1 |
+| Contract | SYS-04 | A1 |
+| Status | **SYS-11**, SYS-31 | A1 + A6 Status |
+| Daily Quest | **SYS-05**, SYS-09 | A1 + A6 Quest Directions |
+| Penalty alarm (overlay) | **SYS-30**, SYS-06 | A2 |
+| Penalty Quest: Survive (locked Rift) | SYS-07, SYS-08 | A1 |
+| Level-up alarm (overlay) | **SYS-26** | A2 |
+| Emergency Quest | **SYS-17** | A4 |
+| Inventory / Skills | **SYS-10**, SYS-25 | A1 + A6 |
+| Store | **SYS-32**, SYS-29 | A1 + A6 Store |
+| Item / rune / title tooltip | **SYS-33**, SYS-34, SYS-14 | A3 |
+| Shadow Extraction (ARISE) | **SYS-38**, SYS-39 | A3 |
+| Job Change alert | SYS-27, SYS-35 | A2 / A1 |
+| Rift entry (Instant Dungeon) | SYS-12, SYS-13 | A2 |
+| Reward choice / random boxes | SYS-09, SYS-43 | A1 |
+
+Add this paragraph to the master prompt below when using the refs:
+
+```
+COMPONENTS — reproduce these exactly from the references:
+A1 Window: translucent deep-blue glass panel, ornate glowing cyan filigree in
+all four corners, a symmetrical crest centered on the top edge, "— X" controls
+top right, a circle icon + ALL-CAPS bold condensed title between two thin cyan
+light-lines, body text in ALL-CAPS condensed sans, progress numbers in SERIF
+inside square brackets like [0/100].
+A2 Alarm: short wide window titled "(!) ALARM" with one bracketed message line,
+appearing with vertical light beams above and below it.
+A3 Tooltip: dark glass card, no title bar, crest on top edge, glowing corners,
+lines like [ITEM: NAME] / ITEM CLASS: B / TYPE / EFFECT.
+A4 Emergency hologram: frameless electric-blue rectangle with vertical
+scan-line glitch texture, centered text.
+Color meaning: green = positive / PLAYER / goals, red = warning / punishment,
+blue = item names, magenta = runes and rare skills, white = default.
+```
+
+---
+
 ## 1. Master prompt (paste first, with all reference images attached)
 
 ```

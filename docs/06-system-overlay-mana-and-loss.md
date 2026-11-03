@@ -159,6 +159,8 @@ Corruption is the "negative points" you asked for. It sits on top of your stats,
 | A | Up to 5 min/day |
 | S | No. Mana Depleted is a wall until midnight (except Neutral/Worthy apps) |
 
+> **Personal build override (decision 4, §10):** Overdraw is off at every strictness level. At 0 crystals, Drain apps are walled until the daily reset.
+
 ---
 
 ## 4. Loss that hurts — the Loss Ladder
@@ -295,13 +297,35 @@ A full manhwa is thousands of panels. I'll process it in chapter batches, System
 
 ---
 
-## 10. Decisions I need from you
+## 10. Decisions (locked 2026-11-03)
 
-1. **Your phone:** brand, model and Android version. This decides the battery-killer setup and which overlay features work.
-2. **Personal build sideloaded** (no Play Store, full Accessibility features): okay?
-3. **Your Drain list:** which apps and which parts of them (Instagram Reels only, or all of Instagram? YouTube Shorts only? which games?).
-4. **Starting Mana:** let week 1 measure it (recommended), or set a number now?
-5. **Hard Mode Gold tithe:** in or out?
+| # | Decision | Consequence for the build |
+|---|---|---|
+| 1 | **Every Android device, with device-specific handling** | An OEM layer detects the brand (Xiaomi/Redmi/POCO, Samsung, Realme, Oppo, Vivo, OnePlus, Motorola, Pixel, others) and runs that brand's setup: autostart, battery restriction, background lock, overlay permission screen. A self-check runs every 15 min and on every unlock. If the Watcher was killed, the next unlock shows `[The System's sight has been severed.]` with a one-tap fix |
+| 2 | **Personal build, sideloaded** | Accessibility screen-type detection, uninstall friction window and canon skin are on |
+| 3 | **Drain apps: Instagram, YouTube, X** | Costs below. DMs on Instagram and X are Neutral (free). Reels, Shorts and feeds are Drain |
+| 4 | **Start with a base of Mana Crystals. At 0, the Drain apps can't be opened** | Mana Depleted becomes a wall at every strictness level: no Overdraw. Instagram, YouTube and X shield until the daily reset. Earning crystals (quests, Rifts, push-ups) is the only way to reopen them the same day |
+| 5 | **Hard Mode Gold tithe: on** | 10% of Gold on entering the Ashen Ghats, capped, never below zero, never during the Lantern |
+
+### 10.1 Mana Crystal costs for your three apps
+
+| App / screen | Tier | Crystals per minute |
+|---|---|---|
+| Instagram DMs | Neutral | 0 |
+| Instagram feed, Explore, Stories | Drain | 1 |
+| Instagram Reels | Drain | 2 |
+| YouTube long-form (outside a Rift) | Drain | 1 |
+| YouTube Shorts | Drain | 2 |
+| X DMs | Neutral | 0 |
+| X timeline, Explore | Drain | 1 |
+
+### 10.2 Starting allowance
+
+**90 crystals/day in week 1, stepping down 10 per week to a floor of 60.** Day-one restriction is what made you delete Opal, so the wall exists from day one but starts loose and tightens. Lowering the floor is instant (stricter). Raising it takes 72h (the Ratchet).
+
+### 10.3 The YouTube problem, and the fix
+
+DSA lectures and tutorials live on YouTube, and a hard wall at 0 crystals would block them. The fix is the **Study Rift**: start a Rift and tag YouTube as a study tool. Inside that Rift, long-form YouTube costs 0 crystals and counts as focus time, while Shorts stay sealed (detected by screen type in the personal build). Outside a Rift, YouTube costs crystals like any Drain app.
 
 ## Sources
 - [Grüning, Riedel & Lorenz-Spreen (2023), *PNAS* — one sec field experiment (abstract)](https://pesquisa.bvsalud.org/ses/resource/pt/mdl-36795756), [summary](https://synosys.github.io/publication/phillipp-2023-smartphone)
