@@ -36,7 +36,10 @@ class WatcherService : Service(), OverlayController.Listener {
     private lateinit var overlay: OverlayController
     private lateinit var usage: UsageStatsManager
     private var lastForeground: String? = null
-    private var allowedPkg: String? = null       // entered after the hold-to-enter gate
+
+    /** A Gate Pass: the app stays open until [until], even if you step out and come back (docs/11 §5.1). */
+    private class Pass(val until: Long, val intention: String)
+    private val passes = mutableMapOf<String, Pass>()   // package → its pass
 
     private val tick = object : Runnable {
         override fun run() {
@@ -82,31 +85,37 @@ class WatcherService : Service(), OverlayController.Listener {
         }
         if (fg == null || fg == lastForeground) return
         lastForeground = fg
-        if (fg != allowedPkg && fg != packageName) allowedPkg = null   // left the app you entered
 
         val label = Drain.label(fg) ?: return
-        if (fg == allowedPkg || overlay.isShowing) return
-        overlay.show("drain", mapOf("app" to label, "mana" to "32"))
+        if (overlay.isShowing) return
+        val pass = passes[fg]
+        when {
+            pass != null && pass.until > now -> return   // inside the time you chose
+            pass != null -> {                            // it ran out while you were elsewhere
+                passes.remove(fg)
+                overlay.show("passend", mapOf("app" to label, "intent" to pass.intention))
+            }
+            else -> overlay.show("drain", mapOf("app" to label, "mana" to "32"))
+        }
     }
 
-    override fun onEnter() { allowedPkg = lastForeground }
-    override fun onLeave() { allowedPkg = null; handler.removeCallbacks(passEnd) }
-
-    private var passApp = ""
-    private var passIntention = ""
-    private val passEnd = Runnable {
-        // Pass time is up: if they're still in the app, show what they wrote.
-        val pkg = allowedPkg ?: return@Runnable
-        allowedPkg = null
-        if (lastForeground == pkg) overlay.show("passend", mapOf("app" to passApp, "intent" to passIntention))
-    }
+    override fun onEnter() = onEnterFor(5, "")
 
     override fun onEnterFor(minutes: Int, intention: String) {
-        allowedPkg = lastForeground
-        passApp = lastForeground?.let { Drain.label(it) } ?: ""
-        passIntention = intention
-        handler.removeCallbacks(passEnd)
-        handler.postDelayed(passEnd, minutes.coerceIn(1, 60) * 60_000L)
+        val pkg = lastForeground ?: return
+        val until = System.currentTimeMillis() + minutes.coerceIn(1, 60) * 60_000L
+        passes[pkg] = Pass(until, intention)
+        handler.postAtTime({ expire(pkg, until) }, android.os.SystemClock.uptimeMillis() + (until - System.currentTimeMillis()))
+    }
+
+    /** Pass time is up. If you're still in the app, show what you wrote; otherwise it shows next time you open it. */
+    private fun expire(pkg: String, until: Long) {
+        val pass = passes[pkg] ?: return
+        if (pass.until != until) return                  // replaced by a newer pass (+5 min)
+        if (lastForeground != pkg) return
+        if (overlay.isShowing) { handler.postDelayed({ expire(pkg, until) }, 5_000); return }
+        passes.remove(pkg)
+        overlay.show("passend", mapOf("app" to (Drain.label(pkg) ?: ""), "intent" to pass.intention))
     }
 
     override fun onDestroy() {
