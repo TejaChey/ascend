@@ -21,7 +21,10 @@ const Engine = (() => {
   const KEY = "cheyme.engine.v1";
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const dayKey = (d = new Date()) => d.toISOString().slice(0, 10);
+  // The day runs 04:00 to 04:00 local time, same as the phone's Mana ledger (ManaLedger.kt).
+  const RESET_HOUR = 4;
+  const dayKey = (d = new Date()) => { const x = new Date(d.getTime() - RESET_HOUR * 36e5);
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
   const uid = () => Math.random().toString(36).slice(2, 9);
 
   let S = load();

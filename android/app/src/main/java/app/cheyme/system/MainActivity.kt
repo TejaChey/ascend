@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -22,6 +23,11 @@ import android.widget.TextView
  * "Open the System" shows the full in-app UI (same HTML as the prototype).
  */
 class MainActivity : Activity() {
+
+    companion object {
+        /** Open straight into the System UI (from the Penalty Zone window). */
+        const val EXTRA_FULL = "full"
+    }
 
     private lateinit var status: TextView
 
@@ -57,6 +63,13 @@ class MainActivity : Activity() {
         btn("Test level-up in 5s") { WatcherService.test(this, "levelup") }
         btn("Test Drain gate in 5s") { WatcherService.test(this, "drain") }
         btn("Open the System") { openFull() }
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            val ledger = ManaLedger(ManaLedger.prefs(this))
+            btn("Debug · set Mana to 1") { ledger.debugSetCrystals(1); refresh() }
+            btn("Debug · enter the Penalty Zone") { ledger.debugPenalty(); refresh() }
+            btn("Debug · clear today's Daily Quest") { ledger.dailyCleared(); refresh() }
+            btn("Debug · reset today") { ledger.debugResetToday(); refresh() }
+        }
 
         val scroll = ScrollView(this).apply { addView(col); setBackgroundColor(Color.rgb(4, 9, 20)) }
         // Android 15+ draws apps edge to edge: keep the content clear of the status and navigation bars.
@@ -65,16 +78,19 @@ class MainActivity : Activity() {
             v.setPadding(0, bars.top, 0, bars.bottom); insets
         }
         setContentView(scroll)
+        if (intent?.getBooleanExtra(EXTRA_FULL, false) == true) openFull()
     }
 
     override fun onResume() { super.onResume(); refresh() }
 
     private fun refresh() {
+        val mana = ManaLedger(ManaLedger.prefs(this))
         fun mark(ok: Boolean) = if (ok) "✓" else "✗"
         status.text = """
             ${mark(Permissions.overlay(this))} Display over other apps
             ${mark(Permissions.usage(this))} Usage access
             ${mark(Permissions.battery(this))} Battery unrestricted
+            Mana ${mana.crystals} / ${mana.allowance}${if (mana.inPenalty) " · PENALTY ZONE" else ""}${if (mana.clearedDaily) " · Daily cleared" else ""}
             Device: ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}
         """.trimIndent()
     }
@@ -87,6 +103,7 @@ class MainActivity : Activity() {
             settings.mediaPlaybackRequiresUserGesture = false
             webViewClient = WebViewClient()
             addJavascriptInterface(Vault(this@MainActivity), "Vault")   // the user's API key, Keystore-encrypted
+            addJavascriptInterface(SystemBridge(this@MainActivity), "System")   // Mana, Daily Quest clears
             loadUrl("file:///android_asset/system-window/index.html")
         }
         setContentView(web)

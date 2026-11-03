@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 
@@ -36,6 +37,8 @@ class WatcherService : Service(), OverlayController.Listener {
     private lateinit var overlay: OverlayController
     private lateinit var usage: UsageStatsManager
     private var lastForeground: String? = null
+    private lateinit var ledger: ManaLedger
+    private lateinit var power: PowerManager
 
     /** A Gate Pass: the app stays open until [until], even if you step out and come back (docs/11 §5.1). */
     private class Pass(val until: Long, val intention: String)
@@ -52,6 +55,8 @@ class WatcherService : Service(), OverlayController.Listener {
         super.onCreate()
         overlay = OverlayController(this).also { it.listener = this }
         usage = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        ledger = ManaLedger(ManaLedger.prefs(this))
+        power = getSystemService(PowerManager::class.java)
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "The System is watching", NotificationManager.IMPORTANCE_MIN))
         val n: Notification = NotificationCompat.Builder(this, CHANNEL)
@@ -83,21 +88,40 @@ class WatcherService : Service(), OverlayController.Listener {
             events.getNextEvent(e)
             if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED) fg = e.packageName
         }
-        if (fg == null || fg == lastForeground) return
-        lastForeground = fg
+        val changed = fg != null && fg != lastForeground
+        if (fg != null) lastForeground = fg
+        val cur = lastForeground ?: return
+        // A System window belongs to the Drain app it was shown over: if you move to another app
+        // (the shade, Settings, a call), it goes away instead of following you.
+        if (changed && overlay.isShowing && overlay.shownFor != null && overlay.shownFor != cur && cur != packageName) overlay.hide()
+        val label = Drain.label(cur) ?: return
 
-        val label = Drain.label(fg) ?: return
-        if (overlay.isShowing) return
-        val pass = passes[fg]
+        // Inside a Drain app on a pass, with the screen on: every second costs Mana.
+        val pass = passes[cur]
+        if (pass != null && pass.until > now && power.isInteractive && !overlay.isShowing) {
+            ledger.spend(1, Drain.cost(cur))
+            if (ledger.sealed()) {                       // ran dry mid-pass: the wall comes down now
+                passes.remove(cur)
+                showWall(cur, label)
+                return
+            }
+        }
+        if (!changed || overlay.isShowing) return
+
         when {
+            ledger.sealed() -> { passes.remove(cur); showWall(cur, label) }
             pass != null && pass.until > now -> return   // inside the time you chose
             pass != null -> {                            // it ran out while you were elsewhere
-                passes.remove(fg)
-                overlay.show("passend", mapOf("app" to label, "intent" to pass.intention))
+                passes.remove(cur)
+                overlay.show("passend", mapOf("app" to label, "intent" to pass.intention), cur)
             }
-            else -> overlay.show("drain", mapOf("app" to label, "mana" to "32"))
+            else -> overlay.show("drain", mapOf("app" to label), cur)
         }
     }
+
+    /** Penalty Zone first (it lifts with the Daily Quest), otherwise the 0-crystal wall (lifts at 04:00). */
+    private fun showWall(pkg: String, label: String) =
+        overlay.show(if (ledger.inPenalty) "pzone" else "mana", mapOf("app" to label), pkg)
 
     override fun onEnter() = onEnterFor(5, "")
 
@@ -115,7 +139,7 @@ class WatcherService : Service(), OverlayController.Listener {
         if (lastForeground != pkg) return
         if (overlay.isShowing) { handler.postDelayed({ expire(pkg, until) }, 5_000); return }
         passes.remove(pkg)
-        overlay.show("passend", mapOf("app" to (Drain.label(pkg) ?: ""), "intent" to pass.intention))
+        overlay.show("passend", mapOf("app" to (Drain.label(pkg) ?: ""), "intent" to pass.intention), pkg)
     }
 
     override fun onDestroy() {

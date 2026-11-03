@@ -28,7 +28,7 @@ class OverlayController(private val context: Context) {
 
     companion object {
         /** Windows that must be answered before you can use the app underneath. */
-        val BLOCKING = setOf("drain", "penalty", "encounter", "passend")
+        val BLOCKING = setOf("drain", "penalty", "encounter", "passend", "mana", "pzone")
     }
 
     interface Listener {
@@ -44,19 +44,24 @@ class OverlayController(private val context: Context) {
     var listener: Listener? = null
 
     val isShowing get() = view != null
+    /** The app a window was shown over; null for test pop-ups, which never auto-close. */
+    @Volatile var shownFor: String? = null
 
     fun canDraw(): Boolean = Settings.canDrawOverlays(context)
 
     /** [variant] is a window key from the prototype: drain, arrived, levelup, penalty, quest, status… */
     @SuppressLint("SetJavaScriptEnabled")
-    fun show(variant: String, extra: Map<String, String> = emptyMap()) = main.post {
+    fun show(variant: String, extra: Map<String, String> = emptyMap(), forPackage: String? = null) = main.post {
         if (!canDraw() || view != null) return@post
+        shownFor = forPackage
+        android.util.Log.i("Cheyme", "show $variant $extra")
         val web = WebView(context).apply {
             setBackgroundColor(Color.TRANSPARENT)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false   // the "ding" plays without a tap
             addJavascriptInterface(Bridge(), "Android")
+            addJavascriptInterface(SystemBridge(context) { hide() }, "System")
             webViewClient = WebViewClient()
         }
         val query = (mapOf("overlay" to "1", "v" to variant) + extra)
@@ -86,6 +91,7 @@ class OverlayController(private val context: Context) {
     }
 
     fun hide() = main.post {
+        shownFor = null
         view?.let { runCatching { wm.removeView(it) }; it.destroy() }
         view = null
         listener?.onClosed()

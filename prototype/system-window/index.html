@@ -596,8 +596,15 @@ const V = {
               <p class="center dim">[+${e.points} stat points to allocate.]</p>`; },
     buttons: () => [["Status", () => show("status")]] },
   mana: { label: "Mana depleted (over app)", title: "ALERT", accent: [70,160,255], overApp: true, sfx: "alarm",
-    html: `<p class="center">[Mana Crystals depleted: <span class="r">0</span> / 90]</p><p class="center">[Instagram is sealed until the daily reset.]</p>`,
-    buttons: [["Leave", () => close()]] },
+    html: () => `<p class="center">[Mana Crystals depleted: <span class="r">0</span> / ${mana().allowance}]</p>
+      <p class="center">[${esc(param("app") || "Instagram")} is sealed until <em>04:00</em>.]</p>
+      <p class="center dim">[Clear the Daily Quest (+15) or a Gate to earn more.]</p>${comms("woo", "wall")}`,
+    buttons: () => [["Leave", () => bridge("leave")], ["Open the System", openSystem]] },
+  pzone: { label: "Penalty Zone (over app)", title: "WARNING", accent: [255,60,80], overApp: true, sfx: "alarm",
+    html: () => `<p class="center">[You are in the <span class="r">Penalty Zone</span>.]</p>
+      <p class="center">[Yesterday ended without a Daily Quest clear.]</p>
+      <p class="center">[${esc(param("app") || "Instagram")} is sealed until today's <em>Daily Quest</em> is complete.]</p>`,
+    buttons: () => [["Leave", () => bridge("leave")], ["Open the System", openSystem]] },
 };
 
 const body = document.getElementById("body"), titleEl = document.getElementById("title"),
@@ -704,6 +711,7 @@ function statusHtml(){
     <p class="row dim" style="margin-bottom:.7em"><span>EXPERIENCE</span><span class="n">[${L.into}/${L.need}]</span></p>
     ${Engine.STATS.map(s => `<p class="stat"><span>${Engine.STAT_NAMES[s]}</span><span class="n">${Engine.displayStat(s)}</span>${fp ? `<span class="plus" data-stat="${s}">+</span>` : "<span></span>"}</p>`).join("")}
     <p class="row" style="margin-top:.7em"><span class="dim">REMAINING POINTS</span><span class="n">${fp}</span></p>
+    <p class="row"><span class="dim">MANA CRYSTALS</span><span class="n">${(m => `${m.crystals}/${m.allowance}${m.penalty ? ' <span class="r">PENALTY</span>' : ""}`)(mana())}</span></p>
     <p class="row"><span class="dim">ACTIVE QUESTS</span><span class="n">${st.trackables.filter(t => t.lifecycle === "active").length}</span></p></div>`;
 }
 function bindStatus(){
@@ -764,7 +772,7 @@ function react(ev, quiet){
       else { pendingLevel.to = e.to; pendingLevel.points += e.points;
              for (const [s, n] of Object.entries(e.gains || {})) pendingLevel.gains[s] = (pendingLevel.gains[s] || 0) + n; }
     }
-    if (e.type === "daily-clear") next = "clear";
+    if (e.type === "daily-clear"){ next = "clear"; if (window.System) System.dailyCleared(); }
   }
   if (!next && pendingLevel) next = "levelup";
   if (next) later(() => close(() => show(next)), 750);
@@ -1032,7 +1040,7 @@ function comms(id, ev){
 function gatesHtml(){
   const s = Gates.state, a = s.active, nb = Gates.nextBoss();
   const open = { instant: true, red: s.defeated.includes("igris") };
-  return `<p class="row dim"><span>MANA <span class="n">${s.mana}</span> · GOLD <span class="n">${s.gold}</span></span><span>CLEARED <span class="n">${s.clears}</span></span></p>
+  return `<p class="row dim"><span>MANA <span class="n">${mana().crystals}</span> · GOLD <span class="n">${s.gold}</span></span><span>CLEARED <span class="n">${s.clears}</span></span></p>
   <div class="scroll">
   ${a ? `<div class="gcard" data-go style="--rk:${activeRgb().join(",")}"><span class="gate-ic"></span><div class="gt">
          <div class="gn">Return to the ${esc(Gates.TYPES[a.type].name)}</div><div class="gd">${clock(Gates.remainingMs())} remain · ${esc(Gates.cast(a.boss).name)}</div></div>${badge(a.rank, activeRgb())}</div>` : ""}
@@ -1086,7 +1094,7 @@ function bindDungeon(){
   const loop = () => {
     if (cur !== "dungeon" || !Gates.state.active) return;
     const loot = Gates.tick();
-    if (loot){ lastLoot = loot; close(() => show("gclear")); return; }
+    if (loot){ lastLoot = bank(loot); close(() => show("gclear")); return; }
     const a = Gates.state.active, b = Gates.cast(a.boss), hp = Gates.bossHp(b);
     $("dT").textContent = clock(Gates.remainingMs()); $("dP").style.width = (Gates.elapsedMin() / a.min * 100) + "%";
     if (lastHp !== null && hp < lastHp) fx("count");
@@ -1095,7 +1103,7 @@ function bindDungeon(){
   };
   loop();
 }
-function doRetreat(){ lastLoot = Gates.retreat(); show(lastLoot ? "gclear" : "gates"); }
+function doRetreat(){ lastLoot = bank(Gates.retreat()); show(lastLoot ? "gclear" : "gates"); }
 
 function encounterHtml(){
   const a = Gates.state.active, d = Gates.DRAIN.find(x => x.app === param("app")) || Gates.DRAIN[0], boss = Gates.cast(d.feeds);
@@ -1118,11 +1126,12 @@ function gclearHtml(){
 
 /* Gate Pass: the price of entering a Drain app is one typed intention (docs/11 §5.1). */
 function passHtml(){
-  const app = param("app") || "Instagram", mana = param("mana") || Gates.state.mana, n = Gates.passesToday();
+  const app = param("app") || "Instagram", m = mana(), n = Gates.passesToday();
+  if (!m.crystals) P.min = 0; else if (P.min > m.crystals) P.min = [5, 10, 15].filter(x => x <= m.crystals).pop() || m.crystals;
   return `<p class="center">[You are entering a <span class="r">Drain zone</span>: ${esc(app)}.]</p>
-   <p class="center">[Mana <span class="r">${mana}</span> / 90 · cost ×2 per minute]</p>
+   <p class="center">[Mana <span class="r">${m.crystals}</span> / ${m.allowance} · 1 crystal per minute]</p>
    <div class="f"><div class="k">Why are you opening it?</div><input class="in" id="pI" maxlength="120" autocomplete="off" placeholder="checking DMs, bored, a video for class…"></div>
-   <div class="f"><div class="k">For how long?</div><div class="opts">${[5, 10, 15].map(m => opt(P.min === m, `data-min="${m}"`, m + " min")).join("")}</div></div>
+   <div class="f"><div class="k">For how long?</div><div class="opts">${[5, 10, 15].filter(x => x <= m.crystals || x === 5).map(x => Math.min(x, m.crystals)).map(x => opt(P.min === x, `data-min="${x}"`, x + " min")).join("")}</div></div>
    <p class="dim" style="font-size:.7em">[Passes today: ${n}${n >= 2 ? " · the hold is longer now" : ""}]</p>${comms("woo", "pass")}`;
 }
 function bindPass(){
@@ -1251,6 +1260,15 @@ function eraseAll(){
 /* ---------- overlay mode (loaded by the Android app over other apps) ---------- */
 const params = new URLSearchParams(location.search);
 const param = k => params.get(k);
+/* The phone's Mana ledger (window.System, Android) or the prototype's own numbers in a browser. */
+function mana(){
+  try { if (window.System) return JSON.parse(System.state()); } catch {}
+  return { crystals: Gates.state.mana, allowance: 90, penalty: false, cleared: false };
+}
+function openSystem(){ if (window.System) System.openSystem(); else show("quest"); }
+/** Gate loot goes into the phone's ledger when there is one. */
+function bank(loot){ if (loot?.mana && window.System) loot.mana = System.earn(loot.mana); return loot; }
+
 function bridge(action){
   if (window.Android && Android[action]) Android[action]();
 }
@@ -1279,7 +1297,7 @@ function countdown(){
 
 /* ---------- dock ---------- */
 const chips = document.getElementById("chips");
-const ORDER = ["status", "quest", "gates", "codex", "forge", "fuel", "body", "settings", "drain", "encounter", "passend", "secret", "player", "arrived", "penalty", "levelup", "mana"];
+const ORDER = ["status", "quest", "gates", "codex", "forge", "fuel", "body", "settings", "drain", "encounter", "passend", "pzone", "secret", "player", "arrived", "penalty", "levelup", "mana"];
 ORDER.map(k => [k, V[k]]).forEach(([k, v]) => {
   const c = document.createElement("button"); c.className = "chip"; c.textContent = v.label; c.dataset.k = k;
   c.onclick = () => { if (state.visible) close(() => show(k)); else show(k); };
@@ -1298,7 +1316,7 @@ if (OVERLAY){
   document.documentElement.style.background = "transparent";
   stage.addEventListener("click", e => {   // tap outside a non-blocking window to dismiss it
     if (!win.contains(e.target) && document.activeElement?.tagName === "INPUT") { document.activeElement.blur(); return; }   // first outside tap only closes the keyboard
-    if (!win.contains(e.target) && !["drain", "penalty", "encounter", "passend"].includes(cur)) close();   // blocking windows must be answered
+    if (!win.contains(e.target) && !["drain", "penalty", "encounter", "passend", "mana", "pzone"].includes(cur)) close();   // blocking windows must be answered
   });
   A.init(); resize(); requestAnimationFrame(frame); show(param("v") || "drain");
 } else {

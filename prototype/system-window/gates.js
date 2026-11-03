@@ -36,7 +36,7 @@ const Gates = (() => {
   /* kind: player · host · boss · shadow · guild. glyph: a short mark drawn when there's no art. */
   const CAST = [
     { id: "woo", kind: "host", name: "Woo Jin-chul", glyph: "W", represents: "Being watched, honestly", hosts: "Drain zones, Gate Pass, the Watcher",
-      lines: { pass: "I'm only here to observe.", passEnd: "You said you'd be quick. Were you?" } },
+      lines: { pass: "I'm only here to observe.", passEnd: "You said you'd be quick. Were you?", wall: "The rules were yours. I just keep them." } },
     { id: "choi", kind: "host", name: "Choi Jong-in", glyph: "C", represents: "Planning", hosts: "Gate briefings",
       lines: { brief: "We go in, we clear it, we come out.", clear: "Clean work." } },
     { id: "juhee", kind: "host", name: "Lee Ju-hee", glyph: "J", represents: "Care", hosts: "Body, Fuel, Healer's Guild",

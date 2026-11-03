@@ -5,11 +5,16 @@ package app.cheyme.system
  * in the full app this list comes from the user's Contract, not code.
  */
 object Drain {
-    val apps: Map<String, String> = mapOf(
-        "com.instagram.android" to "Instagram",
-        "com.google.android.youtube" to "YouTube",
-        "com.twitter.android" to "X",
+    data class App(val label: String, val costPerMinute: Int)
+
+    // App-level rate: 1 crystal/min. Reels and Shorts cost ×2 once screen-type detection
+    // (Accessibility, docs/06 §2.1) can tell them apart from the feed.
+    val apps: Map<String, App> = mapOf(
+        "com.instagram.android" to App("Instagram", 1),
+        "com.google.android.youtube" to App("YouTube", 1),
+        "com.twitter.android" to App("X", 1),
     )
 
-    fun label(pkg: String): String? = apps[pkg]
+    fun label(pkg: String): String? = apps[pkg]?.label
+    fun cost(pkg: String): Int = apps[pkg]?.costPerMinute ?: 0
 }

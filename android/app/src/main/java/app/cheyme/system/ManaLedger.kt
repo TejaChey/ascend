@@ -1,0 +1,154 @@
+package app.cheyme.system
+
+import android.content.Context
+import org.json.JSONObject
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+
+/**
+ * Mana Crystals, the time currency for Drain apps (docs/06 §3, §10).
+ *
+ * - The day runs 04:00 to 04:00. Each day starts with the allowance: 90 in week 1,
+ *   10 less each week, never below 60.
+ * - Minutes in a Drain app cost crystals. At 0 the Drain apps are sealed until the reset
+ *   (personal build: no overdraw at any strictness).
+ * - Clearing the Daily Quest gives +15, Gates give their Mana loot. Earned crystals are
+ *   capped at half the allowance per day.
+ * - A day that ends without a Daily Quest clear puts you in the Penalty Zone the next day:
+ *   Drain apps stay sealed until that day's Daily Quest is cleared. Penalties always end:
+ *   at the latest, the next reset re-judges.
+ *
+ * Plain logic over [Store] and an injected clock, so it can be tested without a phone.
+ */
+class ManaLedger(
+    private val store: Store,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val zone: ZoneId = ZoneId.systemDefault(),
+) {
+    interface Store {
+        fun long(key: String, default: Long): Long
+        fun putLong(key: String, value: Long)
+        fun string(key: String): String?
+        fun putString(key: String, value: String)
+    }
+
+    companion object {
+        const val RESET_HOUR = 4L
+        const val START = 90
+        const val WEEKLY_STEP = 10
+        const val FLOOR = 60
+        const val CLEAR_BONUS = 15
+
+        fun prefs(context: Context): Store {
+            val p = context.getSharedPreferences("mana", Context.MODE_PRIVATE)
+            return object : Store {
+                override fun long(key: String, default: Long) = p.getLong(key, default)
+                override fun putLong(key: String, value: Long) { p.edit().putLong(key, value).apply() }
+                override fun string(key: String) = p.getString(key, null)
+                override fun putString(key: String, value: String) { p.edit().putString(key, value).apply() }
+            }
+        }
+    }
+
+    /** What changed at a reset, for the UI. */
+    data class Rollover(val missedDays: Int, val penalty: Boolean)
+
+    fun today(): LocalDate = Instant.ofEpochMilli(clock()).atZone(zone).minusHours(RESET_HOUR).toLocalDate()
+
+    private fun firstDay(): LocalDate = store.string("firstDay")?.let(LocalDate::parse)
+        ?: today().also { store.putString("firstDay", it.toString()) }
+
+    val allowance: Int get() {
+        val weeks = ChronoUnit.DAYS.between(firstDay(), today()) / 7
+        return maxOf(FLOOR, START - WEEKLY_STEP * weeks.toInt())
+    }
+
+    private var spentSeconds: Long
+        get() = store.long("spentSec", 0)
+        set(v) = store.putLong("spentSec", v)
+    private var earned: Int
+        get() = store.long("earned", 0).toInt()
+        set(v) = store.putLong("earned", v.toLong())
+    private var clearedToday: Boolean
+        get() = store.long("cleared", 0) == 1L
+        set(v) = store.putLong("cleared", if (v) 1 else 0)
+    private var penalty: Boolean
+        get() = store.long("penalty", 0) == 1L
+        set(v) = store.putLong("penalty", if (v) 1 else 0)
+    private val streak: Int get() = store.long("missedStreak", 0).toInt()
+
+    // Public reads apply the 04:00 reset first, so nothing is ever a day stale.
+    val inPenalty: Boolean get() { rollover(); return penalty }
+    val missedStreak: Int get() { rollover(); return streak }
+    /** Crystals spent so far today, in whole crystals (spending is tracked per second). */
+    val spent: Int get() { rollover(); return (spentSeconds / 60).toInt() }
+    val crystals: Int get() { rollover(); return maxOf(0, allowance + earned - (spentSeconds / 60).toInt()) }
+    val clearedDaily: Boolean get() { rollover(); return clearedToday }
+
+    /**
+     * Starts a new day if the 04:00 reset has passed. Call before reading or changing anything.
+     * Returns what happened, or null if it's still the same day.
+     */
+    fun rollover(): Rollover? {
+        val now = today()
+        val last = store.string("day")?.let(LocalDate::parse)
+        if (last == now) return null
+        firstDay()
+        store.putString("day", now.toString())
+        if (last == null) return null                    // first run: nothing to judge
+
+        // Judge the day(s) that ended. The first day after install is a free trial day.
+        val gap = ChronoUnit.DAYS.between(last, now).toInt()
+        val missedLast = !clearedToday && last != firstDay()
+        val missed = (if (missedLast) 1 else 0) + (gap - 1)   // days with the phone untouched count as missed
+        store.putLong("missedStreak", if (missed > 0) (streak + missed).toLong() else 0)
+        penalty = missed > 0
+        spentSeconds = 0; earned = 0; clearedToday = false
+        return Rollover(missed, missed > 0)
+    }
+
+    /** Time spent in a Drain app. [costPerMinute] is the app's rate (docs/06 §10.1). */
+    fun spend(seconds: Long, costPerMinute: Int) {
+        rollover()
+        spentSeconds += seconds * costPerMinute
+    }
+
+    /** Extra crystals (Gate loot, push-ups…), capped at half the allowance per day. */
+    fun earn(amount: Int): Int {
+        rollover()
+        val room = allowance / 2 - earned
+        val add = amount.coerceIn(0, maxOf(0, room))
+        earned += add
+        return add
+    }
+
+    /** The Daily Quest was cleared: +15 and the Penalty Zone lifts. Only counts once a day. */
+    fun dailyCleared(): Boolean {
+        rollover()
+        if (clearedToday) return false
+        clearedToday = true
+        penalty = false
+        store.putLong("missedStreak", 0)
+        earn(CLEAR_BONUS)
+        return true
+    }
+
+    /** Can this Drain app be opened right now? */
+    fun sealed(): Boolean = inPenalty || crystals <= 0
+
+    /** Debug builds only: jump to a state so the wall and the Penalty Zone can be tried without waiting a day. */
+    fun debugSetCrystals(n: Int) { rollover(); spentSeconds = (allowance + earned - n).coerceAtLeast(0) * 60L }
+    fun debugPenalty() { rollover(); penalty = true; clearedToday = false }
+    fun debugResetToday() { rollover(); spentSeconds = 0; earned = 0; penalty = false; clearedToday = false }
+
+    fun toJson(): String {
+        rollover()
+        return JSONObject()
+            .put("crystals", crystals).put("allowance", allowance).put("spent", spent).put("earned", earned)
+            .put("cleared", clearedToday).put("penalty", penalty).put("missedStreak", streak)
+            .put("day", today().toString())
+            .toString()
+    }
+}
