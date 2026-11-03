@@ -78,14 +78,17 @@ body{background:radial-gradient(120% 80% at 50% 35%,#0a1a36 0%,#040914 55%,#0102
 .row{display:flex;justify-content:space-between;gap:12px;align-items:center;cursor:pointer;user-select:none}
 .row .n{font-variant-numeric:tabular-nums;letter-spacing:.04em}
 .row.done .lab{color:rgba(var(--ink),.55);text-decoration:line-through;text-decoration-color:rgba(var(--green),.8)}
-.li{display:flex;gap:.6em;align-items:center}
+.li{display:flex;gap:.5em;align-items:flex-start;margin:.35em 0}
+.li .dot{flex:none}
+.li .t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.li .box{margin-top:.45em}
 .box{display:inline-block;width:.8em;height:.8em;border:1.5px solid rgba(220,235,255,.8);border-radius:3px;margin-left:.4em;position:relative;top:.05em;flex:none}
 .box.ok{border-color:rgb(var(--green));box-shadow:0 0 8px rgba(var(--green),.8)}
 .box.ok::after{content:"";position:absolute;left:.18em;top:.02em;width:.25em;height:.45em;border:solid rgb(var(--green));border-width:0 2px 2px 0;transform:rotate(45deg)}
 
-.actions{display:flex;justify-content:center;gap:clamp(24px,10vw,110px);margin-top:clamp(18px,4vw,30px);min-height:10px}
-.btn{font:500 clamp(17px,3.8vw,26px) Jost,sans-serif;color:#f2f9ff;letter-spacing:.06em;cursor:pointer;
-  padding:.35em 1.4em;background:rgba(5,15,30,.65);border:1.5px solid rgba(235,245,255,.85);
+.actions{display:flex;justify-content:center;gap:clamp(12px,6vw,110px);margin-top:clamp(18px,4vw,30px);min-height:10px}
+.btn{font:500 clamp(16px,3.8vw,26px) Jost,sans-serif;color:#f2f9ff;letter-spacing:.06em;cursor:pointer;white-space:nowrap;
+  padding:.35em clamp(.8em,3vw,1.4em);background:rgba(5,15,30,.65);border:1.5px solid rgba(235,245,255,.85);
   box-shadow:-1px 0 0 rgba(255,70,110,.5),1px 0 0 rgba(60,220,255,.5),0 0 10px rgba(var(--acc),.35);
   text-shadow:0 0 6px rgba(170,220,255,.95),0 0 14px rgba(var(--acc),.7);transition:transform .08s,box-shadow .2s;opacity:0}
 .btn.show{opacity:1;animation:btnIn .45s steps(1,end)}
@@ -117,6 +120,33 @@ body{background:radial-gradient(120% 80% at 50% 35%,#0a1a36 0%,#040914 55%,#0102
 .toggles{display:flex;gap:8px;justify-content:center}
 .tog{font:400 12px Jost;color:#9fc4ea;background:none;border:1px solid rgba(120,180,255,.25);border-radius:999px;padding:6px 12px;cursor:pointer}
 .tog[aria-pressed="false"]{opacity:.45}
+/* ---------- engine-driven windows ---------- */
+.scroll{max-height:max(150px,min(520px,calc(100dvh - var(--dock-h) - 330px)));overflow:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(var(--acc),.5) transparent}
+.tag{font:600 .58em Jost;letter-spacing:.16em;color:rgb(var(--acc));border:1px solid rgba(var(--acc),.7);padding:.05em .45em;margin-left:.6em;vertical-align:.2em;text-shadow:none}
+.xpbar{height:4px;background:rgba(255,255,255,.12);margin:.4em 0 .2em;position:relative}
+.xpbar i{position:absolute;inset:0 auto 0 0;background:rgb(var(--acc));box-shadow:0 0 10px rgba(var(--acc),.9)}
+.stat{display:grid;grid-template-columns:1fr auto 1.7em;gap:.7em;align-items:center;margin:.1em 0}
+.plus{font:600 .8em Jost;color:#fff;border:1px solid rgba(220,235,255,.75);background:rgba(var(--acc),.18);height:1.7em;display:grid;place-items:center;cursor:pointer;text-shadow:0 0 6px #fff}
+.lvl{font-weight:600;font-size:2em;line-height:1}
+.dim{opacity:.7;font-size:.82em;letter-spacing:.08em}
+.f{margin:.75em 0}
+.f>.k{font:500 .7em Jost;letter-spacing:.2em;text-transform:uppercase;color:rgba(170,215,255,.85);margin-bottom:.4em}
+.in{width:100%;font:400 .95em Jost;color:#f2f9ff;background:rgba(5,15,30,.55);border:1px solid rgba(220,235,255,.5);padding:.45em .6em;outline:none;border-radius:0;text-shadow:0 0 5px rgba(150,205,255,.7)}
+.in:focus{border-color:rgba(var(--acc),1);box-shadow:0 0 12px rgba(var(--acc),.6)}
+.opts{display:flex;flex-wrap:wrap;gap:.4em}
+.opt{font:500 .8em Jost;letter-spacing:.05em;color:#dbeeff;background:rgba(5,15,30,.5);border:1px solid rgba(220,235,255,.42);padding:.35em .7em;cursor:pointer;user-select:none;text-shadow:none}
+.opt.on{color:#fff;border-color:rgba(var(--acc),1);background:rgba(var(--acc),.24);box-shadow:0 0 10px rgba(var(--acc),.6);text-shadow:0 0 6px #fff}
+.ex{display:grid;grid-template-columns:1fr 4.6em 1.8em;gap:.4em;margin:.35em 0}
+.impact{border:1px solid rgba(var(--acc),.5);background:rgba(var(--acc),.07);padding:.6em .8em;font-size:.86em}
+.impact .row{cursor:default}
+.new{color:rgb(var(--green));font-weight:600}
+.btn.small{font-size:clamp(14px,3.2vw,19px);padding:.3em 1em}
+.btn.hold{position:relative;overflow:hidden}
+.btn.hold i{position:absolute;inset:0 auto 0 0;width:0;background:rgba(var(--acc),.4);pointer-events:none}
+.btn.hold span{position:relative}
+body.overlay{background:transparent;--dock-h:0px}
+body.overlay .dock,body.overlay #appbg{display:none}
+body.overlay #stage{inset:0}
 @media (prefers-reduced-motion:reduce){#win.on{animation:none;opacity:1}}
 </style>
 </head>
@@ -148,6 +178,8 @@ body{background:radial-gradient(120% 80% at 50% 35%,#0a1a36 0%,#040914 55%,#0102
   </div>
 </div>
 
+<script src="engine.js"></script>
+<script src="templates.js"></script>
 <script>
 /* =========================================================
    AUDIO — all sounds are synthesized live (Web Audio API).
@@ -238,7 +270,11 @@ const H = (() => {
     alarm:[120,70,120,70,320], heartbeat:[45,110,70], boom:[700], levelup:[18,45,18,45,26,45,34,60,180],
     count:[15], complete:[30,60,30,60,140]
   };
-  return { buzz: n => { if (on && navigator.vibrate && P[n]) navigator.vibrate(P[n]); }, set on(v){ on = v; }, get on(){ return on; } };
+  return { buzz: n => {
+      if (!on || !P[n]) return;
+      if (window.Android && Android.vibrate) Android.vibrate(JSON.stringify(P[n]));  // native bridge in the overlay app
+      else if (navigator.vibrate) navigator.vibrate(P[n]);
+    }, set on(v){ on = v; }, get on(){ return on; } };
 })();
 const fx = n => { A.sfx(n); H.buzz(n); };
 
@@ -364,6 +400,7 @@ function plate(G, a, now){
 }
 
 function drawDust(now){
+  if (OVERLAY) return;   // no particles over someone else's app
   ctx.save(); ctx.globalCompositeOperation = "lighter";
   for (const d of dust){ d.y -= d.v * 16; if (d.y < -.02) { d.y = 1.02; d.x = Math.random(); }
     ctx.fillStyle = rgba(d.a * (.6 + .4*Math.sin(now/700 + d.x*40)));
@@ -408,23 +445,41 @@ const V = {
     html: `<p>[The System will remain <span class="r">dormant</span>.</p><p>It will ask again when you are ready.]</p>`,
     buttons: [["Return", () => show("player")]] },
   arrived: { label: "Quest arrived", title: "NOTIFICATION", accent: [70,160,255],
-    html: `<p class="li">• [You’ve become a Player.] <span class="box" data-tick></span></p>
-           <p class="li">• [Daily Quest: <em>Preparation of the Bearer has arrived.</em>] <span class="box" data-tick></span></p>`,
+    html: `<p class="li"><span class="dot">•</span><span class="t">[You’ve become a Player.]</span><span class="box" data-tick></span></p>
+           <p class="li"><span class="dot">•</span><span class="t">[Daily Quest: <em>Preparation of the Bearer has arrived.</em>]</span><span class="box" data-tick></span></p>`,
     after: ticks },
+  status: { label: "Status", title: "STATUS", accent: [70,160,255], noType: true,
+    html: statusHtml, after: bindStatus,
+    buttons: () => [["Daily Quest", () => show("quest")], ["Forge", () => show("forge")]] },
   quest: { label: "Daily Quest", title: "DAILY QUEST", accent: [70,160,255],
-    html: `<p class="center">[Preparation of the Bearer]</p>
-           <p class="center g">GOAL</p>
-           <p class="row" data-max="2"><span class="lab">Solve DSA problems</span><span class="n">[0/2]</span></p>
-           <p class="row" data-max="1"><span class="lab">B12 + Vitamin D</span><span class="n">[0/1]</span></p>
-           <p class="row" data-max="20"><span class="lab">Physio routine</span><span class="n">[0/20]</span></p>
-           <p class="row" data-max="45"><span class="lab">Rift · focus minutes</span><span class="n">[0/45]</span></p>
-           <p class="center" style="margin-top:.6em;font-size:.82em"><span class="r">WARNING</span> — leaving this quest incomplete brings a <span class="r">penalty</span>.</p>`,
-    after: questRows },
+    html: questHtml, after: bindQuest,
+    buttons: () => [["Status", () => show("status")], ["Forge", () => show("forge")]] },
+  routine: { hidden: true, title: () => (curRoutine()?.name || "ROUTINE").toUpperCase(), accent: [70,160,255], noType: true,
+    html: routineHtml, after: bindRoutine, buttons: () => [["Back", () => show("quest")]] },
+  forge: { label: "Forge a Quest", title: "FORGE A QUEST", accent: [70,160,255], noType: true,
+    html: forgeHtml, after: bindForge,
+    buttons: () => [["Forge", forgeSubmit, { keep: true }], ["Cancel", () => show("status")]] },
+  acquired: { hidden: true, title: "NOTIFICATION", accent: [70,160,255], bigcheck: true,
+    html: () => `<p class="center">[New quest objective acquired:</p><p class="center"><em>“${esc(lastCreated)}.”</em>]</p>
+                 <p class="center dim" style="margin-top:.6em">[Trial: 7 days. No penalties while the System calibrates.]</p>`,
+    buttons: () => [["Daily Quest", () => show("quest")]] },
+  clear: { hidden: true, title: "NOTIFICATION", accent: [70,160,255], sfx: "complete", bigcheck: true,
+    html: () => `<p class="center">[Daily Quest: <em>complete</em>.]</p><p class="center dim">Clear bonus <span class="g">+${Engine.RULES.clearBonus} XP</span></p>`,
+    buttons: () => [["Continue", () => pendingLevel ? show("levelup") : show("status")]] },
+  drain: { hidden: true, title: "ALERT", accent: [70,160,255], sfx: "alarm",
+    html: () => `<p class="center">[You are entering a <span class="r">Drain zone</span>.]</p>
+                 <p class="center">[${esc(param("app") || "Instagram")} · Mana <span class="r">${param("mana") || 32}</span> / 90 · cost ×2 per minute]</p>`,
+    buttons: () => [["Enter", () => bridge("enter"), { hold: 3000 }], ["Leave", () => bridge("leave")]] },
   penalty: { label: "Penalty", title: "WARNING", accent: [255,60,80], sfx: "alarm",
     html: `<p>[You have not completed the Daily Quest.]</p><p>[You will be moved to the <span class="r">Penalty Zone</span> in <span class="r" id="cd">10</span> seconds.]</p>`,
     after: countdown },
   levelup: { label: "Level up", title: "NOTIFICATION", accent: [70,160,255], sfx: "levelup",
-    html: `<p class="center">[You have <em>leveled up</em>!]</p><p class="center" style="opacity:.85">Lv. 14 → 15 &nbsp;·&nbsp; INT <span class="g">+2</span> &nbsp;·&nbsp; STR <span class="g">+1</span></p>` },
+    html: () => {
+      const e = pendingLevel || { from: 14, to: 15, points: 3, gains: { INT: 2, STR: 1 } }; pendingLevel = null;
+      const g = Object.entries(e.gains || {}).map(([s, n]) => `${s} <span class="g">+${n}</span>`).join(" &nbsp;·&nbsp; ");
+      return `<p class="center">[You have <em>leveled up</em>!]</p><p class="center" style="opacity:.9">Lv. ${e.from} → ${e.to}</p>${g ? `<p class="center" style="opacity:.9">${g}</p>` : ""}
+              <p class="center dim">[+${e.points} stat points to allocate.]</p>`; },
+    buttons: () => [["Status", () => show("status")]] },
   mana: { label: "Mana depleted (over app)", title: "ALERT", accent: [70,160,255], overApp: true, sfx: "alarm",
     html: `<p class="center">[Mana Crystals depleted: <span class="r">0</span> / 90]</p><p class="center">[Instagram is sealed until the daily reset.]</p>`,
     buttons: [["Leave", () => close()]] },
@@ -453,47 +508,241 @@ function show(key){
   win.classList.remove("on", "off"); void win.offsetWidth;
   acc = v.accent; document.documentElement.style.setProperty("--acc", v.accent.join(","));
   appbg.classList.toggle("on", !!v.overApp);
-  titleEl.textContent = v.title; body.innerHTML = v.html; actions.innerHTML = ""; big.className = v.bigcheck ? "bigcheck slot" : "bigcheck";
-  actions.style.display = v.buttons ? "" : "none";
+  const val = x => typeof x === "function" ? x() : x;
+  titleEl.textContent = val(v.title); body.innerHTML = val(v.html); actions.innerHTML = ""; big.className = v.bigcheck ? "bigcheck slot" : "bigcheck";
+  const btns = val(v.buttons) || [];
+  actions.style.display = btns.length ? "" : "none";
   const chars = charify(body);
   state = { t0: performance.now(), closing: false, visible: true };
   fx("open"); if (v.sfx) later(() => fx(v.sfx), 450);
   later(() => win.classList.add("on"), 430);
-  // typewriter
-  let i = 0; const step = 16;
-  const type = () => { if (i < chars.length){ chars[i].classList.add("lit"); if (i % 3 === 0) A.sfx("tick"); i++; later(type, step); } else done(); };
-  later(type, 760);
+  if (v.noType){ later(() => { chars.forEach(c => c.classList.add("lit")); done(); }, 620); }
+  else {  // typewriter
+    let i = 0; const step = 16;
+    const type = () => { if (i < chars.length){ chars[i].classList.add("lit"); if (i % 3 === 0) A.sfx("tick"); i++; later(type, step); } else done(); };
+    later(type, 760);
+  }
   function done(){
     if (v.bigcheck){ big.classList.add("show"); later(() => { big.classList.add("ok"); fx("check"); }, 380); }
-    (v.buttons || []).forEach(([label, fn], k) => {
-      const b = document.createElement("button"); b.className = "btn"; b.textContent = label;
-      b.onclick = () => { fx("click"); close(fn); };
+    btns.forEach(([label, fn, opt = {}], k) => {
+      const b = document.createElement("button"); b.className = "btn" + (btns.length > 2 ? " small" : "");
+      if (opt.hold){ holdButton(b, label, opt.hold, () => close(fn)); }
+      else { b.textContent = label; b.onclick = () => { fx("click"); opt.keep ? fn() : close(fn); }; }
       actions.appendChild(b); later(() => b.classList.add("show"), 120 + k*140);
     });
     v.after && v.after();
+    // Over another app, a notification without buttons dismisses itself (tap outside also closes it).
+    if (OVERLAY && !btns.length && !v.after) later(close, 5200);
+    if (OVERLAY && !btns.length && v.after) later(close, 7000);
   }
+}
+
+/* Re-render the current window's content in place (no open animation). */
+function rerender(){
+  const v = V[cur]; const val = x => typeof x === "function" ? x() : x;
+  titleEl.textContent = val(v.title); body.innerHTML = val(v.html);
+  charify(body).forEach(c => c.classList.add("lit")); v.after && v.after();
+}
+
+/* Press-and-hold confirm (used for "Enter" on a Drain zone: friction, not a wall). */
+function holdButton(b, label, ms, onDone){
+  b.classList.add("hold"); b.innerHTML = `<i></i><span>${label}</span>`;
+  const bar = b.querySelector("i"); let t0 = 0, raf = 0, buzzT = 0;
+  const step = now => { const p = Math.min(1, (now - t0) / ms); bar.style.width = (p * 100) + "%";
+    if (now - buzzT > 250){ buzzT = now; fx("tick"); }
+    if (p >= 1){ fx("check"); onDone(); return; } raf = requestAnimationFrame(step); };
+  const start = e => { e.preventDefault(); t0 = performance.now(); fx("click"); raf = requestAnimationFrame(step); };
+  const stop = () => { cancelAnimationFrame(raf); bar.style.width = "0"; };
+  b.addEventListener("pointerdown", start); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, stop));
+}
+
+/* =========================================================
+   ENGINE-DRIVEN WINDOWS
+   ========================================================= */
+let pendingLevel = null, lastCreated = "", routineId = null;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const fromTemplate = t => { const { key, label, ...spec } = JSON.parse(JSON.stringify(t)); return spec; };
+const curRoutine = () => Engine.state.trackables.find(t => t.id === routineId);
+
+function seed(){
+  if (Engine.state.trackables.length) return;
+  const old = new Date(Date.now() - 8 * 864e5).toISOString().slice(0, 10);   // starter quests skip the trial
+  STARTER.forEach(k => Engine.create({ ...fromTemplate(TEMPLATES.find(t => t.key === k)), createdDay: old }));
+}
+
+function statusHtml(){
+  const st = Engine.state, L = Engine.levelInfo(), fp = st.player.freePoints;
+  return `<div class="scroll">
+    <p class="row"><span><span class="dim">NAME</span>&nbsp; Player</span><span><span class="dim">LEVEL</span>&nbsp; <span class="lvl">${L.level}</span></span></p>
+    <div class="xpbar"><i style="width:${(L.into / L.need * 100).toFixed(1)}%"></i></div>
+    <p class="row dim" style="margin-bottom:.7em"><span>EXPERIENCE</span><span class="n">[${L.into}/${L.need}]</span></p>
+    ${Engine.STATS.map(s => `<p class="stat"><span>${Engine.STAT_NAMES[s]}</span><span class="n">${Engine.displayStat(s)}</span>${fp ? `<span class="plus" data-stat="${s}">+</span>` : "<span></span>"}</p>`).join("")}
+    <p class="row" style="margin-top:.7em"><span class="dim">REMAINING POINTS</span><span class="n">${fp}</span></p>
+    <p class="row"><span class="dim">ACTIVE QUESTS</span><span class="n">${st.trackables.filter(t => t.lifecycle === "active").length}</span></p></div>`;
+}
+function bindStatus(){
+  body.querySelectorAll(".plus").forEach(p => p.onclick = () => { if (Engine.allocate(p.dataset.stat)){ fx("count"); rerender(); } });
+}
+
+function questHtml(){
+  const objs = Engine.todaysObjectives();
+  if (!objs.length) return `<p class="center">[No objectives are due today.]</p><p class="center dim">Forge a quest to begin.</p>`;
+  const xp = Object.fromEntries(Engine.split(objs).map(x => [x.id, x.xp]));
+  return `<p class="center">[Preparation of the Bearer]</p><p class="center g">GOAL</p><div class="scroll">` +
+    objs.map(t => { const v = Engine.value(t.id), c = Engine.credit(t, v);
+      return `<p class="row ${c >= 1 ? "done" : ""}" data-id="${t.id}"><span class="lab">${esc(t.name)}${Engine.isTrial(t) ? '<span class="tag">TRIAL</span>' : ""}</span><span class="n">${Engine.progressText(t, v)}</span></p>`; }).join("") +
+    `</div><p class="center" style="margin-top:.6em;font-size:.8em"><span class="r">WARNING</span> — leaving this quest incomplete brings a <span class="r">penalty</span>.</p>
+     <p class="center dim" style="font-size:.72em">REWARD: ${Object.values(xp).reduce((a, b) => a + b, 0)} XP + ${Engine.RULES.clearBonus} XP CLEAR BONUS</p>`;
+}
+function nextValue(t, v){
+  const m = t.measurement;
+  if (m.type === "boolean") return v ? 0 : 1;
+  return (v || 0) + (m.step || Math.max(1, Math.round(m.target / 4)));
+}
+function bindQuest(){
+  body.querySelectorAll(".row[data-id]").forEach(r => r.onclick = () => {
+    const t = Engine.state.trackables.find(x => x.id === r.dataset.id);
+    if (t.measurement.type === "checklist"){ fx("click"); routineId = t.id; close(() => show("routine")); return; }
+    const ev = Engine.log(t.id, nextValue(t, Engine.value(t.id)));
+    r.querySelector(".n").textContent = Engine.progressText(t, Engine.value(t.id));
+    r.classList.toggle("done", Engine.credit(t, Engine.value(t.id)) >= 1);
+    react(ev);
+  });
+}
+function routineHtml(){
+  const t = curRoutine(); if (!t) return "";
+  const v = Engine.value(t.id) || [];
+  return `<p class="center">[${esc(t.name)}]</p><p class="center g">GOAL</p><div class="scroll">` +
+    t.measurement.items.map((it, i) => `<p class="row ${(v[i] || 0) >= it.target ? "done" : ""}" data-i="${i}"><span class="lab">${esc(it.name)}</span><span class="n">[${v[i] || 0}/${it.target}]</span></p>`).join("") +
+    `</div><p class="center dim" style="font-size:.75em;margin-top:.5em">Tap an exercise to log a set.</p>`;
+}
+function bindRoutine(){
+  const t = curRoutine();
+  body.querySelectorAll(".row[data-i]").forEach(r => r.onclick = () => {
+    const i = +r.dataset.i, it = t.measurement.items[i];
+    const v = [...(Engine.value(t.id) || [])]; v[i] = (v[i] || 0) + (it.step || Math.max(1, Math.round(it.target / 3)));
+    const ev = Engine.log(t.id, v);
+    r.querySelector(".n").textContent = `[${v[i]}/${it.target}]`;
+    if (v[i] >= it.target && !r.classList.contains("done")){ r.classList.add("done"); fx("check"); } else fx("count");
+    react(ev, true);
+  });
+}
+/* Turn engine events into sound, vibration and the next window. */
+function react(ev, quiet){
+  let next = null;
+  for (const e of ev){
+    if (e.type === "objective-complete" && !quiet) fx("check");
+    if (e.type === "progress" && !quiet) fx("count");
+    if (e.type === "level-up"){
+      if (!pendingLevel) pendingLevel = { ...e, gains: { ...e.gains } };
+      else { pendingLevel.to = e.to; pendingLevel.points += e.points;
+             for (const [s, n] of Object.entries(e.gains || {})) pendingLevel.gains[s] = (pendingLevel.gains[s] || 0) + n; }
+    }
+    if (e.type === "daily-clear") next = "clear";
+  }
+  if (!next && pendingLevel) next = "levelup";
+  if (next) later(() => close(() => show(next)), 750);
+}
+
+/* ---------- Forge a Quest ---------- */
+const F = { tpl: "", name: "", type: "count", target: 10, unit: "", items: [{ name: "", target: 10 }], sched: "daily", days: [1, 3, 5], stats: ["STR"], difficulty: "normal", effort: 20 };
+const DAYS = ["S", "M", "T", "W", "T", "F", "S"];
+function forgeSpec(){
+  const m = F.type === "boolean" ? { type: "boolean" }
+    : F.type === "checklist" ? { type: "checklist", items: F.items.filter(i => i.name.trim()).map(i => ({ name: i.name.trim(), target: +i.target || 1, step: Math.max(1, Math.round((+i.target || 1) / 3)) })) }
+    : { type: F.type, target: +F.target || 1, unit: F.unit || (F.type === "duration" || F.type === "atMost" ? "min" : "x"), step: Math.max(1, Math.round((+F.target || 1) / 4)) };
+  const statMap = F.stats.length > 1 ? { [F.stats[0]]: .7, [F.stats[1]]: .3 } : { [F.stats[0] || "INT"]: 1 };
+  return { name: F.name.trim() || "New quest", kind: F.type === "checklist" ? "routine" : "habit", measurement: m, statMap,
+    schedule: F.sched === "daily" ? { type: "daily" } : { type: "weekdays", days: [...F.days] },
+    difficulty: F.difficulty, effortMinutes: +F.effort || 10 };
+}
+const opt = (on, attrs, label) => `<span class="opt ${on ? "on" : ""}" ${attrs}>${label}</span>`;
+function forgeHtml(){
+  const types = [["boolean", "Done / not done"], ["count", "Count"], ["duration", "Minutes"], ["atMost", "At most"], ["checklist", "Routine (exercises)"]];
+  return `<div class="scroll">
+    <div class="f"><div class="k">Start from</div><div class="opts">${opt(!F.tpl, 'data-tpl=""', "Custom")}${TEMPLATES.map(t => opt(F.tpl === t.key, `data-tpl="${t.key}"`, esc(t.label))).join("")}</div></div>
+    <div class="f"><div class="k">Name</div><input class="in" id="fName" maxlength="40" placeholder="e.g. Pull day, Guitar, Skincare" value="${esc(F.name)}"></div>
+    <div class="f"><div class="k">Measured as</div><div class="opts">${types.map(([k, l]) => opt(F.type === k, `data-type="${k}"`, l)).join("")}</div></div>
+    ${F.type === "checklist"
+      ? `<div class="f"><div class="k">Exercises · target per session</div>${F.items.map((it, i) => `<div class="ex"><input class="in" data-item="${i}" placeholder="Exercise" value="${esc(it.name)}"><input class="in" data-itarget="${i}" type="number" min="1" value="${it.target}"><span class="opt" data-del="${i}">×</span></div>`).join("")}<span class="opt" id="fAdd">+ Add exercise</span></div>`
+      : F.type === "boolean" ? ""
+      : `<div class="f"><div class="k">${F.type === "atMost" ? "Limit" : "Target"} per day</div><div class="ex" style="grid-template-columns:5.5em 1fr"><input class="in" id="fTarget" type="number" min="1" value="${F.target}"><input class="in" id="fUnit" placeholder="${F.type === "count" ? "unit (reps, pages…)" : "min"}" value="${esc(F.unit)}"></div></div>`}
+    <div class="f"><div class="k">When</div><div class="opts">${opt(F.sched === "daily", 'data-sched="daily"', "Every day")}${opt(F.sched === "days", 'data-sched="days"', "Chosen days")}</div>
+      ${F.sched === "days" ? `<div class="opts" style="margin-top:.4em">${DAYS.map((d, i) => opt(F.days.includes(i), `data-day="${i}"`, d)).join("")}</div>` : ""}</div>
+    <div class="f"><div class="k">Feeds stats (first = main)</div><div class="opts">${Engine.STATS.map(s => { const k = F.stats.indexOf(s); return opt(k >= 0, `data-stat="${s}"`, Engine.STAT_NAMES[s] + (k >= 0 ? ` · ${k ? "30" : (F.stats.length > 1 ? "70" : "100")}%` : "")); }).join("")}</div></div>
+    <div class="f"><div class="k">Difficulty</div><div class="opts">${["easy", "normal", "hard"].map(d => opt(F.difficulty === d, `data-diff="${d}"`, d[0].toUpperCase() + d.slice(1))).join("")}</div></div>
+    <div class="f"><div class="k">Effort (minutes per session)</div><input class="in" id="fEffort" type="number" min="1" value="${F.effort}"></div>
+    <div class="f"><div class="k">Impact on today's quest</div><div class="impact" id="impact"></div></div>
+  </div>`;
+}
+function renderImpact(){
+  const el = document.getElementById("impact"); if (!el) return;
+  const spec = forgeSpec(), p = Engine.impactPreview(spec), before = Object.fromEntries(p.before.map(x => [x.id, x.xp]));
+  const dueNote = Engine.isDue(spec) ? "" : (() => {
+    const next = [1, 2, 3, 4, 5, 6, 7].map(n => new Date(Date.now() + n * 864e5)).find(d => Engine.isDue(spec, d));
+    return `<p class="dim" style="margin-bottom:.4em">[Not due today. On its days it splits the pot like this. Next: ${next ? next.toLocaleDateString(undefined, { weekday: "long" }) : "—"}.]</p>`;
+  })();
+  el.innerHTML = dueNote + p.after.map(x => x.id === "new"
+      ? `<p class="row new"><span>+ ${esc(F.name || "New quest")} <span class="tag">TRIAL</span></span><span class="n">${x.xp} XP</span></p>`
+      : `<p class="row"><span>${esc(x.name)}</span><span class="n">${before[x.id]} → ${x.xp} XP</span></p>`).join("") +
+    (p.dropped ? `<p class="dim" style="margin-top:.4em">[Quest capacity ${p.cap}/${p.cap}: “${esc(p.dropped.name)}” moves to side quests.]</p>` : "") +
+    `<p class="dim" style="margin-top:.4em">The daily pot stays the same. A new objective takes a share, at half weight during its 7-day trial.</p>`;
+}
+function bindForge(){
+  const on = (sel, fn) => body.querySelectorAll(sel).forEach(el => el.onclick = () => { fx("click"); fn(el); rerender(); });
+  on("[data-tpl]", el => { const t = TEMPLATES.find(x => x.key === el.dataset.tpl);
+    if (!t){ Object.assign(F, { tpl: "", name: "" }); return; }
+    const m = t.measurement;
+    Object.assign(F, { tpl: t.key, name: t.name, type: m.type, target: m.target || 10, unit: m.unit && m.unit !== "x" ? m.unit : "",
+      items: m.items ? m.items.map(i => ({ name: i.name, target: i.target })) : [{ name: "", target: 10 }],
+      sched: t.schedule?.type === "weekdays" ? "days" : "daily", days: t.schedule?.days || [1, 3, 5],
+      stats: Object.entries(t.statMap).sort((a, b) => b[1] - a[1]).map(([s]) => s).slice(0, 2),
+      difficulty: t.difficulty || "normal", effort: t.effortMinutes || 15 }); });
+  on("[data-type]", el => F.type = el.dataset.type);
+  on("[data-sched]", el => F.sched = el.dataset.sched);
+  on("[data-day]", el => { const d = +el.dataset.day; F.days = F.days.includes(d) ? F.days.filter(x => x !== d) : [...F.days, d].sort(); });
+  on("[data-stat]", el => { const s = el.dataset.stat; F.stats = F.stats.includes(s) ? F.stats.filter(x => x !== s) : [...F.stats, s].slice(-2); });
+  on("[data-diff]", el => F.difficulty = el.dataset.diff);
+  on("[data-del]", el => { F.items.splice(+el.dataset.del, 1); if (!F.items.length) F.items.push({ name: "", target: 10 }); });
+  on("#fAdd", () => F.items.push({ name: "", target: 10 }));
+  const input = (sel, fn) => body.querySelectorAll(sel).forEach(el => el.oninput = () => { fn(el); renderImpact(); });
+  input("#fName", el => F.name = el.value);
+  input("#fTarget", el => F.target = el.value);
+  input("#fUnit", el => F.unit = el.value);
+  input("#fEffort", el => F.effort = el.value);
+  input("[data-item]", el => F.items[+el.dataset.item].name = el.value);
+  input("[data-itarget]", el => F.items[+el.dataset.itarget].target = el.value);
+  renderImpact();
+}
+function forgeSubmit(){
+  const spec = forgeSpec();
+  if (!F.name.trim()){ fx("glitch"); const n = document.getElementById("fName"); n.focus(); n.style.borderColor = "rgb(255,59,92)"; return; }
+  if (spec.measurement.type === "checklist" && !spec.measurement.items.length){ fx("glitch"); return; }
+  Engine.create(spec); lastCreated = spec.name;
+  Object.assign(F, { tpl: "", name: "", items: [{ name: "", target: 10 }] });
+  close(() => show("acquired"));
+}
+
+/* ---------- overlay mode (loaded by the Android app over other apps) ---------- */
+const params = new URLSearchParams(location.search);
+const param = k => params.get(k);
+function bridge(action){
+  if (window.Android && Android[action]) Android[action]();
 }
 
 function close(next){
   timers.forEach(clearTimeout); timers = [];
   fx("close"); win.classList.remove("on"); win.classList.add("off");
   state.closing = true; state.closeT = performance.now();
-  setTimeout(() => { state.visible = false; if (typeof next === "function") next(); }, 420);
+  setTimeout(() => {
+    state.visible = false; if (typeof next === "function") next();
+    if (OVERLAY && !state.visible) bridge("close");   // nothing else to show: dismiss the native overlay
+  }, 420);
 }
 
 function ticks(){
   const bs = [...body.querySelectorAll("[data-tick]")];
   bs.forEach((b, k) => later(() => { b.classList.add("ok"); fx("check"); }, 300 + k*550));
-}
-function questRows(){
-  body.querySelectorAll(".row").forEach(r => r.addEventListener("click", () => {
-    const max = +r.dataset.max, n = r.querySelector(".n");
-    let [v] = n.textContent.match(/\d+/); v = Math.min(max, +v + Math.max(1, Math.round(max/4)));
-    n.textContent = `[${v}/${max}]`;
-    if (v >= max && !r.classList.contains("done")){ r.classList.add("done"); fx("check");
-      if (body.querySelectorAll(".row:not(.done)").length === 0) later(() => { fx("complete"); close(() => show("levelup")); }, 700);
-    } else fx("count");
-  }));
 }
 function countdown(){
   const el = document.getElementById("cd"); let n = 10;
@@ -505,7 +754,8 @@ function countdown(){
 
 /* ---------- dock ---------- */
 const chips = document.getElementById("chips");
-Object.entries(V).filter(([,v]) => !v.hidden).forEach(([k, v]) => {
+const ORDER = ["status", "quest", "forge", "secret", "player", "arrived", "penalty", "levelup", "mana"];
+ORDER.map(k => [k, V[k]]).forEach(([k, v]) => {
   const c = document.createElement("button"); c.className = "chip"; c.textContent = v.label; c.dataset.k = k;
   c.onclick = () => { if (state.visible) close(() => show(k)); else show(k); };
   chips.appendChild(c);
@@ -515,11 +765,22 @@ tS.onclick = () => { A.on = !A.on; tS.setAttribute("aria-pressed", A.on); tS.tex
 tV.onclick = () => { H.on = !H.on; tV.setAttribute("aria-pressed", H.on); tV.textContent = "Vibration " + (H.on ? "on" : "off"); };
 document.getElementById("tReplay").onclick = () => cur && (state.visible ? close(() => show(cur)) : show(cur));
 
-document.getElementById("gate").addEventListener("click", e => {
-  A.init(); e.currentTarget.remove(); show("secret");
-}, { once: true });
-
-resize(); requestAnimationFrame(frame);
+const OVERLAY = param("overlay") === "1";
+seed();
+if (OVERLAY){
+  // Opened by the Android overlay service on top of another app: no dock, no gate, transparent page.
+  document.body.classList.add("overlay"); document.getElementById("gate").remove();
+  document.documentElement.style.background = "transparent";
+  stage.addEventListener("click", e => {   // tap outside a non-blocking window to dismiss it
+    if (!win.contains(e.target) && !["drain", "penalty"].includes(cur)) close();   // blocking windows must be answered
+  });
+  A.init(); resize(); requestAnimationFrame(frame); show(param("v") || "drain");
+} else {
+  document.getElementById("gate").addEventListener("click", e => {
+    A.init(); e.currentTarget.remove(); show("secret");
+  }, { once: true });
+  resize(); requestAnimationFrame(frame);
+}
 </script>
 </body>
 </html>

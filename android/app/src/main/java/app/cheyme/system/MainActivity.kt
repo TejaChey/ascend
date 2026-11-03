@@ -1,0 +1,90 @@
+package app.cheyme.system
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.os.Build
+import android.os.Bundle
+import android.view.ViewGroup
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+/**
+ * Personal-build setup screen: grant permissions, start the Watcher, fire test pop-ups.
+ * "Open the System" shows the full in-app UI (same HTML as the prototype).
+ */
+class MainActivity : Activity() {
+
+    private lateinit var status: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 96, 48, 48)
+            setBackgroundColor(Color.rgb(4, 9, 20))
+        }
+        fun title(t: String, size: Float) = TextView(this).apply {
+            text = t; textSize = size; setTextColor(Color.rgb(220, 238, 255)); setPadding(0, 0, 0, 24)
+        }
+        col.addView(title("[ THE SYSTEM ]", 26f))
+        status = title("", 14f).also { col.addView(it) }
+
+        fun btn(label: String, onClick: () -> Unit) = col.addView(Button(this).apply {
+            text = label; isAllCaps = false; setOnClickListener { onClick() }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = 16 })
+
+        btn("1 · Allow display over other apps") { startActivity(Permissions.overlayIntent(this)) }
+        btn("2 · Allow usage access (to see which app is open)") { startActivity(Permissions.usageIntent()) }
+        btn("3 · Allow notifications") {
+            if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+        btn("4 · Don't restrict battery") { startActivity(Permissions.batteryIntent(this)) }
+        btn("5 · Allow autostart (${Build.MANUFACTURER})") {
+            Permissions.oemAutostartIntents(this).firstOrNull { it.resolveActivity(packageManager) != null }
+                ?.let { runCatching { startActivity(it) } }
+        }
+        btn("Start the System") { WatcherService.start(this); refresh() }
+        btn("Test pop-up in 5s (switch to any app now)") { WatcherService.test(this, "arrived") }
+        btn("Test level-up in 5s") { WatcherService.test(this, "levelup") }
+        btn("Test Drain gate in 5s") { WatcherService.test(this, "drain") }
+        btn("Open the System") { openFull() }
+
+        setContentView(ScrollView(this).apply { addView(col) })
+    }
+
+    override fun onResume() { super.onResume(); refresh() }
+
+    private fun refresh() {
+        fun mark(ok: Boolean) = if (ok) "✓" else "✗"
+        status.text = """
+            ${mark(Permissions.overlay(this))} Display over other apps
+            ${mark(Permissions.usage(this))} Usage access
+            ${mark(Permissions.battery(this))} Battery unrestricted
+            Device: ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}
+        """.trimIndent()
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun openFull() {
+        val web = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            webViewClient = WebViewClient()
+            loadUrl("file:///android_asset/system-window/index.html")
+        }
+        setContentView(web)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        recreate()
+    }
+}

@@ -1,0 +1,189 @@
+/* Cheyme quest engine (prototype).
+ *
+ * Everything the user tracks is a *trackable* described by data, never by code:
+ * what it is, how it's measured, when it's due, which stats it feeds. The engine
+ * turns logged values into credit, XP, stat gains, daily clears and level-ups using
+ * the rules in docs/05-customization-engine.md. RULES is the only place numbers live.
+ */
+const Engine = (() => {
+  const RULES = {
+    pot: { full: 100, reduced: 75, minimum: 50 },  // daily objective XP pot by Condition
+    clearBonus: 50,                                 // Daily Quest clear bonus
+    maxDaily: 5,                                    // objective cap per Daily Quest
+    trialDays: 7, trialFactor: 0.5,                 // new trackables: half weight, no penalty
+    overBonusMax: 0.2,                              // overachievement adds at most +20%
+    level: { k: 40, exp: 1.3 },                     // XP to next level = round(k * L^exp)
+    pointsPerLevel: 3,                              // allocatable stat points per level
+    momentumHalfLifeDays: 13,                       // Loop Habit Tracker style EMA
+  };
+  const STATS = ["STR", "VIT", "AGI", "INT", "SEN"];
+  const STAT_NAMES = { STR: "STRENGTH", VIT: "VITALITY", AGI: "AGILITY", INT: "INTELLIGENCE", SEN: "SENSE" };
+  const KEY = "cheyme.engine.v1";
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const dayKey = (d = new Date()) => d.toISOString().slice(0, 10);
+  const uid = () => Math.random().toString(36).slice(2, 9);
+
+  let S = load();
+
+  function blank() {
+    return {
+      v: 1,
+      player: { xpTotal: 0, statPoints: Object.fromEntries(STATS.map(s => [s, 0])), freePoints: 0, condition: "full" },
+      trackables: [],
+      days: {},          // dayKey -> { values: {id: value}, awarded: {id: xp}, cleared: bool }
+      events: [],        // append-only log (trimmed in the prototype)
+    };
+  }
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || blank(); } catch { return blank(); } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
+  function record(type, data) { S.events.push({ at: Date.now(), type, ...data }); if (S.events.length > 500) S.events.shift(); }
+
+  /* ---------- levels ---------- */
+  const xpForNext = L => Math.round(RULES.level.k * Math.pow(L, RULES.level.exp));
+  function levelInfo(total = S.player.xpTotal) {
+    let L = 1, left = total;
+    while (left >= xpForNext(L)) { left -= xpForNext(L); L++; }
+    return { level: L, into: left, need: xpForNext(L) };
+  }
+  const displayStat = s => Math.floor(Math.sqrt(S.player.statPoints[s] || 0)) + 10;  // starts at 10, like the manhwa
+
+  /* ---------- measurement → credit ---------- */
+  function credit(t, value) {
+    const m = t.measurement;
+    if (value == null) return 0;
+    switch (m.type) {
+      case "boolean": return value ? 1 : 0;
+      case "count": case "duration": case "quantity": {
+        const r = value / m.target;
+        return r <= 1 ? Math.max(0, r) : 1 + RULES.overBonusMax * (1 - Math.exp(-(r - 1)));
+      }
+      case "atMost": return value <= m.target ? 1 : Math.max(0, 1 - (value - m.target) / m.target);
+      case "checklist": {  // value = array of counts per item
+        const items = m.items;
+        const done = items.reduce((a, it, i) => a + clamp((value[i] || 0) / it.target, 0, 1), 0);
+        return done / items.length;
+      }
+    }
+    return 0;
+  }
+  function progressText(t, value) {
+    const m = t.measurement;
+    switch (m.type) {
+      case "boolean": return `[${value ? 1 : 0}/1]`;
+      case "checklist": { const v = value || []; const d = m.items.filter((it, i) => (v[i] || 0) >= it.target).length; return `[${d}/${m.items.length}]`; }
+      case "atMost": return `[${value || 0}/${m.target}${m.unit ? " " + m.unit : ""}]`;
+      default: return `[${value || 0}/${m.target}${m.unit && m.unit !== "x" ? " " + m.unit : ""}]`;
+    }
+  }
+
+  /* ---------- weights and the fixed daily pot ---------- */
+  const effort = t => clamp(Math.sqrt(t.effortMinutes || 10) / Math.sqrt(30), 0.5, 2);
+  const difficulty = t => ({ easy: 0.75, normal: 1, hard: 1.4 })[t.difficulty || "normal"];
+  const isTrial = (t, today = dayKey()) => (Date.parse(today) - Date.parse(t.createdDay)) / 864e5 < RULES.trialDays;
+  const weight = (t, today) => difficulty(t) * effort(t) * (isTrial(t, today) ? RULES.trialFactor : 1);
+
+  function isDue(t, d = new Date()) {
+    const s = t.schedule || { type: "daily" };
+    if (t.lifecycle !== "active") return false;
+    if (s.type === "daily") return true;
+    if (s.type === "weekdays") return s.days.includes(d.getDay());
+    if (s.type === "perWeek") return true;   // shown daily until the weekly count is met (prototype)
+    return true;
+  }
+  function todaysObjectives(today = dayKey()) {
+    return S.trackables.filter(t => isDue(t, new Date(today))).slice(0, RULES.maxDaily);
+  }
+  function pot() { return RULES.pot[S.player.condition] || RULES.pot.full; }
+
+  /** XP split for a list of trackables, optionally including a candidate not yet saved. */
+  function split(list, today = dayKey()) {
+    const W = list.reduce((a, t) => a + weight(t, today), 0) || 1;
+    return list.map(t => ({ id: t.id, name: t.name, trial: isTrial(t, today), xp: Math.round(pot() * weight(t, today) / W) }));
+  }
+  /** Before/after preview for the Forge screen: how adding `candidate` re-splits today's pot. */
+  function impactPreview(candidate) {
+    const today = dayKey();
+    const cur = todaysObjectives(today);
+    const before = split(cur, today);
+    const c = { ...candidate, id: "new", createdDay: today, lifecycle: "active" };
+    const after = split([...cur.slice(0, RULES.maxDaily - 1), c], today);
+    const dropped = cur.length >= RULES.maxDaily ? cur[cur.length - 1] : null;
+    return { before, after, dropped, cap: RULES.maxDaily };
+  }
+
+  /* ---------- logging ---------- */
+  function day(today = dayKey()) { return S.days[today] ||= { values: {}, awarded: {}, cleared: false }; }
+
+  /** Log a new value for a trackable. Returns the events the UI should play. */
+  function log(id, value, today = dayKey()) {
+    const t = S.trackables.find(x => x.id === id); if (!t) return [];
+    const D = day(today), out = [];
+    const objs = todaysObjectives(today), W = objs.reduce((a, o) => a + weight(o, today), 0) || 1;
+    const before = levelInfo();
+    D.values[id] = value;
+    const c = credit(t, value);
+    const target = Math.round(pot() * weight(t, today) / W * c);
+    const delta = Math.max(0, target - (D.awarded[id] || 0));   // XP is never taken back (INV-01)
+    if (delta) {
+      D.awarded[id] = (D.awarded[id] || 0) + delta;
+      award(delta, t.statMap);
+      record("credited", { id, value, c, xp: delta });
+    }
+    if (c >= 1) out.push({ type: "objective-complete", name: t.name, xp: delta });
+    else out.push({ type: "progress", name: t.name, xp: delta });
+
+    if (!D.cleared && objs.length && objs.every(o => credit(o, D.values[o.id]) >= 1)) {
+      D.cleared = true; award(RULES.clearBonus, null); record("daily-cleared", {});
+      out.push({ type: "daily-clear", xp: RULES.clearBonus });
+    }
+    const after = levelInfo();
+    if (after.level > before.level) {
+      const gained = after.level - before.level;
+      S.player.freePoints += gained * RULES.pointsPerLevel;
+      out.push({ type: "level-up", from: before.level, to: after.level, points: gained * RULES.pointsPerLevel, gains: lastGains });
+      lastGains = {};
+    }
+    save();
+    return out;
+  }
+  let lastGains = {};
+  function award(xp, statMap) {
+    S.player.xpTotal += xp;
+    if (!statMap) return;
+    for (const [s, w] of Object.entries(statMap)) {
+      const beforeShown = displayStat(s);
+      S.player.statPoints[s] = (S.player.statPoints[s] || 0) + xp * w;
+      const diff = displayStat(s) - beforeShown;
+      if (diff > 0) lastGains[s] = (lastGains[s] || 0) + diff;
+    }
+  }
+
+  /* ---------- creating trackables (data in, nothing hardcoded) ---------- */
+  function create(spec) {
+    const t = {
+      id: uid(), createdDay: dayKey(), lifecycle: "active", difficulty: "normal", effortMinutes: 15,
+      schedule: { type: "daily" }, statMap: { INT: 1 }, ...spec,
+    };
+    // normalize stat map to sum to 1
+    const sum = Object.values(t.statMap).reduce((a, b) => a + b, 0) || 1;
+    t.statMap = Object.fromEntries(Object.entries(t.statMap).map(([k, v]) => [k, v / sum]));
+    S.trackables.push(t); record("trackable-created", { id: t.id, name: t.name }); save();
+    return t;
+  }
+  function archive(id) { const t = S.trackables.find(x => x.id === id); if (t) { t.lifecycle = "archived"; record("archived", { id }); save(); } }
+  function allocate(stat) {  // spend a free point (manhwa-style + button)
+    if (S.player.freePoints <= 0) return false;
+    S.player.freePoints--; const need = Math.pow(displayStat(stat) - 9, 2) - (S.player.statPoints[stat] || 0);
+    S.player.statPoints[stat] = (S.player.statPoints[stat] || 0) + Math.max(1, need); save(); return true;
+  }
+  function reset() { S = blank(); save(); }
+
+  return {
+    RULES, STATS, STAT_NAMES,
+    get state() { return S; },
+    levelInfo, displayStat, credit, progressText, todaysObjectives, split, impactPreview,
+    isDue: (spec, d = new Date()) => isDue({ lifecycle: "active", ...spec }, d),
+    log, create, archive, allocate, reset, dayKey, isTrial, value: id => day().values[id],
+  };
+})();
