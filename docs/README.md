@@ -11,3 +11,5 @@
 | [04-flywheels-and-engagement.md](04-flywheels-and-engagement.md) | Google / Facebook / Instagram / Duolingo case studies, why gamified apps get deleted, the dark-pattern playbook, Cheyme's nine flywheels |
 | [05-customization-engine.md](05-customization-engine.md) | How new habits, skills, to-dos and checkers plug into XP, stats and display: formulas, lifecycle, verifier plugin API |
 | [06-system-overlay-mana-and-loss.md](06-system-overlay-mana-and-loss.md) | Opal-style System pop-ups over any app, Mana time currency, the Loss Ladder, uninstall stance, two builds, manhwa 1:1 mapping plan |
+| [07-canon-catalog.md](07-canon-catalog.md) | The manhwa (ch 1–140) mapped 1:1: System mechanics, skills, items, titles, characters, shadows, bosses, places, with chapter.page refs |
+| [08-system-window-spec.md](08-system-window-spec.md) | Anime-style System window: anatomy, tokens, motion timeline, sound + vibration table, Android implementation. Live prototype in `prototype/system-window/` |

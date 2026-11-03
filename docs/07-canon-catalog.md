@@ -8,6 +8,8 @@
 
 ## A. The System UI component library
 
+> **Superseded for pop-ups and panels (2026-11-03):** the System windows now follow the **anime** style, specified in [08-system-window-spec.md](08-system-window-spec.md). This section stays as the reference for the manhwa's screen *layouts* (Status, Inventory, Store, Quest Directions, §A6), which the anime-style frame wraps.
+
 Every System screen in the manhwa is built from five components. Reproduce these exactly and every app screen will feel like the manhwa.
 
 ### A1. The Window (full panel)
@@ -259,7 +261,14 @@ Each named shadow is extracted from a specific kind of real victory and gives on
 | 46–55 | Red Gate (ice elves, Baruka) | Red Gate Rift unlock |
 | 56–90 | Demon Castle floors, Vulcan, Esil, Baran, Holy Water of Life, mother wakes | Tower floors 1–100 and the Holy Water craft |
 | 83–110 | Jeju Island ant raid, Beru, Goto Ryuji, Thomas Andre | The Raid event |
-| 110–140 | *(filled in from the native-resolution OCR pass)* | Season 2 material |
+| 105–110 | Beru extracted, Thomas Andre and the Scavenger guild, recognised as a National Level hunter, Selner's re-evaluation | Rank beyond S (National), the yearly Selner evaluation event |
+| 111 | The Shadow Monarch, the Rulers and the Architect named | Lore only. The app's System has no hidden master (§G) |
+| 112–117 | Founding the **Ahjin Guild** with Yoo Jin-ho, guild operations, US dungeon break | **Your guild** (Party, later): Jin-ho as guild master, you as the solo player. Shadow Exchange learned (`113`) |
+| 118–120 | Domain of the Monarch (`118`), lich dungeon break, Jin-ah | Domain of the Monarch skill unlock |
+| 121–126 | Gates multiply worldwide, Japan's S-rank crisis, a contract with Japan | Season 2 setup: The Raid on a bigger scale |
+| 127–131 | **Level 101**, return to the Double Dungeon, questioning the System's designer, data retrieval prompts | Proof the levels never cap. Story callback to the prologue |
+| 132–137 | Tokyo giants, the Giant King, Mutilate, many level-ups at once (`137`) | Season 2 boss. A huge boss clear can grant several levels in one cinematic |
+| 138–140 | Rulers vs. Monarchs, Christopher Reed, Shadow Exchange Lv.2 with a 3-hour cooldown (`140`) | Season 3 teaser. Skill-cooldown model |
 
 ---
 

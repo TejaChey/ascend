@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>System Window Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300;0,400;0,500;0,600;1,600;1,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --acc: 70,160,255;          /* accent rgb, switched per variant */
+  --ink: 232,244,255;
+  --red: 255,59,92;
+  --green: 63,224,160;
+  --dock-h: 116px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#02040a;color:rgb(var(--ink));font-family:Jost,system-ui,sans-serif;overflow:hidden}
+body{background:radial-gradient(120% 80% at 50% 35%,#0a1a36 0%,#040914 55%,#010205 100%)}
+
+/* ---------- stage ---------- */
+#stage{position:fixed;inset:0 0 var(--dock-h) 0;display:grid;place-items:center;perspective:1400px}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#appbg{position:absolute;inset:0;opacity:0;transition:opacity .4s;pointer-events:none;
+  background:
+   linear-gradient(#0000 0 70%, #000a),
+   repeating-linear-gradient(180deg,#1b1b22 0 230px,#111116 230px 240px);
+  filter:blur(3px) saturate(.6)}
+#appbg.on{opacity:1}
+#appbg::before{content:"";position:absolute;left:16px;right:16px;top:40px;height:180px;border-radius:14px;background:linear-gradient(135deg,#e1306c55,#f7773744,#833ab455)}
+#appbg::after{content:"";position:absolute;left:16px;right:16px;top:290px;height:180px;border-radius:14px;background:linear-gradient(135deg,#405de655,#5851db44,#c1358455)}
+
+/* ---------- the window ---------- */
+#win{position:relative;width:min(620px,calc(100vw - 76px));transform:rotateX(4deg);transform-style:preserve-3d;
+  opacity:0;pointer-events:none}
+#win.on{animation:panelIn .5s steps(1,end) forwards,panelSettle .5s .1s ease-out forwards;pointer-events:auto}
+#win.off{animation:panelOut .28s ease-in forwards}
+@keyframes panelIn{0%{opacity:0}15%{opacity:.9}25%{opacity:.15}40%{opacity:1}55%{opacity:.4}70%,100%{opacity:1}}
+@keyframes panelSettle{from{filter:brightness(2.2) blur(1.5px)}to{filter:none}}
+@keyframes panelOut{0%{opacity:1;filter:none}30%{opacity:.3;filter:brightness(2) blur(1px)}45%{opacity:.9}100%{opacity:0;transform:rotateX(4deg) scaleY(.02)}}
+
+.panel{position:relative;padding:clamp(18px,4vw,34px) clamp(18px,5vw,44px) clamp(22px,4.5vw,40px);
+  background:linear-gradient(180deg,rgba(7,18,34,.80),rgba(3,10,22,.88));
+  -webkit-backdrop-filter:blur(8px) saturate(140%);backdrop-filter:blur(8px) saturate(140%);
+  border:1.5px solid rgba(226,238,255,.86);
+  box-shadow:-1.5px 0 0 rgba(255,70,110,.55),1.5px 0 0 rgba(60,220,255,.55),
+             0 0 18px rgba(var(--acc),.35),inset 0 0 50px rgba(var(--acc),.10)}
+/* glass streaks + faint circuitry */
+.panel::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.9;
+  background:
+   repeating-linear-gradient(118deg,transparent 0 26px,rgba(160,210,255,.055) 26px 27px),
+   repeating-linear-gradient(118deg,transparent 0 9px,rgba(160,210,255,.025) 9px 10px),
+   radial-gradient(60% 50% at 50% 40%,rgba(var(--acc),.10),transparent 70%)}
+/* segmented top highlight like the anime's broken border */
+.panel::after{content:"";position:absolute;left:8%;right:8%;top:-3px;height:2px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.85) 0 46px,transparent 46px 60px,rgba(255,255,255,.6) 60px 74px,transparent 74px 96px)}
+
+.hdr{display:flex;gap:clamp(10px,2vw,20px);justify-content:center;align-items:stretch;margin-bottom:clamp(18px,4vw,34px)}
+.icon,.title{border:1.2px solid rgba(220,235,255,.72);background:rgba(8,22,42,.55);
+  box-shadow:0 0 10px rgba(var(--acc),.25),inset 0 0 14px rgba(var(--acc),.12)}
+.icon{width:clamp(42px,8vw,58px);aspect-ratio:1;display:grid;place-items:center}
+.icon svg{width:72%;height:72%;filter:drop-shadow(0 0 4px rgba(170,220,255,.9))}
+.title{flex:0 1 auto;min-width:0;display:flex;align-items:center;padding:0 clamp(14px,4vw,40px);
+  font-weight:500;font-size:clamp(17px,4.2vw,30px);letter-spacing:.14em;white-space:nowrap;color:#f2f9ff;
+  text-shadow:-1px 0 rgba(255,60,100,.45),1px 0 rgba(0,220,255,.45),0 0 6px rgba(160,215,255,.95),0 0 16px rgba(var(--acc),.85)}
+
+.body{font-weight:400;font-size:clamp(15px,3.4vw,21px);line-height:1.75;letter-spacing:.02em;
+  text-shadow:0 0 5px rgba(150,205,255,.85),0 0 14px rgba(var(--acc),.45);min-height:4em}
+.body p{margin:.15em 0}
+.body .c{opacity:0}
+.body .c.lit{opacity:1;animation:charLit .35s ease-out}
+@keyframes charLit{from{color:#fff;text-shadow:0 0 12px #fff,0 0 22px rgba(var(--acc),1)}}
+.body em{font-style:italic;font-weight:700;color:#fff;text-shadow:0 0 6px #fff,0 0 16px rgba(var(--acc),1)}
+.body .r{color:rgb(var(--red));text-shadow:0 0 6px rgba(var(--red),.9),0 0 14px rgba(var(--red),.6)}
+.body .g{color:rgb(var(--green));font-weight:600;text-shadow:0 0 6px rgba(var(--green),.9)}
+.center{text-align:center}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;cursor:pointer;user-select:none}
+.row .n{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.row.done .lab{color:rgba(var(--ink),.55);text-decoration:line-through;text-decoration-color:rgba(var(--green),.8)}
+.li{display:flex;gap:.6em;align-items:center}
+.box{display:inline-block;width:.8em;height:.8em;border:1.5px solid rgba(220,235,255,.8);border-radius:3px;margin-left:.4em;position:relative;top:.05em;flex:none}
+.box.ok{border-color:rgb(var(--green));box-shadow:0 0 8px rgba(var(--green),.8)}
+.box.ok::after{content:"";position:absolute;left:.18em;top:.02em;width:.25em;height:.45em;border:solid rgb(var(--green));border-width:0 2px 2px 0;transform:rotate(45deg)}
+
+.actions{display:flex;justify-content:center;gap:clamp(24px,10vw,110px);margin-top:clamp(18px,4vw,30px);min-height:10px}
+.btn{font:500 clamp(17px,3.8vw,26px) Jost,sans-serif;color:#f2f9ff;letter-spacing:.06em;cursor:pointer;
+  padding:.35em 1.4em;background:rgba(5,15,30,.65);border:1.5px solid rgba(235,245,255,.85);
+  box-shadow:-1px 0 0 rgba(255,70,110,.5),1px 0 0 rgba(60,220,255,.5),0 0 10px rgba(var(--acc),.35);
+  text-shadow:0 0 6px rgba(170,220,255,.95),0 0 14px rgba(var(--acc),.7);transition:transform .08s,box-shadow .2s;opacity:0}
+.btn.show{opacity:1;animation:btnIn .45s steps(1,end)}
+@keyframes btnIn{0%{opacity:0}30%{opacity:1}45%{opacity:.2}60%,100%{opacity:1}}
+.btn:active{transform:scale(.96);box-shadow:0 0 22px rgba(var(--acc),.9),inset 0 0 18px rgba(var(--acc),.5)}
+.bigcheck{width:clamp(54px,10vw,76px);aspect-ratio:1;margin:18px auto 0;display:none;place-items:center;opacity:0;
+  border:1.5px solid rgba(220,235,255,.8);background:rgba(8,22,42,.6);box-shadow:-1px 0 0 rgba(255,70,110,.5),1px 0 0 rgba(60,220,255,.5)}
+.bigcheck.show{display:grid;opacity:1;animation:btnIn .45s steps(1,end)}
+.bigcheck.slot{display:grid}
+.bigcheck svg{width:70%;height:70%;overflow:visible}
+.bigcheck path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.bigcheck .tick{stroke:rgb(var(--green));stroke-width:7;stroke-dasharray:60;stroke-dashoffset:60;filter:drop-shadow(0 0 5px rgba(var(--green),.95))}
+.bigcheck.ok .tick{transition:stroke-dashoffset .35s ease-out;stroke-dashoffset:0}
+
+/* ---------- gate (first tap, unlocks audio + vibration) ---------- */
+#gate{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#010205;cursor:pointer}
+#gate div{font:300 15px Jost;letter-spacing:.4em;text-transform:uppercase;color:rgba(170,215,255,.85);
+  text-shadow:0 0 10px rgba(var(--acc),.9);animation:breathe 2.4s ease-in-out infinite;text-align:center;padding:24px}
+@keyframes breathe{50%{opacity:.35}}
+
+/* ---------- dock ---------- */
+.dock{position:fixed;left:0;right:0;bottom:0;height:var(--dock-h);padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(#0000,#000c 30%);display:flex;flex-direction:column;gap:8px;z-index:5}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font:500 13px Jost;letter-spacing:.06em;color:#dbeeff;padding:9px 14px;border-radius:999px;cursor:pointer;
+  background:rgba(20,40,70,.45);border:1px solid rgba(120,180,255,.35);backdrop-filter:blur(6px)}
+.chip.active{border-color:rgba(160,215,255,.9);box-shadow:0 0 12px rgba(var(--acc),.6)}
+.toggles{display:flex;gap:8px;justify-content:center}
+.tog{font:400 12px Jost;color:#9fc4ea;background:none;border:1px solid rgba(120,180,255,.25);border-radius:999px;padding:6px 12px;cursor:pointer}
+.tog[aria-pressed="false"]{opacity:.45}
+@media (prefers-reduced-motion:reduce){#win.on{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+<div id="gate"><div>Tap to awaken the System</div></div>
+
+<div id="stage">
+  <div id="appbg"></div>
+  <canvas id="fx"></canvas>
+  <div id="win" role="dialog" aria-live="polite">
+    <div class="panel">
+      <div class="hdr">
+        <div class="icon"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M20 10v13" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="20" cy="29" r="2.2" fill="#fff"/></svg></div>
+        <div class="title" id="title">NOTIFICATION</div>
+      </div>
+      <div class="body" id="body"></div>
+      <div class="bigcheck" id="bigcheck"><svg viewBox="0 0 50 50"><path class="tick" d="M12 26 L22 36 L40 14"/></svg></div>
+      <div class="actions" id="actions"></div>
+    </div>
+  </div>
+</div>
+
+<div class="dock">
+  <div class="chips" id="chips"></div>
+  <div class="toggles">
+    <button class="tog" id="tSound" aria-pressed="true">Sound on</button>
+    <button class="tog" id="tVib" aria-pressed="true">Vibration on</button>
+    <button class="tog" id="tReplay">Replay</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   AUDIO — all sounds are synthesized live (Web Audio API).
+   They are placeholders for the sound designer: each one
+   documents the character the final asset should have.
+   ========================================================= */
+const A = (() => {
+  let ac, bus, rev, on = true;
+  function init(){
+    if (ac) return;
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 6;
+    bus = ac.createGain(); bus.gain.value = .9;
+    bus.connect(comp); comp.connect(ac.destination);
+    // generated reverb impulse: 2.8s noise tail
+    rev = ac.createConvolver();
+    const len = ac.sampleRate * 2.8, ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 3.2); }
+    rev.buffer = ir;
+    const wet = ac.createGain(); wet.gain.value = .42; rev.connect(wet); wet.connect(comp);
+  }
+  const now = () => ac.currentTime;
+  function g(v){ const n = ac.createGain(); n.gain.value = v; return n; }
+  function out(node, send = .5){ node.connect(bus); if (send) { const s = g(send); node.connect(s); s.connect(rev); } }
+  function tone(f, type, t, dur, vol, send = .4, f2){
+    const o = ac.createOscillator(), e = g(0);
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(vol, t + .006);
+    e.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(e); out(e, send); o.start(t); o.stop(t + dur + .05);
+  }
+  let nbuf;
+  function noise(t, dur, vol, type, f1, f2, q = .9, send = .3){
+    if (!nbuf){ nbuf = ac.createBuffer(1, ac.sampleRate*3, ac.sampleRate); const d = nbuf.getChannelData(0); for (let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+    const s = ac.createBufferSource(); s.buffer = nbuf;
+    const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(f1, t); if (f2) f.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    const e = g(0); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(vol, t + dur*.35); e.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(f); f.connect(e); out(e, send); s.start(t, Math.random()*1.5); s.stop(t + dur + .05);
+  }
+  function dist(t, f, dur, vol){ // distorted saw for alarms
+    const o = ac.createOscillator(); o.type = "sawtooth"; o.frequency.value = f;
+    const ws = ac.createWaveShaper(), k = 30, n = 1024, c = new Float32Array(n);
+    for (let i=0;i<n;i++){ const x = i*2/n-1; c[i] = (3+k)*x*20*Math.PI/180/(Math.PI+k*Math.abs(x)); }
+    ws.curve = c;
+    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2600;
+    const e = g(0); e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(vol,t+.01); e.gain.setValueAtTime(vol,t+dur*.8); e.gain.linearRampToValueAtTime(0,t+dur);
+    o.connect(ws); ws.connect(lp); lp.connect(e); out(e,.25); o.start(t); o.stop(t+dur+.02);
+  }
+  const S = {
+    // window materializes: rising whoosh + sub thump + glassy "ding" with shimmer
+    open(){ const t = now();
+      noise(t, .42, .5, "bandpass", 300, 6000, 1.2, .2);
+      tone(150, "sine", t, .32, .9, 0, 42);
+      [0,.03,.06,.09].forEach((d,i)=>tone(4200+i*700+Math.random()*300,"sine",t+.30+d,.25,.05,.6));
+      tone(1567.98,"sine",t+.40,1.6,.34,.7); tone(3135.96,"sine",t+.40,.9,.10,.7); tone(2349.3,"triangle",t+.40,1.1,.06,.7); },
+    close(){ const t = now(); noise(t,.3,.35,"bandpass",5000,250,1.2,.15); tone(784,"sine",t+.05,.5,.12,.5); },
+    tick(){ const t = now(); tone(2300+Math.random()*500,"square",t,.018,.022,0); },
+    check(){ const t = now(); tone(1318.5,"sine",t,.6,.28,.6); tone(1975.5,"sine",t+.085,.9,.26,.6); noise(t,.18,.12,"highpass",6000,null,.7,.4); },
+    click(){ const t = now(); noise(t,.04,.35,"bandpass",3200,null,2,0); tone(900,"sine",t,.05,.08,0); },
+    glitch(){ const t = now(); for (let i=0;i<7;i++){ noise(t+i*.045+Math.random()*.02,.03,.35,"highpass",1800+Math.random()*4000,null,.8,.1); } tone(110,"square",t,.12,.07,0); },
+    alarm(){ const t = now(); for (let i=0;i<6;i++) dist(t+i*.15, i%2?622.25:880, .13, .2); tone(55,"sine",t,.9,.6,.2); },
+    heartbeat(){ const t = now(); tone(70,"sine",t,.16,.9,0,40); tone(62,"sine",t+.2,.2,.7,0,38); noise(t,.08,.15,"lowpass",300,null,.7,0); },
+    boom(){ const t = now(); tone(58,"sine",t,2.6,1,.3,26); noise(t,2.2,.55,"lowpass",900,120,.7,.5); dist(t,46,1.2,.18); S.glitch(); },
+    levelup(){ const t = now(); noise(t,.5,.3,"bandpass",400,7000,1.4,.3);
+      [523.25,659.25,783.99,1046.5,1318.5,1567.98].forEach((f,i)=>{ tone(f,"triangle",t+i*.07,.5,.16,.6); tone(f*2,"sine",t+i*.07,.3,.05,.6); });
+      [1046.5,1318.5,1567.98,2093].forEach(f=>tone(f,"sine",t+.5,2.2,.12,.8)); tone(130,"sine",t+.5,.4,.7,0,60); },
+    count(){ const t = now(); tone(1046.5,"sine",t,.12,.12,.3); },
+    complete(){ const t = now(); [783.99,987.77,1174.66,1567.98].forEach((f,i)=>tone(f,"sine",t+i*.09,1.1,.18,.7)); },
+  };
+  return {
+    init, sfx: n => { if (on && ac) { if (ac.state === "suspended") ac.resume(); S[n] && S[n](); } },
+    set on(v){ on = v; }, get on(){ return on; }
+  };
+})();
+
+/* =========================================================
+   HAPTICS — Android Chrome supports navigator.vibrate.
+   (iOS Safari ignores it; the native app uses Core Haptics /
+   VibrationEffect.Composition — see docs/08 §6.)
+   ========================================================= */
+const H = (() => {
+  let on = true;
+  const P = {
+    open:[12,40,22,60,70], close:[18], check:[28], click:[12], tick:[4], glitch:[8,22,8,22,8,22,30],
+    alarm:[120,70,120,70,320], heartbeat:[45,110,70], boom:[700], levelup:[18,45,18,45,26,45,34,60,180],
+    count:[15], complete:[30,60,30,60,140]
+  };
+  return { buzz: n => { if (on && navigator.vibrate && P[n]) navigator.vibrate(P[n]); }, set on(v){ on = v; }, get on(){ return on; } };
+})();
+const fx = n => { A.sfx(n); H.buzz(n); };
+
+/* =========================================================
+   FRAME RENDERER — bars, pillars, energy plate, crackle,
+   dust. Drawn on canvas around the DOM panel.
+   ========================================================= */
+const cv = document.getElementById("fx"), ctx = cv.getContext("2d");
+const win = document.getElementById("win"), stage = document.getElementById("stage");
+let DPR = 1, W = 0, H2 = 0;
+function resize(){ DPR = Math.min(2, devicePixelRatio || 1); W = stage.clientWidth; H2 = stage.clientHeight;
+  cv.width = W*DPR; cv.height = H2*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); jogs = null; }
+addEventListener("resize", resize);
+
+let acc = [70,160,255];
+let state = { t0: 0, closing: false, closeT: 0, visible: false };
+let jogs = null;
+const dust = Array.from({length: 70}, () => ({ x: Math.random(), y: Math.random(), s: Math.random()*1.4+.3, v: Math.random()*.00025+.00005, a: Math.random()*.6+.2 }));
+let crackSeed = [], lastCrack = 0;
+
+const clamp = (v,a=0,b=1) => Math.max(a, Math.min(b, v));
+const ease = x => 1 - Math.pow(1 - x, 3);
+const rgba = (a, c = acc) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+function geom(){
+  const r = win.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  const P = { l: r.left - s.left, t: r.top - s.top, w: r.width, h: r.height };
+  const padX = Math.max(18, Math.min(110, P.w * .14));
+  const top = P.t - Math.max(26, P.h * .15), bot = P.t + P.h + Math.max(22, P.h * .12);
+  return { P, padX, top, bot,
+    l: Math.max(6, P.l - padX), r: Math.min(W - 6, P.l + P.w + padX),
+    bl: Math.max(2, P.l - padX * 1.35), br: Math.min(W - 2, P.l + P.w + padX * 1.35),
+    th: Math.max(9, Math.min(20, P.w * .03)) };
+}
+
+function bar(y, x0, x1, th, p, flip){
+  // main beveled bar with a stepped thin extension on the left, like the anime frame
+  const cx = (x0 + x1) / 2, half = (x1 - x0) / 2 * p;
+  const a = cx - half, b = cx + half;
+  if (b - a < 2) return;
+  ctx.save();
+  ctx.shadowColor = rgba(.95); ctx.shadowBlur = 26;
+  const gr = ctx.createLinearGradient(0, y - th, 0, y + th);
+  const deep = [Math.round(acc[0]*.55), Math.round(acc[1]*.65), acc[2]];
+  gr.addColorStop(0, rgba(.0, deep)); gr.addColorStop(.18, rgba(.95, deep)); gr.addColorStop(.42, rgba(1));
+  gr.addColorStop(.5, "rgba(190,235,255,1)"); gr.addColorStop(.58, rgba(1)); gr.addColorStop(.82, rgba(.95, deep)); gr.addColorStop(1, rgba(0, deep));
+  ctx.fillStyle = gr;
+  const s = flip ? -1 : 1, step = th * 3.2;
+  ctx.beginPath();
+  ctx.moveTo(a + step, y - th/2); ctx.lineTo(b - th, y - th/2); ctx.lineTo(b, y); ctx.lineTo(b - th, y + th/2);
+  ctx.lineTo(a + step * 1.6, y + th/2); ctx.lineTo(a + step * 1.1, y + th/2 + s*th*.6); ctx.lineTo(a, y + th/2 + s*th*.6);
+  ctx.lineTo(a, y + s*th*.1); ctx.lineTo(a + step*.7, y + s*th*.1); ctx.closePath(); ctx.fill();
+  // bright core line
+  ctx.shadowBlur = 10; ctx.strokeStyle = "rgba(235,250,255,.95)"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(a + step, y); ctx.lineTo(b - th * 1.2, y); ctx.stroke();
+  // energy flowing inside the slab: short bright streaks drifting along it
+  ctx.globalCompositeOperation = "lighter"; ctx.shadowBlur = 6;
+  const tt = performance.now() / 1000;
+  for (let k = 0; k < 16; k++){
+    const u = ((k * 0.1618 + tt * (0.05 + (k % 4) * 0.02) * (k % 2 ? 1 : -1)) % 1 + 1) % 1;
+    const sx = a + step + (b - a - step - th) * u, len = th * (1.5 + (k % 5));
+    ctx.strokeStyle = `rgba(200,240,255,${.25 + (k % 3) * .15})`; ctx.lineWidth = .8;
+    const yy = y + ((k % 5) - 2) * th * .16;
+    ctx.beginPath(); ctx.moveTo(sx, yy); ctx.lineTo(Math.min(b - th, sx + len), yy + ((k % 3) - 1) * .8); ctx.stroke();
+  }
+  // center emblem: a brighter notched segment like the anime's top-center piece
+  ctx.shadowBlur = 18; ctx.fillStyle = rgba(.45, [Math.min(255, acc[0] + 120), Math.min(255, acc[1] + 80), 255]);
+  ctx.beginPath(); ctx.moveTo(cx - th*3.2, y - th*.5); ctx.lineTo(cx + th*3.2, y - th*.5); ctx.lineTo(cx + th*2.4, y + th*.5); ctx.lineTo(cx - th*2.4, y + th*.5); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function crackle(y, x0, x1, th, now){
+  if (now - lastCrack > 70){ lastCrack = now;
+    crackSeed = Array.from({length: 4}, () => ({ u: Math.random(), len: 24 + Math.random()*80, j: Math.random() })); }
+  ctx.save(); ctx.lineWidth = .9; ctx.shadowColor = rgba(1); ctx.shadowBlur = 8; ctx.globalCompositeOperation = "lighter";
+  for (const c of crackSeed){
+    const sx = x0 + (x1 - x0 - c.len) * c.u;
+    ctx.strokeStyle = `rgba(200,240,255,${.3 + c.j*.45})`;
+    ctx.beginPath(); ctx.moveTo(sx, y);
+    for (let x = sx; x < sx + c.len; x += 4) ctx.lineTo(x, y + (Math.random()*2-1) * th * .55);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function pillars(G, p){
+  if (!jogs) jogs = Array.from({length: 8}, () => ({ o: Math.random(), y: Math.random(), d: (Math.random()*2-1) }));
+  const h = (G.bot - G.top), y0 = G.top + 4, y1 = y0 + (h - 8) * p;
+  ctx.save(); ctx.shadowColor = rgba(.9); ctx.shadowBlur = 8;
+  for (const side of [0, 1]){
+    const base = side ? G.P.l + G.P.w + G.padX*.35 : G.P.l - G.padX*.35;
+    const width = G.padX * .38;
+    for (let i = 0; i < 5; i++){
+      const x = base + (side ? 1 : -1) * (i / 4) * width;
+      const jg = jogs[i];
+      ctx.strokeStyle = i === 1 ? "rgba(150,210,255,.75)" : rgba(.35 + (i%2)*.15);
+      ctx.lineWidth = i === 1 ? 1.6 : 1;
+      ctx.beginPath(); ctx.moveTo(x, y0);
+      const jy = y0 + (y1 - y0) * (.2 + jg.y*.6);
+      ctx.lineTo(x, Math.min(y1, jy)); if (y1 > jy){ ctx.lineTo(x + jg.d*6, jy + 8); ctx.lineTo(x + jg.d*6, y1); }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function plate(G, a, now){
+  // translucent back plate + drifting energy wisps between the pillars
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = "rgba(3,10,28,.55)"; ctx.fillRect(G.l, G.top, G.r - G.l, G.bot - G.top);
+  ctx.globalCompositeOperation = "lighter"; ctx.lineWidth = 1.2; ctx.shadowBlur = 14; ctx.shadowColor = rgba(.8);
+  for (let k = 0; k < 9; k++){
+    const ph = now/1800 + k*1.7, yb = G.top + (G.bot - G.top) * ((k*0.137 + .1) % 1);
+    ctx.strokeStyle = rgba(.10 + (k%3)*.05);
+    ctx.beginPath();
+    for (let x = G.l; x <= G.r; x += 14){
+      const y = yb + Math.sin(x/90 + ph) * 18 + Math.sin(x/37 - ph*1.3) * 7;
+      x === G.l ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawDust(now){
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  for (const d of dust){ d.y -= d.v * 16; if (d.y < -.02) { d.y = 1.02; d.x = Math.random(); }
+    ctx.fillStyle = rgba(d.a * (.6 + .4*Math.sin(now/700 + d.x*40)));
+    ctx.beginPath(); ctx.arc(d.x * W, d.y * H2, d.s, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+
+function frame(now){
+  ctx.clearRect(0, 0, W, H2);
+  drawDust(now);
+  if (state.visible || state.closing){
+    const G = geom();
+    let t = now - state.t0;
+    if (state.closing){ t = Math.max(0, 700 - (now - state.closeT) * 2); if (t <= 0){ state.closing = false; } }
+    const flash = clamp(t / 180), split = ease(clamp((t - 120) / 300)), pil = ease(clamp((t - 300) / 300)), pl = clamp((t - 380) / 320);
+    const mid = (G.top + G.bot) / 2;
+    const yT = mid + (G.top - mid) * split, yB = mid + (G.bot - mid) * split;
+    if (pl > 0) plate(G, pl, now);
+    if (pil > 0) pillars(G, pil);
+    bar(yT, G.l, G.r, G.th, flash, false);
+    bar(yB, G.bl, G.br, G.th * 1.15, flash, true);
+    if (split > .95){ crackle(yT, G.l + G.th*4, G.r - G.th*2, G.th, now); crackle(yB, G.bl + G.th*4, G.br - G.th*2, G.th*1.1, now); }
+    if (t < 200 && !state.closing){ // initial flash line
+      ctx.save(); ctx.fillStyle = `rgba(230,250,255,${1 - t/200})`; ctx.shadowColor = "#fff"; ctx.shadowBlur = 40;
+      ctx.fillRect((G.l + G.r)/2 - (G.r - G.l)/2*flash, mid - 1.5, (G.r - G.l)*flash, 3); ctx.restore(); }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* =========================================================
+   CONTENT — the variants. Text is the app's own copy in the
+   anime's format (brackets, emphasis words in bold italic).
+   ========================================================= */
+const V = {
+  secret: { label: "Secret Quest", title: "NOTIFICATION", accent: [70,160,255],
+    html: `<p class="center">[The Secret Quest:</p><p class="center"><em>“The Courage to Begin.”</em>]</p>`,
+    bigcheck: true },
+  player: { label: "Become a Player", title: "NOTIFICATION", accent: [70,160,255],
+    html: `<p>[You have met the conditions to become a <em>Player</em>.</p><p>Will you accept?]</p>`,
+    buttons: [["Yes", () => show("arrived")], ["No", () => show("declined")]] },
+  declined: { hidden: true, title: "NOTIFICATION", accent: [70,160,255],
+    html: `<p>[The System will remain <span class="r">dormant</span>.</p><p>It will ask again when you are ready.]</p>`,
+    buttons: [["Return", () => show("player")]] },
+  arrived: { label: "Quest arrived", title: "NOTIFICATION", accent: [70,160,255],
+    html: `<p class="li">• [You’ve become a Player.] <span class="box" data-tick></span></p>
+           <p class="li">• [Daily Quest: <em>Preparation of the Bearer has arrived.</em>] <span class="box" data-tick></span></p>`,
+    after: ticks },
+  quest: { label: "Daily Quest", title: "DAILY QUEST", accent: [70,160,255],
+    html: `<p class="center">[Preparation of the Bearer]</p>
+           <p class="center g">GOAL</p>
+           <p class="row" data-max="2"><span class="lab">Solve DSA problems</span><span class="n">[0/2]</span></p>
+           <p class="row" data-max="1"><span class="lab">B12 + Vitamin D</span><span class="n">[0/1]</span></p>
+           <p class="row" data-max="20"><span class="lab">Physio routine</span><span class="n">[0/20]</span></p>
+           <p class="row" data-max="45"><span class="lab">Rift · focus minutes</span><span class="n">[0/45]</span></p>
+           <p class="center" style="margin-top:.6em;font-size:.82em"><span class="r">WARNING</span> — leaving this quest incomplete brings a <span class="r">penalty</span>.</p>`,
+    after: questRows },
+  penalty: { label: "Penalty", title: "WARNING", accent: [255,60,80], sfx: "alarm",
+    html: `<p>[You have not completed the Daily Quest.]</p><p>[You will be moved to the <span class="r">Penalty Zone</span> in <span class="r" id="cd">10</span> seconds.]</p>`,
+    after: countdown },
+  levelup: { label: "Level up", title: "NOTIFICATION", accent: [70,160,255], sfx: "levelup",
+    html: `<p class="center">[You have <em>leveled up</em>!]</p><p class="center" style="opacity:.85">Lv. 14 → 15 &nbsp;·&nbsp; INT <span class="g">+2</span> &nbsp;·&nbsp; STR <span class="g">+1</span></p>` },
+  mana: { label: "Mana depleted (over app)", title: "ALERT", accent: [70,160,255], overApp: true, sfx: "alarm",
+    html: `<p class="center">[Mana Crystals depleted: <span class="r">0</span> / 90]</p><p class="center">[Instagram is sealed until the daily reset.]</p>`,
+    buttons: [["Leave", () => close()]] },
+};
+
+const body = document.getElementById("body"), titleEl = document.getElementById("title"),
+      actions = document.getElementById("actions"), big = document.getElementById("bigcheck"), appbg = document.getElementById("appbg");
+let cur = null, timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+
+function charify(el){
+  // wrap every visible character in a span so it can "light up" as it types
+  const walk = n => { for (const c of [...n.childNodes]) {
+    if (c.nodeType === 3){ const f = document.createDocumentFragment();
+      for (const ch of c.textContent){ const s = document.createElement("span"); s.className = "c"; s.textContent = ch; f.appendChild(s); }
+      c.replaceWith(f);
+    } else if (c.nodeType === 1 && !c.classList.contains("box")) walk(c);
+  }};
+  walk(el); return [...el.querySelectorAll(".c")];
+}
+
+function show(key){
+  const v = V[key]; cur = key;
+  timers.forEach(clearTimeout); timers = [];
+  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.k === key));
+  win.classList.remove("on", "off"); void win.offsetWidth;
+  acc = v.accent; document.documentElement.style.setProperty("--acc", v.accent.join(","));
+  appbg.classList.toggle("on", !!v.overApp);
+  titleEl.textContent = v.title; body.innerHTML = v.html; actions.innerHTML = ""; big.className = v.bigcheck ? "bigcheck slot" : "bigcheck";
+  actions.style.display = v.buttons ? "" : "none";
+  const chars = charify(body);
+  state = { t0: performance.now(), closing: false, visible: true };
+  fx("open"); if (v.sfx) later(() => fx(v.sfx), 450);
+  later(() => win.classList.add("on"), 430);
+  // typewriter
+  let i = 0; const step = 16;
+  const type = () => { if (i < chars.length){ chars[i].classList.add("lit"); if (i % 3 === 0) A.sfx("tick"); i++; later(type, step); } else done(); };
+  later(type, 760);
+  function done(){
+    if (v.bigcheck){ big.classList.add("show"); later(() => { big.classList.add("ok"); fx("check"); }, 380); }
+    (v.buttons || []).forEach(([label, fn], k) => {
+      const b = document.createElement("button"); b.className = "btn"; b.textContent = label;
+      b.onclick = () => { fx("click"); close(fn); };
+      actions.appendChild(b); later(() => b.classList.add("show"), 120 + k*140);
+    });
+    v.after && v.after();
+  }
+}
+
+function close(next){
+  timers.forEach(clearTimeout); timers = [];
+  fx("close"); win.classList.remove("on"); win.classList.add("off");
+  state.closing = true; state.closeT = performance.now();
+  setTimeout(() => { state.visible = false; if (typeof next === "function") next(); }, 420);
+}
+
+function ticks(){
+  const bs = [...body.querySelectorAll("[data-tick]")];
+  bs.forEach((b, k) => later(() => { b.classList.add("ok"); fx("check"); }, 300 + k*550));
+}
+function questRows(){
+  body.querySelectorAll(".row").forEach(r => r.addEventListener("click", () => {
+    const max = +r.dataset.max, n = r.querySelector(".n");
+    let [v] = n.textContent.match(/\d+/); v = Math.min(max, +v + Math.max(1, Math.round(max/4)));
+    n.textContent = `[${v}/${max}]`;
+    if (v >= max && !r.classList.contains("done")){ r.classList.add("done"); fx("check");
+      if (body.querySelectorAll(".row:not(.done)").length === 0) later(() => { fx("complete"); close(() => show("levelup")); }, 700);
+    } else fx("count");
+  }));
+}
+function countdown(){
+  const el = document.getElementById("cd"); let n = 10;
+  const tick = () => { el.textContent = n; fx("heartbeat");
+    if (n === 0){ fx("boom"); win.animate([{filter:"none"},{filter:"brightness(3) hue-rotate(-30deg) blur(2px)"},{filter:"none"}],{duration:500,iterations:2}); later(close, 1100); return; }
+    n--; later(tick, 1000); };
+  tick();
+}
+
+/* ---------- dock ---------- */
+const chips = document.getElementById("chips");
+Object.entries(V).filter(([,v]) => !v.hidden).forEach(([k, v]) => {
+  const c = document.createElement("button"); c.className = "chip"; c.textContent = v.label; c.dataset.k = k;
+  c.onclick = () => { if (state.visible) close(() => show(k)); else show(k); };
+  chips.appendChild(c);
+});
+const tS = document.getElementById("tSound"), tV = document.getElementById("tVib");
+tS.onclick = () => { A.on = !A.on; tS.setAttribute("aria-pressed", A.on); tS.textContent = "Sound " + (A.on ? "on" : "off"); };
+tV.onclick = () => { H.on = !H.on; tV.setAttribute("aria-pressed", H.on); tV.textContent = "Vibration " + (H.on ? "on" : "off"); };
+document.getElementById("tReplay").onclick = () => cur && (state.visible ? close(() => show(cur)) : show(cur));
+
+document.getElementById("gate").addEventListener("click", e => {
+  A.init(); e.currentTarget.remove(); show("secret");
+}, { once: true });
+
+resize(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
