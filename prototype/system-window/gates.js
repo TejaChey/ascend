@@ -49,8 +49,8 @@ const Gates = (() => {
     { id: "raikan", kind: "boss", name: "Raikan", glyph: "R", represents: "Starting at all", hp: 75, order: 1, fight: "dungeon",
       metric: "Your first 3 Instant Dungeons", drop: "Title: Wolf Slayer",
       minion: "Raikan's Wolf", lines: { encounter: "The wolf circles the exit.", defeated: "The pack scatters." } },
-    { id: "rasaka", kind: "boss", name: "Rasaka", glyph: "S", represents: "Impulse spending", hp: 120, order: 5, fight: "metric",
-      metric: "Remaining EMI and debt", drop: "Rasaka's Venom (cures one debuff)",
+    { id: "rasaka", kind: "boss", name: "Kasaka", glyph: "S", represents: "Impulse spending", hp: 120, order: 5, fight: "metric",
+      metric: "Remaining EMI and debt", drop: "Kasaka's Venom (cures one debuff)",
       minion: "Blue Venom Fang", lines: { encounter: "Something coils around the door.", defeated: "The venom is yours now." } },
     { id: "cerberus", kind: "boss", name: "Cerberus", glyph: "Ψ", represents: "The first week", hp: 150, order: 2, fight: "dungeon",
       metric: "7 cleared Daily Quests", drop: "Demon Castle opens",
@@ -100,7 +100,7 @@ const Gates = (() => {
   const today = () => new Date().toISOString().slice(0, 10);
 
   /* Instant Dungeons follow the manhwa's order: Raikan → Cerberus → Igris → Baruka.
-     Bosses tied to a real metric (Rasaka, Kargalgan, Vulcan, Baran) come after. Focus minutes
+     Bosses tied to a real metric (Kasaka, Kargalgan, Vulcan, Baran) come after. Focus minutes
      can wound them to half HP; only the metric itself can finish them (docs/11 §3.4). */
   const woundCap = b => b.fight === "metric" ? Math.floor(b.hp / 2) : b.hp;
   function nextBoss(){

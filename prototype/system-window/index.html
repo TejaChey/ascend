@@ -168,7 +168,7 @@ textarea.in{resize:none;line-height:1.45}
   border:1.2px solid rgba(var(--rk,var(--acc)),.9);background:radial-gradient(circle at 50% 40%,rgba(var(--rk,var(--acc)),.35),rgba(5,15,30,.8) 70%);
   box-shadow:0 0 10px rgba(var(--rk,var(--acc)),.55);clip-path:polygon(14% 0,100% 0,100% 86%,86% 100%,0 100%,0 14%)}
 .por b{font-weight:600;font-size:1.05em;color:#fff;text-shadow:0 0 8px rgb(var(--rk,var(--acc)))}
-.por img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.por img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 .por img+b{display:none}
 .boss .por{width:4.2em}
 .gcard .por{width:3.4em}
@@ -1008,8 +1008,15 @@ const activeRgb = () => { const a = Gates.state.active; return !a ? rk("D") : a.
 const clock = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
   return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
 const badge = (r, rgb = rk(r)) => `<span class="badge" style="--rk:${rgb.join(",")}">${r}</span>`;
-const ART = window.SKIN_ART || {};   // the private canon skin can supply portraits (canon/skin.js, git-ignored)
-const por = (c, rgb, cls = "") => `<span class="por ${cls}" ${rgb ? `style="--rk:${rgb.join(",")}"` : ""}>${ART[c.id] ? `<img src="${ART[c.id]}" alt="">` : ""}<b>${esc(c.glyph)}</b></span>`;
+// The private canon skin (canon/skin.js, git-ignored) can supply two portrait sets: manhwa panels and wiki art.
+// Settings picks which comes first; if that image fails to load, the other one is used, then the glyph.
+const artFor = id => { const a = (window.SKIN_ART || {})[id], b = (window.SKIN_ART_BACKUP || {})[id];
+  return profile.art === "wiki" ? [b, a] : [a, b]; };
+function por(c, rgb, cls = ""){
+  const [first, second] = artFor(c.id);
+  const img = first ? `<img src="${first}" alt="" ${second ? `data-alt="${second}"` : ""} onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.removeAttribute('data-alt')}else this.remove()">` : "";
+  return `<span class="por ${cls}" ${rgb ? `style="--rk:${rgb.join(",")}"` : ""}>${img}<b>${esc(c.glyph)}</b></span>`;
+}
 function comms(id, ev){
   const c = Gates.cast(id), line = c?.lines?.[ev];
   return line ? `<div class="comms">${por(c)}<span><span class="dim">${esc(c.name)}</span><br>“${esc(line)}”</span></div>` : "";
@@ -1188,6 +1195,7 @@ function settingsHtml(){
      <p class="row"><span>${esc(p.label)}${c.key ? ` · key ${esc(c.key)}` : c.provider !== "off" ? ' · <span class="r">no key</span>' : ""}</span>${opt(false, 'id="sAi"', c.key ? "Change" : "Set up")}</p>
      ${c.key ? `<p class="row"><span class="dim">Remove the key from this device</span>${opt(false, 'id="sForget"', "Remove")}</p>` : ""}
      <p class="dim msg">Make a free key at Google AI Studio or Groq and paste it here. It's stored only on this phone${window.Vault ? ", encrypted by the Android Keystore" : ""}, and requests go straight from this phone to the provider, on your account.${p.note ? " " + esc(p.note) : ""}</p></div>
+   ${window.SKIN_ART ? `<div class="f"><div class="k">Portraits</div><div class="opts">${opt(profile.art !== "wiki", 'data-art="panels"', "Manhwa panels")}${opt(profile.art === "wiki", 'data-art="wiki"', "Wiki art")}</div></div>` : ""}
    <div class="f"><div class="k">Feedback</div><div class="opts">${opt(A.on, 'data-t="sound"', "Sound")}${opt(H.on, 'data-t="vib"', "Vibration")}</div></div>
    <div class="f"><div class="k">Your data</div><div class="opts">${opt(false, 'id="sExp"', "Export")}<label class="opt">Import<input type="file" id="sImp" accept="application/json,.json" hidden></label></div>
      <p class="dim msg">Quests, food, Gates and settings live only on this device. Export saves them as a file you own. The API key is never included.</p></div>
@@ -1198,6 +1206,7 @@ function bindSettings(){
   $("sAi").onclick = () => { fx("click"); aiBack = "settings"; close(() => show("ailink")); };
   $("sForget")?.addEventListener("click", () => { AI.forget(); sMsg = "[Key removed from this device.]"; fx("check"); rerender(); });
   body.querySelectorAll("[data-t]").forEach(el => el.onclick = () => { (el.dataset.t === "sound" ? tS : tV).click(); fx("click"); rerender(); });
+  body.querySelectorAll("[data-art]").forEach(el => el.onclick = () => { fx("click"); profile.art = el.dataset.art; saveProfile(); rerender(); });
   $("sExp").onclick = exportData;
   $("sImp").onchange = e => e.target.files[0] && importData(e.target.files[0]);
 }

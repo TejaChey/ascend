@@ -156,8 +156,8 @@ A single bracketed line floating in the scene: `[SKILL: SPRINT WAS ACTIVATED.]`,
 | Dungeon Key | E | `12.59` | **Rift Key**: one-tap Instant Dungeon |
 | Kim Sang-shik's Steel Blade | — | `13.77`, `13.108` | Starter weapon (cosmetic) |
 | Raikan's Fang | none | `14.17` | First Rift boss drop, sellable for Gold |
-| Rasaka's Fang (dagger) | C | `16.130`, `17.12` | First real weapon: +STR display, earned at first Gate boss |
-| Rasaka's Venom | A | `16.130`, `25.37` | Consumable: **cures one debuff** (Weakened or Mana Sickness) |
+| Kasaka's Fang (dagger) | C | `16.130`, `17.12` | First real weapon: +STR display, earned at first Gate boss |
+| Kasaka's Venom | A | `16.130`, `25.37` | Consumable: **cures one debuff** (Weakened or Mana Sickness) |
 | Demon Castle's Key | S | `26.70` | Opens the Demon Castle tower (E1) |
 | Warden's Necklace, Castle Door Key, Cerberus' Fang | A / A / none | `27.89`–`27.90` | Tower entry items, earned by beating the gatekeeper |
 | Leather Pouch | — | `38.63`, `38.97` | Gold drop (e.g. 30,000 G) from Gate clears |
@@ -217,7 +217,7 @@ Each named shadow is extracted from a specific kind of real victory and gives on
 | **Statues of the Double Dungeon** (the commandments) | `3.37`, ch 2–9 | **Prologue onboarding**: survive three commandments (the Contract's three Laws) to awaken |
 | **Giant centipedes** (Penalty Zone) | ch 11–12, `38` | Penalty Quest enemies |
 | **Raikan** (wolf boss, first Instant Dungeon) | `13.22`, ch 13–15 | First Rift boss → Wolf Slayer |
-| **Rasaka** (blue venom serpent) | `15.102`, ch 16–17 | **The Debt Serpent** (impulse spending) in the canon skin |
+| **Kasaka** (blue venom serpent) | `15.102`, ch 16–17 | **The Debt Serpent** (impulse spending) in the canon skin |
 | **Cerberus** (Demon Castle gatekeeper) | `27.2` | Gatekeeper of the tower: your first 7 cleared days |
 | **Knights / Red Knight Igris** | ch 38–45 | Job Change trial bosses |
 | **Baruka** (ice elf, Red Gate) | `53.51`, ch 47–55 | Red Gate Rift boss |
@@ -255,7 +255,7 @@ Each named shadow is extracted from a specific kind of real victory and gives on
 |---|---|---|
 | 1–9 | The Double Dungeon | Prologue cinematic + onboarding |
 | 10–15 | Awakening, first Daily Quest, Penalty Zone, first Instant Dungeon, Wolf Slayer | Week 1 story beats, unlocked by your first cleared days |
-| 16–25 | Rasaka dungeon, the betrayal party, first Emergency Quest, Secret Quest reward revealed | Weeks 2–4 |
+| 16–25 | Kasaka dungeon, the betrayal party, first Emergency Quest, Secret Quest reward revealed | Weeks 2–4 |
 | 26–37 | Demon Castle key, Cerberus, Kang Tae-shik, school-gate events | Tower opens |
 | 38–45 | Job Change Quest, Igris, Necromancer, ARISE | **The Job Change chapter** (your milestone) |
 | 46–55 | Red Gate (ice elves, Baruka) | Red Gate Rift unlock |

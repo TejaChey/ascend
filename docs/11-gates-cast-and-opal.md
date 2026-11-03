@@ -136,7 +136,7 @@ Lines are short and original (no quoted manhwa text), and the copy linter applie
 |---|---|---|---|---|
 | **Raikan** (wolf) | first Instant Dungeon | Starting at all | Your first 3 Instant Dungeons | Title *Wolf Slayer* |
 | **Cerberus** | Demon Castle gate | The first week | 7 cleared Dailies | Demon Castle opens |
-| **Rasaka** (venom serpent) | ch 16–17 | Impulse spending | Remaining EMI and debt from the payment schedule | Rasaka's Venom (cures one debuff) |
+| **Kasaka** (venom serpent) | ch 16–17 | Impulse spending | Remaining EMI and debt from the payment schedule | Kasaka's Venom (cures one debuff) |
 | **Igris** (Red Knight) | Job Change, ch 38–45 | Your biggest milestone | Your chosen Job Change milestone | **ARISE: Igris**, army captain |
 | **Baruka** (ice elf) | Red Gate | Deep-focus endurance | Red Gate hours | Baruka's Dagger, Tank (ice bear) |
 | **Kargalgan** (high orc shaman) | Orc dungeon | Procrastination | Overdue tasks × days overdue | **ARISE: Tusk** |
@@ -154,7 +154,7 @@ Lines are short and original (no quoted manhwa text), and the copy linter applie
 Instant Dungeons don't pick bosses at random. They follow the manhwa's order, so your sessions *are* the story:
 
 1. **Dungeon bosses** fall to focus minutes alone: Raikan → Cerberus → Igris → Baruka.
-2. **Metric bosses** come next: Rasaka → Kargalgan → Vulcan → Baran. Focus minutes can wound them **to half HP**, and only their real metric (debt paid, overdue tasks cleared, Drain minutes under budget) can finish them. So a timer left running can't beat your procrastination boss for you.
+2. **Metric bosses** come next: Kasaka → Kargalgan → Vulcan → Baran. Focus minutes can wound them **to half HP**, and only their real metric (debt paid, overdue tasks cleared, Drain minutes under budget) can finish them. So a timer left running can't beat your procrastination boss for you.
 3. The Ant King is the Raid, fought with your Guild.
 
 ### 3.5 Shadows — beaten problems that work for you
@@ -176,7 +176,7 @@ Instant Dungeons don't pick bosses at random. They follow the manhwa's order, so
 | Group | Items | Means |
 |---|---|---|
 | **Keys** | Rift Key, Demon Castle Key, Entry Permits | Access to Gates |
-| **Consumables** | Mana Potion (+10 Mana, 1/day), Rasaka's Venom (cure a debuff), Hearthstone (lift the Penalty Zone once a Season) | Relief, earned and rationed |
+| **Consumables** | Mana Potion (+10 Mana, 1/day), Kasaka's Venom (cure a debuff), Hearthstone (lift the Penalty Zone once a Season) | Relief, earned and rationed |
 | **Gear** | Knight Killer, Baruka's Dagger, High Knight's armor | Cosmetic, with **real stat requirements** (equip only when your real STR/VIT is high enough) |
 | **Sets** | Demon Monarch's earring, necklace, ring | Clear all 3 open life Gates |
 | **Crafting** | Demon's horn, World Tree fragment → **Holy Water of Life** | Your health Gate's final clear |
@@ -224,7 +224,7 @@ Cropped from the manhwa into `prototype/system-window/canon/art/` (git-ignored, 
 | Go Gun-hee | 63.56 |
 | Yoo Jin-ho | 18.83 |
 | Raikan | 13.25 |
-| Rasaka | 15.105 |
+| Kasaka | 15.105 |
 | Cerberus | 27.2 |
 | Igris (boss) / Igris (shadow) | 39.6 / 39.10 |
 | Baruka | 53.51 |
@@ -234,6 +234,8 @@ Cropped from the manhwa into `prototype/system-window/canon/art/` (git-ignored, 
 | Ant King / Beru | 106.30 |
 | Iron | 54.13 |
 | Tusk | 75.48 |
+
+**Backup set:** each character's main image from the Solo Leveling fandom wiki (pulled through the wiki's API, since the page blocks scripts), saved in `prototype/system-window/canon/backup/`, also git-ignored. **Settings → Portraits** picks *Manhwa panels* or *Wiki art*. If the chosen image fails to load, the other set is used, then the glyph. The wiki has no separate red-knight image for Igris, so both Igris records use his shadow form in the wiki set.
 
 Portraits appear in the Codex, Gate briefings, the Dungeon boss bar, Monster Encounters (the boss the app feeds), and the one-line host strips.
 
