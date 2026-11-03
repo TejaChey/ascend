@@ -334,3 +334,22 @@ DSA lectures and tutorials live on YouTube, and a hard wall at 0 crystals would 
 - Exercise-to-unlock apps: [Pushscroll](https://spark.mwm.ai/en/apps/pushscroll-screen-time-control/6741765734), [PushUp Time](https://apps.apple.com/app/id6760923318), [EarnScroll](https://apps.apple.com/us/app/id6760631027), [RepPass](https://apps.apple.com/us/app/-/id6761640708)
 - Android overlays: [Android Developers — Untrusted touch events](https://medium.com/androiddevelopers/untrusted-touch-events-2c0e0b9c374c), [OWASP MASTG — overlay testing](https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0035/)
 - Friction-not-trap principle: [FocusForcePlus CONTRIBUTING.md](https://github.com/karOS555/FocusForcePlus/blob/main/CONTRIBUTING.md)
+
+---
+
+## 11. Built on the phone (2026-11-03)
+
+Running on an iQOO (Android 16), personal build:
+
+| Piece | How it works now | Where |
+|---|---|---|
+| **Gate Pass** | Opening Instagram, YouTube or X shows the pass: type why, pick minutes (capped at the crystals you have), hold to enter (3 s, 6 s from the 3rd pass). The pass is a time window for that app and survives switching away. When it ends you see your own words | `WatcherService.kt`, `index.html` (`drain`, `passend`) |
+| **Mana** | 90 a day in week 1, −10 a week to a floor of 60. Day runs 04:00–04:00. 1 crystal per minute in a Drain app, counted per second, only with the screen on and a pass active | `ManaLedger.kt` |
+| **The wall** | At 0 crystals the Drain apps show `[Mana Crystals depleted]` and stay sealed until 04:00. No overdraw. Running dry mid-pass brings the wall down immediately | `mana` window |
+| **Earning** | Daily Quest clear +15 (once a day), Gate Mana loot, capped at half the allowance per day | `SystemBridge.kt` → `ManaLedger.earn` |
+| **Penalty Zone** | A day that ends without a Daily Quest clear (the install day is free; days the phone wasn't touched count as missed) seals the Drain apps the next day until that day's Daily Quest is cleared. Always ends: the next reset re-judges | `pzone` window, `ManaLedger.rollover` |
+| **Windows don't follow you** | A System window closes when you move to a different app (Settings, the shade, a call) | `OverlayController.shownFor` |
+
+**Tests:** 11 unit tests over the ledger (`ManaLedgerTest.kt`): day reset at 04:00, weekly allowance, wall at 0, ×2 cost, earn cap, free install day, penalty and its lifting, days away count as missed.
+
+**Not yet:** Reels/Shorts at ×2 (needs screen-type detection), the Mana HUD at the screen edge, unspent Mana → Gold, the Loss Ladder rungs beyond the Penalty Zone, the Lantern, Re-entry after 3 missed days, the emergency exemption list for blocking windows (today only the three Drain apps are ever blocked).
