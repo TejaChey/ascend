@@ -144,6 +144,12 @@ body{background:radial-gradient(120% 80% at 50% 35%,#0a1a36 0%,#040914 55%,#0102
 .btn.hold{position:relative;overflow:hidden}
 .btn.hold i{position:absolute;inset:0 auto 0 0;width:0;background:rgba(var(--acc),.4);pointer-events:none}
 .btn.hold span{position:relative}
+textarea.in{resize:none;line-height:1.45}
+.meter{margin:.15em 0 .55em}
+.fl{display:flex;justify-content:space-between;gap:.6em;align-items:center;font-size:.86em;margin:.18em 0}
+.fl .x{cursor:pointer;opacity:.75;padding:0 .35em;border:1px solid rgba(220,235,255,.35)}
+.est{color:rgb(var(--acc));font-size:.78em;margin-left:.35em;letter-spacing:.08em}
+.msg{font-size:.8em;margin-top:.45em;min-height:1em}
 body.overlay{background:transparent;--dock-h:0px}
 body.overlay .dock,body.overlay #appbg{display:none}
 body.overlay #stage{inset:0}
@@ -180,6 +186,8 @@ body.overlay #stage{inset:0}
 
 <script src="engine.js"></script>
 <script src="templates.js"></script>
+<script src="food.js"></script>
+<script src="ai.js"></script>
 <script>
 /* =========================================================
    AUDIO — all sounds are synthesized live (Web Audio API).
@@ -466,6 +474,15 @@ const V = {
   clear: { hidden: true, title: "NOTIFICATION", accent: [70,160,255], sfx: "complete", bigcheck: true,
     html: () => `<p class="center">[Daily Quest: <em>complete</em>.]</p><p class="center dim">Clear bonus <span class="g">+${Engine.RULES.clearBonus} XP</span></p>`,
     buttons: () => [["Continue", () => pendingLevel ? show("levelup") : show("status")]] },
+  fuel: { label: "Fuel", title: "FUEL", accent: [70,160,255], noType: true,
+    html: fuelHtml, after: bindFuel,
+    buttons: () => [["Body", () => show("body")], ["AI link", () => show("ailink")], ["Status", () => show("status")]] },
+  body: { label: "Body", title: "BODY", accent: [70,160,255], noType: true,
+    html: bodyHtml, after: bindBody,
+    buttons: () => [["Food quests", makeFoodQuests, { keep: true }], ["Fuel", () => show("fuel")]] },
+  ailink: { label: "AI link", title: "AI LINK", accent: [70,160,255], noType: true,
+    html: aiHtml, after: bindAi,
+    buttons: () => [["Test", testAi, { keep: true }], ["Done", () => show("fuel")]] },
   drain: { hidden: true, title: "ALERT", accent: [70,160,255], sfx: "alarm",
     html: () => `<p class="center">[You are entering a <span class="r">Drain zone</span>.]</p>
                  <p class="center">[${esc(param("app") || "Instagram")} · Mana <span class="r">${param("mana") || 32}</span> / 90 · cost ×2 per minute]</p>`,
@@ -660,6 +677,9 @@ const opt = (on, attrs, label) => `<span class="opt ${on ? "on" : ""}" ${attrs}>
 function forgeHtml(){
   const types = [["boolean", "Done / not done"], ["count", "Count"], ["duration", "Minutes"], ["atMost", "At most"], ["checklist", "Routine (exercises)"]];
   return `<div class="scroll">
+    ${AI.enabled() ? `<div class="f"><div class="k">Describe it · the System drafts it</div>
+      <input class="in" id="fDesc" placeholder="push pull legs, 3 days a week, 45 min">
+      <div class="opts" style="margin-top:.4em"><span class="opt" id="fDraft">Draft with AI</span></div><div class="msg dim" id="fDraftMsg"></div></div>` : ""}
     <div class="f"><div class="k">Start from</div><div class="opts">${opt(!F.tpl, 'data-tpl=""', "Custom")}${TEMPLATES.map(t => opt(F.tpl === t.key, `data-tpl="${t.key}"`, esc(t.label))).join("")}</div></div>
     <div class="f"><div class="k">Name</div><input class="in" id="fName" maxlength="40" placeholder="e.g. Pull day, Guitar, Skincare" value="${esc(F.name)}"></div>
     <div class="f"><div class="k">Measured as</div><div class="opts">${types.map(([k, l]) => opt(F.type === k, `data-type="${k}"`, l)).join("")}</div></div>
@@ -712,6 +732,13 @@ function bindForge(){
   input("#fEffort", el => F.effort = el.value);
   input("[data-item]", el => F.items[+el.dataset.item].name = el.value);
   input("[data-itarget]", el => F.items[+el.dataset.itarget].target = el.value);
+  const draft = document.getElementById("fDraft");
+  if (draft) draft.onclick = async () => {
+    const text = document.getElementById("fDesc").value.trim(), msg = document.getElementById("fDraftMsg");
+    if (!text) return; fx("click"); msg.textContent = "[The System is drafting…]";
+    try { applySpec(await AI.forgeFromText(text)); fx("check"); rerender(); }
+    catch (e){ msg.textContent = `[Draft failed: ${e.message}]`; fx("glitch"); }
+  };
   renderImpact();
 }
 function forgeSubmit(){
@@ -721,6 +748,150 @@ function forgeSubmit(){
   Engine.create(spec); lastCreated = spec.name;
   Object.assign(F, { tpl: "", name: "", items: [{ name: "", target: 10 }] });
   close(() => show("acquired"));
+}
+
+/* ---------- Fuel: food log linked to quests ---------- */
+let mealDraft = [], mealMsg = "";
+const fmt = n => (Math.round(n * 10) / 10).toLocaleString();
+const meter = (label, v, target, unit) => `<div class="meter"><p class="row"><span class="dim">${label}</span><span class="n">[${fmt(v)}/${fmt(target)} ${unit}]</span></p><div class="xpbar"><i style="width:${Math.min(100, v / target * 100).toFixed(1)}%"></i></div></div>`;
+
+/* Food totals feed any trackable whose `source` is a food metric (data, not code). */
+const FOOD_SOURCES = { "food.protein": t => Math.round(t.p), "food.kcal": t => Math.round(t.kcal), "food.meals": t => t.meals };
+function syncFood(){
+  const tot = Food.totals(); let ev = [];
+  for (const t of Engine.todaysObjectives()) if (t.source && FOOD_SOURCES[t.source]) ev = ev.concat(Engine.log(t.id, FOOD_SOURCES[t.source](tot)));
+  return ev;
+}
+
+function fuelHtml(){
+  const T = Food.targets(), tot = Food.totals(), log = Food.log();
+  return `<div class="scroll">
+    ${meter("PROTEIN", tot.p, T.protein, "g")}${meter("ENERGY", tot.kcal, T.kcal, "kcal")}
+    <p class="row dim" style="margin-bottom:.4em;white-space:nowrap"><span>C ${Math.round(tot.c)}/${T.carbs}g</span><span>F ${Math.round(tot.f)}/${T.fat}g</span><span>MEALS ${tot.meals}</span></p>
+    <div class="f"><div class="k">What did you eat?</div>
+      <textarea class="in" id="meal" rows="2" placeholder="2 roti, 1 cup dal, 2 eggs"></textarea>
+      <div class="opts" style="margin-top:.45em"><span class="opt" id="mealRead">Read it</span>${AI.enabled() ? `<span class="opt" id="mealPhoto">Photo</span><input type="file" accept="image/*" capture="environment" id="mealFile" hidden>` : ""}
+        ${Food.recent().slice(0, 5).map(f => opt(false, `data-quick="${f.id}"`, "+ " + esc(f.name.split(" (")[0].split(",")[0]))).join("")}</div>
+      <div class="msg dim" id="mealMsg">${esc(mealMsg)}</div></div>
+    ${mealDraft.length ? `<div class="f impact"><div class="k">Confirm</div>${mealDraft.map(it => `<p class="fl"><span>${esc(it.name)} ×${it.servings}${it.src === "ai" ? '<span class="est">≈ AI</span>' : ""}</span><span class="n">${it.kcal} kcal · ${fmt(it.p)} g P</span></p>`).join("")}
+      <div class="opts" style="margin-top:.45em"><span class="opt on" id="mealLog">Log meal</span><span class="opt" id="mealCancel">Discard</span></div></div>` : ""}
+    <div class="f"><div class="k">Today</div>${log.length ? log.map((it, i) => `<p class="fl"><span>${esc(it.name)} ×${it.servings}${it.src === "ai" ? '<span class="est">≈</span>' : ""}</span><span><span class="n">${it.kcal} kcal · ${fmt(it.p)} g</span> <span class="x" data-del="${i}">×</span></span></p>`).join("") : '<p class="dim">[Nothing logged yet.]</p>'}</div>
+  </div>`;
+}
+async function readMeal(text, image){
+  const el = document.getElementById("mealMsg");
+  const r = text ? Food.parse(text) : { items: [], unknown: [] };
+  mealDraft = r.items; mealMsg = "";
+  if ((r.unknown.length || image) && AI.enabled()){
+    if (el) el.textContent = "[The System is analysing…]"; fx("tick");
+    try { mealDraft = mealDraft.concat(await AI.parseMeal(image ? text : r.unknown.join(", "), image)); }
+    catch (e){ mealMsg = `[AI unavailable: ${e.message}.]`; }
+  } else if (r.unknown.length) mealMsg = `[Not in the food table: ${r.unknown.join(", ")}. Turn on the AI link to estimate it.]`;
+  if (!mealDraft.length && !mealMsg) mealMsg = "[No food recognised.]";
+  fx(mealDraft.length ? "count" : "glitch"); rerender();
+}
+function bindFuel(){
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+  on("mealRead", () => { fx("click"); readMeal(document.getElementById("meal").value.trim()); });
+  on("mealPhoto", () => document.getElementById("mealFile").click());
+  const file = document.getElementById("mealFile");
+  if (file) file.onchange = () => { const f = file.files[0]; if (!f) return;
+    const r = new FileReader(); r.onload = () => readMeal(document.getElementById("meal").value.trim(), r.result); r.readAsDataURL(f); };
+  on("mealCancel", () => { fx("click"); mealDraft = []; rerender(); });
+  on("mealLog", () => { Food.add(mealDraft); mealDraft = []; mealMsg = ""; fx("check"); const ev = syncFood(); rerender(); react(ev, true); });
+  body.querySelectorAll("[data-quick]").forEach(el => el.onclick = () => { fx("click"); mealDraft = [Food.item(Food.byId(el.dataset.quick), 1, "table")]; rerender(); });
+  body.querySelectorAll("[data-del]").forEach(el => el.onclick = () => { fx("click"); Food.remove(+el.dataset.del); rerender(); });
+}
+
+/* ---------- Body: profile → targets → food quests ---------- */
+function bodyHtml(){
+  const p = Food.profile, T = Food.targets();
+  const acts = [["sedentary", "Desk"], ["light", "Light"], ["moderate", "Moderate"], ["active", "Active"], ["athlete", "Athlete"]];
+  return `<div class="scroll">
+    <div class="f"><div class="k">Sex (for the energy formula)</div><div class="opts">${opt(p.sex === "male", 'data-sex="male"', "Male")}${opt(p.sex === "female", 'data-sex="female"', "Female")}</div></div>
+    <div class="f"><div class="k">Age · Height (cm) · Weight (kg)</div><div class="ex" style="grid-template-columns:1fr 1fr 1fr"><input class="in" id="bAge" type="number" value="${p.age}"><input class="in" id="bH" type="number" value="${p.heightCm}"><input class="in" id="bW" type="number" value="${p.weightKg}"></div></div>
+    <div class="f"><div class="k">Activity</div><div class="opts">${acts.map(([k, l]) => opt(p.activity === k, `data-act="${k}"`, l)).join("")}</div></div>
+    <div class="f"><div class="k">Goal</div><div class="opts">${[["gain", "Gain"], ["maintain", "Maintain"], ["lose", "Lose"]].map(([k, l]) => opt(p.goal === k, `data-goal="${k}"`, l)).join("")}</div></div>
+    <div class="f impact" id="bOut">${bodyOut(T)}</div>
+    <p class="dim" style="font-size:.72em">[Estimates for planning, not medical advice. Ask your doctor before supplements, especially vitamin A while on isotretinoin.]</p>
+  </div>`;
+}
+function bodyOut(T){
+  return `<p class="row"><span>BMI</span><span class="n">${T.bmi.toFixed(1)} · ${T.band}</span></p>
+    <p class="row"><span>Energy at rest · per day</span><span class="n">${Math.round(T.bmr)} · ${Math.round(T.tdee)} kcal</span></p>
+    <p class="row"><span>Target energy</span><span class="n g">${T.kcal.toLocaleString()} kcal</span></p>
+    <p class="row"><span>Protein</span><span class="n g">${T.protein} g</span></p>
+    <p class="row dim"><span>Carbs · Fat · Fibre · Water</span><span class="n">${T.carbs} g · ${T.fat} g · ${T.fibre} g · ${T.waterL} L</span></p>
+    ${T.safetyNote ? `<p class="r" style="font-size:.85em">[${T.safetyNote}]</p>` : ""}`;
+}
+function bindBody(){
+  const on = (sel, fn) => body.querySelectorAll(sel).forEach(el => el.onclick = () => { fx("click"); fn(el); rerender(); });
+  on("[data-sex]", el => Food.setProfile({ sex: el.dataset.sex }));
+  on("[data-act]", el => Food.setProfile({ activity: el.dataset.act }));
+  on("[data-goal]", el => Food.setProfile({ goal: el.dataset.goal }));
+  const nums = [["bAge", "age"], ["bH", "heightCm"], ["bW", "weightKg"]];
+  nums.forEach(([id, k]) => { const el = document.getElementById(id); el.oninput = () => {
+    const v = +el.value; if (v > 0){ Food.setProfile({ [k]: v }); document.getElementById("bOut").innerHTML = bodyOut(Food.targets()); } }; });
+}
+function makeFoodQuests(){
+  const T = Food.targets(), have = new Set(Engine.state.trackables.filter(t => t.lifecycle === "active").map(t => t.source));
+  const made = [], skipped = [];
+  let room = Engine.RULES.maxDaily - Engine.state.trackables.filter(t => t.lifecycle === "active").length;
+  const add = spec => { if (have.has(spec.source)) return;
+    if (room <= 0){ skipped.push(spec.name); return; }   // respect the quest capacity cap
+    Engine.create(spec); made.push(spec.name); room--; };
+  add({ name: `Protein ${T.protein} g`, source: "food.protein", measurement: { type: "quantity", target: T.protein, unit: "g" }, statMap: { STR: .6, VIT: .4 }, effortMinutes: 10 });
+  if (Food.profile.goal !== "lose")   // energy minimums only; never a calorie ceiling from the game
+    add({ name: `Fuel ${T.kcal.toLocaleString()} kcal`, source: "food.kcal", measurement: { type: "quantity", target: T.kcal, unit: "kcal" }, statMap: { VIT: 1 }, effortMinutes: 10 });
+  add({ name: "Log 3 meals", source: "food.meals", measurement: { type: "count", target: 3, unit: "x" }, statMap: { VIT: .5, SEN: .5 }, effortMinutes: 3 });
+  react(syncFood(), true);
+  lastCreated = made.join(", ");
+  if (made.length){ fx("check"); close(() => show("acquired")); }
+  else {
+    fx("glitch");
+    document.getElementById("bOut").insertAdjacentHTML("beforeend", `<p class="r" style="font-size:.85em">[${skipped.length
+      ? `Quest capacity ${Engine.RULES.maxDaily}/${Engine.RULES.maxDaily}. Archive or graduate a quest to add: ${esc(skipped.join(", "))}.`
+      : "Food quests are already active."}]</p>`);
+  }
+  if (made.length && skipped.length) lastCreated += ` (no room yet for: ${skipped.join(", ")})`;
+}
+
+/* ---------- AI link (bring your own key) ---------- */
+let aiMsg = "";
+function aiHtml(){
+  const c = AI.config, p = AI.PRESETS[c.provider];
+  return `<div class="scroll">
+    <div class="f"><div class="k">Provider</div><div class="opts">${Object.entries(AI.PRESETS).map(([k, v]) => opt(c.provider === k, `data-prov="${k}"`, v.label)).join("")}</div>
+      ${p?.note ? `<p class="dim msg">[${esc(p.note)}]</p>` : ""}</div>
+    ${c.provider !== "off" ? `
+    <div class="f"><div class="k">Model</div><input class="in" id="aiModel" value="${esc(c.model || p.model)}"></div>
+    <div class="f"><div class="k">API key (stays on this device)</div><input class="in" id="aiKey" type="password" placeholder="${c.key ? esc(c.key) : "paste key"}"></div>` : ""}
+    <div class="f impact"><p class="dim">The AI only reads what you type or photograph for food and quest drafts. It never sees mood, medication, Sanctuary or your history, and it can't change XP, penalties or rules. Every result is shown for you to confirm.</p>
+      <p class="row dim" style="margin-top:.4em"><span>Used today</span><span class="n">${AI.usedToday()}/${AI.DAILY_CAP}</span></p></div>
+    <div class="msg" id="aiMsg">${esc(aiMsg)}</div>
+  </div>`;
+}
+function bindAi(){
+  body.querySelectorAll("[data-prov]").forEach(el => el.onclick = () => { fx("click"); AI.configure({ provider: el.dataset.prov, model: "" }); aiMsg = ""; rerender(); });
+  const m = document.getElementById("aiModel"), k = document.getElementById("aiKey");
+  if (m) m.oninput = () => AI.configure({ model: m.value.trim() });
+  if (k) k.onchange = () => { if (k.value.trim()){ AI.configure({ key: k.value.trim() }); aiMsg = "[Key saved on this device.]"; rerender(); } };
+}
+async function testAi(){
+  const el = document.getElementById("aiMsg"); el.textContent = "[Linking…]";
+  try { await AI.test(); aiMsg = "[AI link established.]"; fx("check"); }
+  catch (e){ aiMsg = `[Link failed: ${e.message}]`; fx("glitch"); }
+  rerender();
+}
+
+/* Forge: fill the form from an AI draft (the user still reviews and presses Forge). */
+function applySpec(s){
+  const m = s.measurement;
+  Object.assign(F, { tpl: "", name: s.name, type: m.type === "quantity" ? "count" : m.type, target: m.target || 10, unit: m.unit || "",
+    items: m.items ? m.items.map(i => ({ name: i.name, target: i.target })) : [{ name: "", target: 10 }],
+    sched: s.schedule.type === "weekdays" ? "days" : "daily", days: s.schedule.days || [1, 3, 5],
+    stats: Object.entries(s.statMap).sort((a, b) => b[1] - a[1]).map(([k]) => k).slice(0, 2),
+    difficulty: s.difficulty, effort: s.effortMinutes });
 }
 
 /* ---------- overlay mode (loaded by the Android app over other apps) ---------- */
@@ -754,7 +925,7 @@ function countdown(){
 
 /* ---------- dock ---------- */
 const chips = document.getElementById("chips");
-const ORDER = ["status", "quest", "forge", "secret", "player", "arrived", "penalty", "levelup", "mana"];
+const ORDER = ["status", "quest", "forge", "fuel", "body", "ailink", "secret", "player", "arrived", "penalty", "levelup", "mana"];
 ORDER.map(k => [k, V[k]]).forEach(([k, v]) => {
   const c = document.createElement("button"); c.className = "chip"; c.textContent = v.label; c.dataset.k = k;
   c.onclick = () => { if (state.visible) close(() => show(k)); else show(k); };

@@ -14,3 +14,4 @@
 | [07-canon-catalog.md](07-canon-catalog.md) | The manhwa (ch 1–140) mapped 1:1: System mechanics, skills, items, titles, characters, shadows, bosses, places, with chapter.page refs |
 | [08-system-window-spec.md](08-system-window-spec.md) | Anime-style System window: anatomy, tokens, motion timeline, sound + vibration table, Android implementation. Live prototype in `prototype/system-window/` |
 | [09-fixed-vs-configurable.md](09-fixed-vs-configurable.md) | What is code vs. data, the trackable JSON contract, how a new habit or workout plugs into quests, XP, stats and level-ups |
+| [10-fuel-and-ai.md](10-fuel-and-ai.md) | Food tracking (targets from body stats, Indian food table, logging, links to quests) and where AI helps, where it must not, free-tier realities, the AI client design |
