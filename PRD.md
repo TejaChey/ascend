@@ -760,7 +760,8 @@ These are hard rules. Any AI agent or developer building Cheyme must treat them 
 
 ```
 INV-01  No code path decreases: level, XP total, any stat, earned Gold balance
-        (except Shop spending initiated by the user), Echoes, Titles, world items.
+        (except Shop spending initiated by the user, and the opt-in Hard Mode
+        Gold tithe of at most 10%), Echoes, Titles, world items.
 INV-02  Penalty Quests are always: finite, time-boxed, and cleared fully on completion.
 INV-03  Penalty restitution ≤ 50% of a Full Daily, then scaled by Condition.
 INV-04  Condition = Minimum ⇒ Daily Quest has 1 objective ≤ 10 minutes,
@@ -774,6 +775,8 @@ INV-07  Strictness decrease and shield loosening take effect ≥ 72h after reque
 INV-08  The hard exemption list (dialer, SMS, emergency, settings, maps, banking/UPI,
         health, Cheyme, default call/SMS handlers) can never be shielded.
 INV-09  No Device Admin, no uninstall prevention, no VPN service, no screen-content reading.
+        Personal-build exception: Accessibility may identify the screen *type*
+        (e.g. Reels vs DMs) for Drain detection; content is never stored.
 INV-10  Sanctuary data is unreadable by quest, stats, and analytics modules (separate store).
         Sanctuary may emit only content-free SuspendDate(date) signals.
 INV-11  Bonds quests clear on user action only; no field stores whether anyone replied.
