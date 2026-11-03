@@ -212,11 +212,38 @@ The prototype has 18 of these in `gates.js`. The **Codex** window lists them: un
 
 ---
 
+### 3.8 Portraits (personal build)
+
+Cropped from the manhwa into `prototype/system-window/canon/art/` (git-ignored, never pushed, never in the Play build). `canon/skin.js` registers them; without it every window falls back to glyphs.
+
+| Character | Source panel (chapter.page) |
+|---|---|
+| Woo Jin-chul | 34.93 |
+| Choi Jong-in | 57.72 |
+| Lee Ju-hee | 3.13 |
+| Go Gun-hee | 63.56 |
+| Yoo Jin-ho | 18.83 |
+| Raikan | 13.25 |
+| Rasaka | 15.105 |
+| Cerberus | 27.2 |
+| Igris (boss) / Igris (shadow) | 39.6 / 39.10 |
+| Baruka | 53.51 |
+| Kargalgan | 74.47 (Hymn of Blindness) |
+| Vulcan | 58.48 |
+| Baran | 86.2 |
+| Ant King / Beru | 106.30 |
+| Iron | 54.13 |
+| Tusk | 75.48 |
+
+Portraits appear in the Codex, Gate briefings, the Dungeon boss bar, Monster Encounters (the boss the app feeds), and the one-line host strips.
+
+**Android:** the app's assets folder is `prototype/`, so a personal build includes `canon/`. A Play build must exclude it (a Gradle `exclude "system-window/canon/**"` in that flavour).
+
 ## 4. Story beats: when the manhwa shows up
 
 Each real milestone unlocks a **chapter beat**: a short sequence of manhwa panels (personal build) followed by a System window. For example, clearing your first Instant Dungeon plays the Raikan panels from ch 13–15, then `[Title acquired: Wolf Slayer]`. Beats never interrupt a Drain app or a Gate; they wait for the next time you open Cheyme.
 
-Panel art isn't extracted yet. That's the next step (§7).
+Portraits are extracted (§3.8). Multi-panel story beats are not yet.
 
 ---
 
@@ -287,6 +314,6 @@ For a public release, keep BYOK as an option and add a paid proxy for people who
 | Gate types, ranks, 18 cast records, Gate sessions with retreat and clear, story-order bosses with the half-HP cap | Built in `gates.js`, tested in the browser and Node |
 | Windows: Gates, Gate briefing, Dungeon (live timer, boss HP, seals), Monster Encounter, Gate Pass with intention, Pass ended, Codex, Settings | Built |
 | Android key storage (`Vault.kt` + bridge) | Written, **not built** (no Android SDK on this Mac) |
-| Manhwa panel extraction for story beats and portraits | **Next.** Needs a pass over the chapter PDFs to crop character panels into the private `canon/` folder |
+| Character portraits | **Done** for all 18 characters (§3.8), private. Story-beat panel sequences still to do |
 | Scheduled Gates, Dungeon Break, Demon Castle floors, Raid, Guild, linking an Instant Dungeon to a life Gate | Specified here, not built. The Red Gate shows in the list and unlocks when Igris falls |
 | The Watcher sealing apps during a Gate (Android) | Not built. The Android side knows Gate Passes, not Gates yet |

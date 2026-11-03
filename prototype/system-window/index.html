@@ -169,6 +169,10 @@ textarea.in{resize:none;line-height:1.45}
   box-shadow:0 0 10px rgba(var(--rk,var(--acc)),.55);clip-path:polygon(14% 0,100% 0,100% 86%,86% 100%,0 100%,0 14%)}
 .por b{font-weight:600;font-size:1.05em;color:#fff;text-shadow:0 0 8px rgb(var(--rk,var(--acc)))}
 .por img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.por img+b{display:none}
+.boss .por{width:4.2em}
+.gcard .por{width:3.4em}
+.por.big{width:6.5em;margin:.2em auto .5em}
 .hp{height:5px;background:rgba(255,255,255,.1);position:relative;margin:.3em 0 .15em}
 .hp i{position:absolute;inset:0 auto 0 0;background:rgb(var(--red));box-shadow:0 0 10px rgba(var(--red),.9);transition:width .5s}
 .timer{font-size:2.5em;font-weight:500;letter-spacing:.08em;text-align:center;font-variant-numeric:tabular-nums;line-height:1.15;margin:.15em 0}
@@ -1005,7 +1009,7 @@ const clock = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), 
   return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
 const badge = (r, rgb = rk(r)) => `<span class="badge" style="--rk:${rgb.join(",")}">${r}</span>`;
 const ART = window.SKIN_ART || {};   // the private canon skin can supply portraits (canon/skin.js, git-ignored)
-const por = (c, rgb) => `<span class="por" ${rgb ? `style="--rk:${rgb.join(",")}"` : ""}>${ART[c.id] ? `<img src="${ART[c.id]}" alt="">` : ""}<b>${esc(c.glyph)}</b></span>`;
+const por = (c, rgb, cls = "") => `<span class="por ${cls}" ${rgb ? `style="--rk:${rgb.join(",")}"` : ""}>${ART[c.id] ? `<img src="${ART[c.id]}" alt="">` : ""}<b>${esc(c.glyph)}</b></span>`;
 function comms(id, ev){
   const c = Gates.cast(id), line = c?.lines?.[ev];
   return line ? `<div class="comms">${por(c)}<span><span class="dim">${esc(c.name)}</span><br>“${esc(line)}”</span></div>` : "";
@@ -1081,7 +1085,8 @@ function doRetreat(){ lastLoot = Gates.retreat(); show(lastLoot ? "gclear" : "ga
 
 function encounterHtml(){
   const a = Gates.state.active, d = Gates.DRAIN.find(x => x.app === param("app")) || Gates.DRAIN[0], boss = Gates.cast(d.feeds);
-  return `<p class="center">[A monster blocks the way: <span class="r">${esc(d.minion)}</span>.]</p>
+  return `<div style="display:flex">${por(boss, Gates.RED, "big")}</div>
+    <p class="center">[A monster blocks the way: <span class="r">${esc(d.minion)}</span>.]</p>
     <p class="center">[${esc(d.app)} is sealed inside this Gate.${a ? ` ${clock(Gates.remainingMs())} remain.` : ""}]</p>
     <p class="center dim">“${esc(boss.lines.encounter)}”</p>`;
 }
