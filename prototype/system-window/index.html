@@ -16,6 +16,10 @@
   --dock-h: 116px;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+/* a long press must never start a text selection (it cancels hold buttons on Android) */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+.btn *{pointer-events:none}
 html,body{height:100%;background:#02040a;color:rgb(var(--ink));font-family:Jost,system-ui,sans-serif;overflow:hidden}
 body{background:radial-gradient(120% 80% at 50% 35%,#0a1a36 0%,#040914 55%,#010205 100%)}
 
@@ -687,6 +691,8 @@ function holdButton(b, label, ms, onDone){
     txt.textContent = `Hold ${Math.round(ms / 1000)}s`; t0 = 0; hintT = setTimeout(() => { txt.textContent = label; }, 1400); };
   b.addEventListener("pointerdown", start); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, stop));
   b.addEventListener("contextmenu", e => e.preventDefault());   // a long press must not open the copy menu
+  b.addEventListener("selectstart", e => e.preventDefault());
+  b.addEventListener("touchstart", e => e.preventDefault(), { passive: false });   // stops Android's long-press selection
 }
 
 /* =========================================================

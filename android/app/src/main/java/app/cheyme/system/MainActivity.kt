@@ -102,6 +102,9 @@ class MainActivity : Activity() {
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
             webViewClient = WebViewClient()
+            // Hold buttons need long presses: don't let the WebView turn them into text selection.
+            setOnLongClickListener { true }
+            isHapticFeedbackEnabled = false
             addJavascriptInterface(Vault(this@MainActivity), "Vault")   // the user's API key, Keystore-encrypted
             addJavascriptInterface(SystemBridge(this@MainActivity), "System")   // Mana, Daily Quest clears
             loadUrl("file:///android_asset/system-window/index.html")

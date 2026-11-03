@@ -7,6 +7,6 @@ import android.content.Intent
 /** Restart the Watcher after a reboot. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED && Permissions.ready(context)) WatcherService.start(context)
+        if (intent.action in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED) && Permissions.ready(context)) WatcherService.start(context)
     }
 }

@@ -61,6 +61,9 @@ class OverlayController(private val context: Context) {
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false   // the "ding" plays without a tap
             addJavascriptInterface(Bridge(), "Android")
+            // Hold buttons need long presses: don't let the WebView turn them into text selection.
+            setOnLongClickListener { true }
+            isHapticFeedbackEnabled = false
             addJavascriptInterface(SystemBridge(context) { hide() }, "System")
             webViewClient = WebViewClient()
         }
