@@ -1,5 +1,7 @@
 # 02 — Art Direction: "Ink & Gold"
 
+> **⚠️ On hold (2026-11-03).** This direction was rejected. The visual design will be rebuilt from the user's manhwa references and Google Stitch shots (see [stitch-prompts.md](stitch-prompts.md)). The production pipeline (§8), sound and haptics (§7) and accessibility (§8.4) sections still apply. Colors, fonts, components and item designs below should **not** be used until this doc is rewritten.
+
 **Branch:** `feat/flywheels` · **Live preview:** [style-preview.html](style-preview.html) (open in a browser)
 
 ---

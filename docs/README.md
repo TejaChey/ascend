@@ -4,8 +4,9 @@
 |---|---|
 | [../PRD.md](../PRD.md) | Product requirements, Laws of the System, engineering invariants |
 | [01-world-and-story.md](01-world-and-story.md) | Arkapur, the Ledger, cast, Hollow Lords, Season 1, the four-layer infinite story, *Solo Leveling* mapping and IP rules |
-| [02-art-direction.md](02-art-direction.md) | "Ink & Gold" visual identity, tokens, fonts, components, original item and villain designs, sound/haptics, production pipeline |
-| [style-preview.html](style-preview.html) | Live preview of the style (open in a browser) |
+| [02-art-direction.md](02-art-direction.md) | **On hold:** to be rebuilt from manhwa + Stitch references. Still valid: pipeline, sound, haptics, accessibility. Old: "Ink & Gold" visual identity, tokens, fonts, components, original item and villain designs, sound/haptics, production pipeline |
+| [style-preview.html](style-preview.html) | Old Ink & Gold preview (rejected, kept for reference) |
+| [stitch-prompts.md](stitch-prompts.md) | Google Stitch prompt pack: reference prep, master prompt, 3 screen batches, iteration prompts |
 | [03-features.md](03-features.md) | Master feature list with priorities and the personal-use MVP cut |
 | [04-flywheels-and-engagement.md](04-flywheels-and-engagement.md) | Google / Facebook / Instagram / Duolingo case studies, why gamified apps get deleted, the dark-pattern playbook, Cheyme's nine flywheels |
 | [05-customization-engine.md](05-customization-engine.md) | How new habits, skills, to-dos and checkers plug into XP, stats and display: formulas, lifecycle, verifier plugin API |
