@@ -5,3 +5,9 @@ prototype/system-window/canon/
 
 # OS / editor
 .DS_Store
+
+# Android
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
