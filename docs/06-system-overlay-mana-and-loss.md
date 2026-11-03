@@ -306,6 +306,7 @@ A full manhwa is thousands of panels. I'll process it in chapter batches, System
 | 3 | **Drain apps: Instagram, YouTube, X** | Costs below. DMs on Instagram and X are Neutral (free). Reels, Shorts and feeds are Drain |
 | 4 | **Start with a base of Mana Crystals. At 0, the Drain apps can't be opened** | Mana Depleted becomes a wall at every strictness level: no Overdraw. Instagram, YouTube and X shield until the daily reset. Earning crystals (quests, Rifts, push-ups) is the only way to reopen them the same day |
 | 5 | **Hard Mode Gold tithe: on** | 10% of Gold on entering the Ashen Ghats, capped, never below zero, never during the Lantern |
+| 6 | **Strictness: default D, S kept but locked** (decided 2026-11-03) | You start at D: +25% restitution on a missed Daily, 10-second hold to leave a Rift. Each rank unlocks on its own schedule (C day 7, B day 14, A day 21, S day 30 + 2 Gate clears). Raise when it feels easy; lowering takes 72h. The 0-crystal wall applies at every rank |
 
 ### 10.1 Mana Crystal costs for your three apps
 

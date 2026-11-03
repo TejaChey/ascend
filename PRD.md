@@ -871,7 +871,7 @@ RedGate(activated_at, trigger, lifted_at)
 | Primary persona's needs vs. mass market | Persona-specific features (Healer's Guild, Sanctuary) are modules: on by default, hideable | Product |
 
 **Open questions:**
-1. Should Strictness S exist at all at launch, or ship after 3 months of data on Ratchet behavior?
+1. ~~Should Strictness S exist at all at launch?~~ **Decided 2026-11-03:** S ships, locked until day 30 + 2 Gate clears. Everyone starts at D ([06](docs/06-system-overlay-mana-and-loss.md) §10 #6).
 2. What's the right default Daily Quest reset hour for students (04:00 assumed)?
 3. Do we let users rename the System's voice/persona, or keep one canonical voice?
 4. Which clinical advisor (psychiatrist/psychologist with digital-health experience in India)?
