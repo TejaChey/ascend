@@ -20,9 +20,19 @@ const AI = (() => {
   };
   const KEY = "cheyme.ai.v1";
   const DAILY_CAP = 40;   // protects free-tier quotas and the user's wallet
+  // In the Android app the key goes to window.Vault (Keystore-encrypted); everything else stays in local storage.
+  const vault = () => window.Vault && typeof Vault.get === "function";
   let cfg = load();
-  function load() { try { return { provider: "off", model: "", key: "", used: {}, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return { provider: "off", model: "", key: "", used: {} }; } }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} }
+  function load() {
+    let c; try { c = { provider: "off", model: "", key: "", used: {}, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { c = { provider: "off", model: "", key: "", used: {} }; }
+    if (vault()) c.key = Vault.get("ai.key") || c.key;
+    return c;
+  }
+  function save() {
+    const { key, ...rest } = cfg;
+    if (vault()) Vault.set("ai.key", key || "");
+    try { localStorage.setItem(KEY, JSON.stringify(vault() ? rest : cfg)); } catch {}
+  }
   const today = () => new Date().toISOString().slice(0, 10);
 
   const enabled = () => cfg.provider !== "off" && !!cfg.key;
@@ -98,6 +108,6 @@ statMap uses at most 2 stats summing to 1; days use 0=Sunday. Never give medical
   }
 
   return { PRESETS, get config() { return { ...cfg, key: cfg.key ? "••••" + cfg.key.slice(-4) : "" }; },
-           enabled, configure, parseMeal, forgeFromText, validateSpec, usedToday: () => cfg.used[today()] || 0, DAILY_CAP,
+           enabled, configure, forget() { cfg.key = ""; save(); }, parseMeal, forgeFromText, validateSpec, usedToday: () => cfg.used[today()] || 0, DAILY_CAP,
            async test() { return chat([{ role: "user", content: 'Reply with {"ok":true}' }]); } };
 })();

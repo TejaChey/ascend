@@ -150,6 +150,33 @@ textarea.in{resize:none;line-height:1.45}
 .fl .x{cursor:pointer;opacity:.75;padding:0 .35em;border:1px solid rgba(220,235,255,.35)}
 .est{color:rgb(var(--acc));font-size:.78em;margin-left:.35em;letter-spacing:.08em}
 .msg{font-size:.8em;margin-top:.45em;min-height:1em}
+/* ---------- gates, cast, settings ---------- */
+.badge{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:0 .2em;font-weight:600;color:#fff;
+  border:1.2px solid rgba(var(--rk,var(--acc)),.95);background:rgba(var(--rk,var(--acc)),.16);
+  box-shadow:0 0 10px rgba(var(--rk,var(--acc)),.7),inset 0 0 8px rgba(var(--rk,var(--acc)),.35);text-shadow:0 0 8px rgb(var(--rk,var(--acc)))}
+.gcard,.boss{display:flex;gap:.7em;align-items:center}
+.gcard{padding:.5em .6em;margin:.45em 0;border:1px solid rgba(var(--rk,var(--acc)),.45);background:rgba(5,15,30,.4);cursor:pointer}
+.gcard:active{background:rgba(var(--rk,var(--acc)),.15)}
+.gcard.locked{opacity:.5;cursor:default;border-color:rgba(220,235,255,.18)}
+.gt{flex:1 1 auto;min-width:0}
+.gn{font-weight:500;line-height:1.3}
+.gd{font-size:.72em;opacity:.8;line-height:1.4}
+.gate-ic{flex:none;width:1.5em;height:2.3em;border-radius:50%;
+  background:radial-gradient(ellipse at center,#01030a 34%,rgba(var(--rk,var(--acc)),.95) 58%,rgba(var(--rk,var(--acc)),.0) 72%);
+  box-shadow:0 0 14px rgba(var(--rk,var(--acc)),.55);animation:breathe 3s ease-in-out infinite}
+.por{position:relative;flex:none;width:2.7em;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;
+  border:1.2px solid rgba(var(--rk,var(--acc)),.9);background:radial-gradient(circle at 50% 40%,rgba(var(--rk,var(--acc)),.35),rgba(5,15,30,.8) 70%);
+  box-shadow:0 0 10px rgba(var(--rk,var(--acc)),.55);clip-path:polygon(14% 0,100% 0,100% 86%,86% 100%,0 100%,0 14%)}
+.por b{font-weight:600;font-size:1.05em;color:#fff;text-shadow:0 0 8px rgb(var(--rk,var(--acc)))}
+.por img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hp{height:5px;background:rgba(255,255,255,.1);position:relative;margin:.3em 0 .15em}
+.hp i{position:absolute;inset:0 auto 0 0;background:rgb(var(--red));box-shadow:0 0 10px rgba(var(--red),.9);transition:width .5s}
+.timer{font-size:2.5em;font-weight:500;letter-spacing:.08em;text-align:center;font-variant-numeric:tabular-nums;line-height:1.15;margin:.15em 0}
+.seal{display:inline-block;font-size:.7em;letter-spacing:.04em;padding:.12em .5em;border:1px solid rgba(var(--red),.65);color:#ffd9e0;margin:.2em .3em 0 0;text-shadow:none;background:rgba(var(--red),.08)}
+.comms{display:flex;gap:.6em;align-items:center;margin-top:.8em;padding-top:.6em;border-top:1px solid rgba(220,235,255,.2);font-size:.78em;line-height:1.4}
+.comms .por{width:2.3em}
+.btn:disabled{cursor:default}
+.btn.show:disabled{opacity:.35}
 body.overlay{background:transparent;--dock-h:0px}
 body.overlay .dock,body.overlay #appbg{display:none}
 body.overlay #stage{inset:0}
@@ -188,6 +215,8 @@ body.overlay #stage{inset:0}
 <script src="templates.js"></script>
 <script src="food.js"></script>
 <script src="ai.js"></script>
+<script src="gates.js"></script>
+<script src="canon/skin.js" onerror="0"></script>
 <script>
 /* =========================================================
    AUDIO — all sounds are synthesized live (Web Audio API).
@@ -311,7 +340,8 @@ function geom(){
   const r = win.getBoundingClientRect(), s = stage.getBoundingClientRect();
   const P = { l: r.left - s.left, t: r.top - s.top, w: r.width, h: r.height };
   const padX = Math.max(18, Math.min(110, P.w * .14));
-  const top = P.t - Math.max(26, P.h * .15), bot = P.t + P.h + Math.max(22, P.h * .12);
+  // tall windows: keep the bars on screen instead of pushing them past the edges
+  const top = Math.max(14, P.t - Math.max(26, P.h * .15)), bot = Math.min(H2 - 14, P.t + P.h + Math.max(22, P.h * .12));
   return { P, padX, top, bot,
     l: Math.max(6, P.l - padX), r: Math.min(W - 6, P.l + P.w + padX),
     bl: Math.max(2, P.l - padX * 1.35), br: Math.min(W - 2, P.l + P.w + padX * 1.35),
@@ -416,6 +446,33 @@ function drawDust(now){
   ctx.restore();
 }
 
+/* The Gate itself: a tall swirling oval in the rank's colour, dark core, light pulled inward. */
+let portalRgb = null;
+function portal(now, a){
+  const c = portalRgb, cx = W / 2, cy = H2 * .48, ry = Math.min(H2 * .47, 400), sx = Math.min(W * .44, 270) / ry;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(cx, cy); ctx.scale(sx, 1);
+  ctx.globalCompositeOperation = "lighter";
+  const gr = ctx.createRadialGradient(0, 0, ry * .25, 0, 0, ry);
+  gr.addColorStop(0, rgba(0, c)); gr.addColorStop(.6, rgba(.05, c)); gr.addColorStop(.82, rgba(.32, c)); gr.addColorStop(.9, rgba(.12, c)); gr.addColorStop(1, rgba(0, c));
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, ry, 0, 7); ctx.fill();
+  ctx.shadowColor = rgba(1, c); ctx.shadowBlur = 12;
+  for (let k = 0; k < 16; k++){
+    const ang = now / (1300 + (k % 4) * 260) * (k % 2 ? 1 : -1) + k * .9, r = ry * (.6 + (k % 6) * .06);
+    ctx.strokeStyle = rgba(.18 + (k % 3) * .1, c); ctx.lineWidth = (k % 3 ? 1.2 : 2.2) / sx;
+    ctx.beginPath(); ctx.arc(0, 0, r, ang, ang + .7 + (k % 4) * .35); ctx.stroke();
+  }
+  ctx.shadowBlur = 0;
+  for (let i = 0; i < 46; i++){   // motes drawn into the core
+    const ph = (now / 2600 + i * .137) % 1, r = ry * (1.12 - ph * .85), ang = i * 2.4 + ph * 2.2;
+    ctx.fillStyle = rgba(ph * (1 - ph) * 2.6, c); ctx.beginPath(); ctx.arc(Math.cos(ang) * r, Math.sin(ang) * r, 1.6 / sx, 0, 7); ctx.fill();
+  }
+  ctx.globalCompositeOperation = "source-over";
+  const core = ctx.createRadialGradient(0, 0, 0, 0, 0, ry * .62);
+  core.addColorStop(0, "rgba(0,2,8,.9)"); core.addColorStop(1, "rgba(0,2,8,0)");
+  ctx.fillStyle = core; ctx.beginPath(); ctx.arc(0, 0, ry * .62, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
 function frame(now){
   ctx.clearRect(0, 0, W, H2);
   drawDust(now);
@@ -426,6 +483,7 @@ function frame(now){
     const flash = clamp(t / 180), split = ease(clamp((t - 120) / 300)), pil = ease(clamp((t - 300) / 300)), pl = clamp((t - 380) / 320);
     const mid = (G.top + G.bot) / 2;
     const yT = mid + (G.top - mid) * split, yB = mid + (G.bot - mid) * split;
+    if (portalRgb && pl > 0) portal(now, pl);
     if (pl > 0) plate(G, pl, now);
     if (pil > 0) pillars(G, pil);
     bar(yT, G.l, G.r, G.th, flash, false);
@@ -476,17 +534,53 @@ const V = {
     buttons: () => [["Continue", () => pendingLevel ? show("levelup") : show("status")]] },
   fuel: { label: "Fuel", title: "FUEL", accent: [70,160,255], noType: true,
     html: fuelHtml, after: bindFuel,
-    buttons: () => [["Body", () => show("body")], ["AI link", () => show("ailink")], ["Status", () => show("status")]] },
+    buttons: () => [["Body", () => show("body")], ["AI link", () => { aiBack = "fuel"; show("ailink"); }], ["Status", () => show("status")]] },
   body: { label: "Body", title: "BODY", accent: [70,160,255], noType: true,
     html: bodyHtml, after: bindBody,
     buttons: () => [["Food quests", makeFoodQuests, { keep: true }], ["Fuel", () => show("fuel")]] },
   ailink: { label: "AI link", title: "AI LINK", accent: [70,160,255], noType: true,
     html: aiHtml, after: bindAi,
-    buttons: () => [["Test", testAi, { keep: true }], ["Done", () => show("fuel")]] },
-  drain: { hidden: true, title: "ALERT", accent: [70,160,255], sfx: "alarm",
-    html: () => `<p class="center">[You are entering a <span class="r">Drain zone</span>.]</p>
-                 <p class="center">[${esc(param("app") || "Instagram")} · Mana <span class="r">${param("mana") || 32}</span> / 90 · cost ×2 per minute]</p>`,
-    buttons: () => [["Enter", () => bridge("enter"), { hold: 3000 }], ["Leave", () => bridge("leave")]] },
+    buttons: () => [["Test", testAi, { keep: true }], ["Done", () => show(aiBack)]] },
+  drain: { label: "Gate Pass (over app)", title: "ALERT", accent: [70,160,255], sfx: "alarm", overApp: true,
+    html: passHtml, after: bindPass,
+    buttons: () => [["Enter", enterPass, { hold: () => Gates.holdMs() }], ["Leave", () => bridge("leave")]] },
+  passrun: { hidden: true, title: "GATE PASS", accent: [70,160,255], overApp: true, noType: true,
+    html: passRunHtml, after: bindPassRun,
+    buttons: () => [["Leave early", () => { Gates.endPass(true); show("gates"); }], ["Skip to end", () => show("passend")]] },
+  passend: { label: "Pass ended (over app)", title: "NOTIFICATION", accent: [70,160,255], sfx: "heartbeat", overApp: true,
+    html: passEndHtml,
+    buttons: () => [["Leave", () => { Gates.endPass(false); bridge("leave"); }], ["+5 min", () => { Gates.endPass(false); P.min = 5; show("drain"); }]] },
+  gates: { label: "Gates", title: "GATES", accent: [70,160,255], noType: true, portal: () => rk(G.rank),
+    html: gatesHtml, after: bindGates,
+    buttons: () => [["Codex", () => show("codex")], ["Status", () => show("status")]] },
+  brief: { hidden: true, title: "GATE", accent: () => briefRgb(), portal: () => briefRgb(), noType: true, sfx: "glitch",
+    html: briefHtml, after: bindBrief,
+    buttons: () => [["Enter", enterGate, { hold: 1500 }], ["Back", () => show("gates")]] },
+  entered: { hidden: true, title: "NOTIFICATION", accent: () => activeRgb(), portal: () => activeRgb(), sfx: "alarm",
+    html: () => { const a = Gates.state.active, t = Gates.TYPES[a.type];
+      return `<p class="center">[You have entered the <em>${esc(t.name)}</em>.]</p>
+              <p class="center">[Drain apps are <span class="r">sealed</span> for ${a.min} minutes.]</p>`; },
+    after: () => later(() => close(() => show("dungeon")), 2600) },
+  dungeon: { hidden: true, title: () => Gates.TYPES[Gates.state.active?.type]?.name.toUpperCase() || "GATE",
+    accent: () => activeRgb(), portal: () => activeRgb(), noType: true,
+    html: dungeonHtml, after: bindDungeon,
+    buttons: () => { const a = Gates.state.active; if (!a) return [["Gates", () => show("gates")]];
+      const b = [["Open Instagram", () => { Gates.encounter(); show("encounter"); }]];
+      if (Gates.TYPES[a.type].retreat) b.push(["Retreat", doRetreat, { hold: 3000 }]);
+      return b; } },
+  encounter: { label: "Encounter (over app)", title: "ALERT", accent: [255,60,80], sfx: "alarm", overApp: true,
+    html: encounterHtml,
+    buttons: () => { const a = Gates.state.active, b = [["Return to the Gate", () => OVERLAY ? bridge("leave") : show(a ? "dungeon" : "gates")]];
+      if (a && Gates.TYPES[a.type].retreat) b.push(["Retreat", doRetreat, { hold: 3000 }]);
+      return b; } },
+  gclear: { hidden: true, title: "NOTIFICATION", accent: () => rk(lastLoot?.rank || "D"), sfx: () => lastLoot?.cleared ? "complete" : "close",
+    bigcheck: () => !!lastLoot?.cleared, html: gclearHtml,
+    buttons: () => [["Gates", () => show("gates")], ["Codex", () => show("codex")]] },
+  codex: { label: "Codex", title: "CODEX", accent: [70,160,255], noType: true,
+    html: codexHtml, after: bindCodex, buttons: () => [["Gates", () => show("gates")], ["Status", () => show("status")]] },
+  settings: { label: "Settings", title: "SETTINGS", accent: [70,160,255], noType: true,
+    html: settingsHtml, after: bindSettings,
+    buttons: () => [["Erase all", eraseAll, { hold: 3000 }], ["Done", () => show("status")]] },
   penalty: { label: "Penalty", title: "WARNING", accent: [255,60,80], sfx: "alarm",
     html: `<p>[You have not completed the Daily Quest.]</p><p>[You will be moved to the <span class="r">Penalty Zone</span> in <span class="r" id="cd">10</span> seconds.]</p>`,
     after: countdown },
@@ -510,7 +604,8 @@ const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 function charify(el){
   // wrap every visible character in a span so it can "light up" as it types
   const walk = n => { for (const c of [...n.childNodes]) {
-    if (c.nodeType === 3){ const f = document.createDocumentFragment();
+    if (c.nodeType === 3){ if (!c.textContent.trim()) continue;   // keep layout whitespace as plain text (flex rows ignore it)
+      const f = document.createDocumentFragment();
       for (const ch of c.textContent){ const s = document.createElement("span"); s.className = "c"; s.textContent = ch; f.appendChild(s); }
       c.replaceWith(f);
     } else if (c.nodeType === 1 && !c.classList.contains("box")) walk(c);
@@ -518,20 +613,23 @@ function charify(el){
   walk(el); return [...el.querySelectorAll(".c")];
 }
 
+function setAccent(rgb){ acc = rgb; document.documentElement.style.setProperty("--acc", rgb.join(",")); }
+
 function show(key){
   const v = V[key]; cur = key;
   timers.forEach(clearTimeout); timers = [];
   document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.k === key));
   win.classList.remove("on", "off"); void win.offsetWidth;
-  acc = v.accent; document.documentElement.style.setProperty("--acc", v.accent.join(","));
-  appbg.classList.toggle("on", !!v.overApp);
   const val = x => typeof x === "function" ? x() : x;
-  titleEl.textContent = val(v.title); body.innerHTML = val(v.html); actions.innerHTML = ""; big.className = v.bigcheck ? "bigcheck slot" : "bigcheck";
+  setAccent(val(v.accent)); portalRgb = val(v.portal) || null;
+  appbg.classList.toggle("on", !!v.overApp);
+  const bc = val(v.bigcheck);
+  titleEl.textContent = val(v.title); body.innerHTML = val(v.html); actions.innerHTML = ""; big.className = bc ? "bigcheck slot" : "bigcheck";
   const btns = val(v.buttons) || [];
   actions.style.display = btns.length ? "" : "none";
   const chars = charify(body);
   state = { t0: performance.now(), closing: false, visible: true };
-  fx("open"); if (v.sfx) later(() => fx(v.sfx), 450);
+  fx("open"); const sfx = val(v.sfx); if (sfx) later(() => fx(sfx), 450);
   later(() => win.classList.add("on"), 430);
   if (v.noType){ later(() => { chars.forEach(c => c.classList.add("lit")); done(); }, 620); }
   else {  // typewriter
@@ -540,10 +638,10 @@ function show(key){
     later(type, 760);
   }
   function done(){
-    if (v.bigcheck){ big.classList.add("show"); later(() => { big.classList.add("ok"); fx("check"); }, 380); }
+    if (bc){ big.classList.add("show"); later(() => { big.classList.add("ok"); fx("check"); }, 380); }
     btns.forEach(([label, fn, opt = {}], k) => {
       const b = document.createElement("button"); b.className = "btn" + (btns.length > 2 ? " small" : "");
-      if (opt.hold){ holdButton(b, label, opt.hold, () => close(fn)); }
+      if (opt.hold){ holdButton(b, label, typeof opt.hold === "function" ? opt.hold() : opt.hold, () => close(fn)); }
       else { b.textContent = label; b.onclick = () => { fx("click"); opt.keep ? fn() : close(fn); }; }
       actions.appendChild(b); later(() => b.classList.add("show"), 120 + k*140);
     });
@@ -568,7 +666,7 @@ function holdButton(b, label, ms, onDone){
   const step = now => { const p = Math.min(1, (now - t0) / ms); bar.style.width = (p * 100) + "%";
     if (now - buzzT > 250){ buzzT = now; fx("tick"); }
     if (p >= 1){ fx("check"); onDone(); return; } raf = requestAnimationFrame(step); };
-  const start = e => { e.preventDefault(); t0 = performance.now(); fx("click"); raf = requestAnimationFrame(step); };
+  const start = e => { e.preventDefault(); if (b.disabled) { fx("glitch"); return; } t0 = performance.now(); fx("click"); raf = requestAnimationFrame(step); };
   const stop = () => { cancelAnimationFrame(raf); bar.style.width = "0"; };
   b.addEventListener("pointerdown", start); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, stop));
 }
@@ -590,7 +688,7 @@ function seed(){
 function statusHtml(){
   const st = Engine.state, L = Engine.levelInfo(), fp = st.player.freePoints;
   return `<div class="scroll">
-    <p class="row"><span><span class="dim">NAME</span>&nbsp; Player</span><span><span class="dim">LEVEL</span>&nbsp; <span class="lvl">${L.level}</span></span></p>
+    <p class="row"><span><span class="dim">NAME</span>&nbsp; ${esc(profile.name)}</span><span><span class="dim">LEVEL</span>&nbsp; <span class="lvl">${L.level}</span></span></p>
     <div class="xpbar"><i style="width:${(L.into / L.need * 100).toFixed(1)}%"></i></div>
     <p class="row dim" style="margin-bottom:.7em"><span>EXPERIENCE</span><span class="n">[${L.into}/${L.need}]</span></p>
     ${Engine.STATS.map(s => `<p class="stat"><span>${Engine.STAT_NAMES[s]}</span><span class="n">${Engine.displayStat(s)}</span>${fp ? `<span class="plus" data-stat="${s}">+</span>` : "<span></span>"}</p>`).join("")}
@@ -894,6 +992,240 @@ function applySpec(s){
     difficulty: s.difficulty, effort: s.effortMinutes });
 }
 
+/* =========================================================
+   GATES, GATE PASS, CODEX, SETTINGS (docs/11)
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const G = { type: "instant", rank: "D", speed: 1 }, P = { min: 5 }, CX = { tab: "boss", all: false };
+let lastLoot = null, aiBack = "settings", sMsg = "";
+const rk = r => Gates.RANKS[r].rgb;
+const briefRgb = () => G.type === "red" ? Gates.RED : rk(G.rank);
+const activeRgb = () => { const a = Gates.state.active; return !a ? rk("D") : a.type === "red" ? Gates.RED : rk(a.rank); };
+const clock = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+const badge = (r, rgb = rk(r)) => `<span class="badge" style="--rk:${rgb.join(",")}">${r}</span>`;
+const ART = window.SKIN_ART || {};   // the private canon skin can supply portraits (canon/skin.js, git-ignored)
+const por = (c, rgb) => `<span class="por" ${rgb ? `style="--rk:${rgb.join(",")}"` : ""}>${ART[c.id] ? `<img src="${ART[c.id]}" alt="">` : ""}<b>${esc(c.glyph)}</b></span>`;
+function comms(id, ev){
+  const c = Gates.cast(id), line = c?.lines?.[ev];
+  return line ? `<div class="comms">${por(c)}<span><span class="dim">${esc(c.name)}</span><br>“${esc(line)}”</span></div>` : "";
+}
+
+function gatesHtml(){
+  const s = Gates.state, a = s.active, nb = Gates.nextBoss();
+  const open = { instant: true, red: s.defeated.includes("igris") };
+  return `<p class="row dim"><span>MANA <span class="n">${s.mana}</span> · GOLD <span class="n">${s.gold}</span></span><span>CLEARED <span class="n">${s.clears}</span></span></p>
+  <div class="scroll">
+  ${a ? `<div class="gcard" data-go style="--rk:${activeRgb().join(",")}"><span class="gate-ic"></span><div class="gt">
+         <div class="gn">Return to the ${esc(Gates.TYPES[a.type].name)}</div><div class="gd">${clock(Gates.remainingMs())} remain · ${esc(Gates.cast(a.boss).name)}</div></div>${badge(a.rank, activeRgb())}</div>` : ""}
+  ${Object.entries(Gates.TYPES).map(([k, t]) => {
+      const on = open[k] && !a, rgb = k === "red" || k === "penalty" ? Gates.RED : rk(k === "instant" ? G.rank : "C");
+      const why = open[k] ? (a ? "[One Gate at a time.]" : "") : `[Unlocks: ${esc(t.unlock)}]${k === "red" ? "" : " · not in the prototype yet"}`;
+      return `<div class="gcard ${on ? "" : "locked"}" ${on ? `data-type="${k}"` : ""} style="--rk:${rgb.join(",")}"><span class="gate-ic"></span>
+        <div class="gt"><div class="gn">${esc(t.name)} <span class="dim">· ${esc(t.canon)}</span></div><div class="gd">${esc(t.what)}</div>${why ? `<div class="gd r">${why}</div>` : ""}</div></div>`; }).join("")}
+  </div>
+  <p class="dim" style="margin-top:.5em;font-size:.72em">NEXT BOSS · ${esc(nb.name)} — ${esc(nb.represents)}</p>`;
+}
+function bindGates(){
+  body.querySelectorAll("[data-type]").forEach(el => el.onclick = () => { fx("click"); G.type = el.dataset.type; close(() => show("brief")); });
+  body.querySelector("[data-go]")?.addEventListener("click", () => { fx("click"); close(() => show("dungeon")); });
+}
+
+function briefHtml(){
+  const t = Gates.TYPES[G.type], b = Gates.nextBoss(), R = Gates.RANKS[G.rank], hp = Gates.bossHp(b);
+  const dmg = Math.min(R.min * t.lootX, Gates.woundCap(b) - (Gates.state.damage[b.id] || 0));
+  return `<p class="row"><span class="dim">${esc(t.name.toUpperCase())}</span>${badge(G.rank, briefRgb())}</p>
+  <div class="scroll">
+   <div class="f"><div class="k">Rank · time box</div><div class="opts">${Object.keys(Gates.RANKS).map(r => opt(G.rank === r, `data-rank="${r}"`, `${r} · ${Gates.RANKS[r].min}m`)).join("")}</div></div>
+   <div class="f"><div class="k">Sealed inside</div>${Gates.DRAIN.map(d => `<span class="seal">${esc(d.app)} · ${esc(d.minion)}</span>`).join("")}</div>
+   <div class="f"><div class="k">Boss</div><div class="boss">${por(b, briefRgb())}<div class="gt"><div class="gn">${esc(b.name)}</div><div class="gd">${esc(b.represents)}</div>
+     <div class="hp"><i style="width:${hp / b.hp * 100}%"></i></div><div class="gd">HP ${hp}/${b.hp} · this Gate deals up to −${Math.max(0, dmg)}${b.fight === "metric" ? " · only its real metric can finish it" : ""}</div></div></div></div>
+   <div class="f"><div class="k">Loot on clear</div><p class="gd">Gold +${Math.round(R.min * .6 * t.lootX)} · Mana +${Math.floor(R.min / 30) * 5 * t.lootX} · ${esc(b.drop)} when its HP reaches 0</p></div>
+   <div class="f"><div class="k">Exit</div><p class="gd">${t.retreat ? "Retreat any time (hold 3s). You keep the boss damage and Mana already earned. You lose the clear loot."
+      : '<span class="r">No retreat</span> until the timer ends. Calls, maps, banking and the Lantern stay open.'}</p></div>
+   <div class="f"><div class="k">Prototype speed</div><div class="opts">${opt(G.speed === 1, 'data-speed="1"', "Real time")}${opt(G.speed === 60, 'data-speed="60"', "Demo ×60")}</div></div>
+  </div>${comms("choi", "brief")}`;
+}
+function bindBrief(){
+  body.querySelectorAll("[data-rank]").forEach(el => el.onclick = () => { fx("click"); G.rank = el.dataset.rank; setAccent(briefRgb()); portalRgb = briefRgb(); rerender(); });
+  body.querySelectorAll("[data-speed]").forEach(el => el.onclick = () => { fx("click"); G.speed = +el.dataset.speed; rerender(); });
+}
+function enterGate(){ Gates.enter(G.type, G.rank, G.speed); show("entered"); }
+
+function dungeonHtml(){
+  const a = Gates.state.active; if (!a) return `<p class="center">[No active Gate.]</p>`;
+  const b = Gates.cast(a.boss), hp = Gates.bossHp(b);
+  return `<p class="row"><span>${badge(a.rank, activeRgb())}</span><span class="dim">${a.speed > 1 ? "DEMO ×" + a.speed : "REMAINING"}</span></p>
+   <p class="timer" id="dT">${clock(Gates.remainingMs())}</p>
+   <div class="xpbar"><i id="dP" style="width:${Gates.elapsedMin() / a.min * 100}%"></i></div>
+   <div class="boss" style="margin-top:.7em">${por(b, activeRgb())}<div class="gt"><div class="gn">${esc(b.name)}</div>
+     <div class="hp"><i id="dH" style="width:${hp / b.hp * 100}%"></i></div><div class="gd" id="dHt">HP ${hp}/${b.hp}</div></div></div>
+   <div style="margin-top:.6em">${Gates.DRAIN.map(d => `<span class="seal">✕ ${esc(d.app)}</span>`).join("")}</div>
+   ${a.encounters ? `<p class="dim" style="font-size:.72em;margin-top:.4em">[Monsters turned back: ${a.encounters}]</p>` : ""}`;
+}
+function bindDungeon(){
+  let lastHp = null;
+  const loop = () => {
+    if (cur !== "dungeon" || !Gates.state.active) return;
+    const loot = Gates.tick();
+    if (loot){ lastLoot = loot; close(() => show("gclear")); return; }
+    const a = Gates.state.active, b = Gates.cast(a.boss), hp = Gates.bossHp(b);
+    $("dT").textContent = clock(Gates.remainingMs()); $("dP").style.width = (Gates.elapsedMin() / a.min * 100) + "%";
+    if (lastHp !== null && hp < lastHp) fx("count");
+    lastHp = hp; $("dH").style.width = (hp / b.hp * 100) + "%"; $("dHt").textContent = `HP ${hp}/${b.hp}`;
+    later(loop, 250);
+  };
+  loop();
+}
+function doRetreat(){ lastLoot = Gates.retreat(); show(lastLoot ? "gclear" : "gates"); }
+
+function encounterHtml(){
+  const a = Gates.state.active, d = Gates.DRAIN.find(x => x.app === param("app")) || Gates.DRAIN[0], boss = Gates.cast(d.feeds);
+  return `<p class="center">[A monster blocks the way: <span class="r">${esc(d.minion)}</span>.]</p>
+    <p class="center">[${esc(d.app)} is sealed inside this Gate.${a ? ` ${clock(Gates.remainingMs())} remain.` : ""}]</p>
+    <p class="center dim">“${esc(boss.lines.encounter)}”</p>`;
+}
+
+function gclearHtml(){
+  const L = lastLoot || { cleared: true, mins: 25, mana: 0, gold: 15, damage: 25, boss: "raikan" }, b = Gates.cast(L.boss);
+  const row = (k, v) => `<p class="row"><span class="dim">${k}</span><span class="n">${v}</span></p>`;
+  return (L.cleared ? `<p class="center">[Dungeon <em>cleared</em>.]</p>` : `<p class="center">[You retreated from the Gate.]</p>`) +
+    `<div style="margin:.5em 0">${row("TIME", L.mins + " min")}${row("DAMAGE · " + esc(b.name.toUpperCase()), `<span class="g">−${L.damage}</span>`)}
+      ${row("MANA", `<span class="g">+${L.mana}</span>`)}${row("GOLD", L.gold ? `<span class="g">+${L.gold}</span>` : "0")}</div>` +
+    (L.cleared ? "" : `<p class="center dim">[Kept: the damage and Mana. Lost: the clear loot.]</p>`) +
+    (L.defeated ? `<p class="center g">[${esc(b.name)} has been defeated.]</p><p class="center">[Acquired: <em>${esc(L.drop)}</em>]</p>` : "") +
+    (L.cleared ? comms("choi", "clear") : "");
+}
+
+/* Gate Pass: the price of entering a Drain app is one typed intention (docs/11 §5.1). */
+function passHtml(){
+  const app = param("app") || "Instagram", mana = param("mana") || Gates.state.mana, n = Gates.passesToday();
+  return `<p class="center">[You are entering a <span class="r">Drain zone</span>: ${esc(app)}.]</p>
+   <p class="center">[Mana <span class="r">${mana}</span> / 90 · cost ×2 per minute]</p>
+   <div class="f"><div class="k">Why are you opening it?</div><input class="in" id="pI" maxlength="120" autocomplete="off" placeholder="checking DMs, bored, a video for class…"></div>
+   <div class="f"><div class="k">For how long?</div><div class="opts">${[5, 10, 15].map(m => opt(P.min === m, `data-min="${m}"`, m + " min")).join("")}</div></div>
+   <p class="dim" style="font-size:.7em">[Passes today: ${n}${n >= 2 ? " · the hold is longer now" : ""}]</p>${comms("woo", "pass")}`;
+}
+function bindPass(){
+  const i = $("pI"), b = actions.querySelector(".btn.hold");
+  const upd = () => { if (b) b.disabled = i.value.trim().length < 3; };
+  upd(); i.oninput = upd;
+  body.querySelectorAll("[data-min]").forEach(el => el.onclick = () => { fx("click"); P.min = +el.dataset.min;
+    body.querySelectorAll("[data-min]").forEach(o => o.classList.toggle("on", o === el)); });
+}
+function enterPass(){
+  const p = Gates.issuePass(param("app") || "Instagram", $("pI").value.trim(), P.min);
+  if (window.Android?.enterFor) Android.enterFor(P.min, p.intention);
+  else if (window.Android?.enter) Android.enter();
+  else show("passrun");   // browser: stand-in for the small edge timer the app shows
+}
+function passRunHtml(){
+  const p = Gates.state.pass || { app: "Instagram", intention: "", minutes: 5, start: Date.now() };
+  return `<p class="center">[Pass active: ${esc(p.app)}]</p><p class="timer" id="pT"></p>
+   <p class="center dim">“${esc(p.intention)}”</p>
+   <p class="center dim" style="font-size:.7em">[In the app this is a small timer at the screen edge, not a window.]</p>`;
+}
+function bindPassRun(){
+  const loop = () => { const p = Gates.state.pass; if (cur !== "passrun" || !p) return;
+    const left = p.start + p.minutes * 60000 - Date.now();
+    if (left <= 0){ close(() => show("passend")); return; }
+    $("pT").textContent = clock(left); later(loop, 500); };
+  loop();
+}
+function passEndHtml(){
+  const p = Gates.state.pass || { app: param("app") || "Instagram", intention: param("intent") || "checking DMs" };
+  return `<p class="center">[Your pass for ${esc(p.app)} has ended.]</p>
+   <p class="center">[You wrote: <em>“${esc(p.intention)}”</em>]</p>${comms("woo", "passEnd")}`;
+}
+
+/* Codex: every character, what they represent, and where they appear. */
+const known = c => {
+  const s = Gates.state;
+  if (c.kind === "boss") return s.defeated.includes(c.id) || (s.damage[c.id] || 0) > 0 || Gates.nextBoss().id === c.id;
+  if (c.kind === "shadow") return !!c.from && s.defeated.includes(c.from);
+  return true;
+};
+function codexHtml(){
+  const tabs = { host: "Hosts", boss: "Bosses", shadow: "Shadows", gate: "Gates" }, s = Gates.state;
+  const items = CX.tab === "gate"
+    ? Object.values(Gates.TYPES).map(t => `<div class="gcard" style="cursor:default"><span class="gate-ic"></span><div class="gt">
+        <div class="gn">${esc(t.name)} <span class="dim">· ${esc(t.canon)}</span></div><div class="gd">${esc(t.what)}</div></div></div>`)
+    : Gates.CAST.filter(c => c.kind === CX.tab || (CX.tab === "host" && c.kind === "guild"))
+        .sort((x, y) => (x.order || 99) - (y.order || 99)).map(c => {   // bosses in story order, the Raid last
+        const see = CX.all || known(c), dead = s.defeated.includes(c.id);
+        if (!see) return `<div class="gcard locked"><span class="por"><b>?</b></span><div class="gt"><div class="gn">[???]</div>
+          <div class="gd">${c.kind === "shadow" ? esc(c.unlock) : "Appears later in the story"}</div></div></div>`;
+        const lines = c.kind === "boss"
+          ? `<div class="gd">Represents: ${esc(c.represents)}</div><div class="gd">HP from: ${esc(c.metric)}</div>
+             ${c.hp ? `<div class="hp"><i style="width:${Gates.bossHp(c) / c.hp * 100}%"></i></div>` : ""}<div class="gd">Drop: ${esc(c.drop)}</div>`
+          : c.kind === "shadow"
+          ? `<div class="gd">Represents: ${esc(c.represents)}</div><div class="gd">Passive: ${esc(c.passive)}</div>`
+          : `<div class="gd">Represents: ${esc(c.represents)}</div><div class="gd">Appears in: ${esc(c.hosts)}</div>`;
+        return `<div class="gcard" style="cursor:default">${por(c)}<div class="gt"><div class="gn">${esc(c.name)}${dead ? '<span class="tag">DEFEATED</span>' : ""}</div>${lines}</div></div>`;
+      });
+  return `<div class="opts" style="margin-bottom:.4em">${Object.entries(tabs).map(([k, v]) => opt(CX.tab === k, `data-tab="${k}"`, v)).join("")}</div>
+   <div class="scroll">${items.join("")}</div>
+   <div class="opts" style="margin-top:.5em">${opt(CX.all, 'data-all', "Show locked")}</div>`;
+}
+function bindCodex(){
+  body.querySelectorAll("[data-tab]").forEach(el => el.onclick = () => { fx("click"); CX.tab = el.dataset.tab; rerender(); });
+  body.querySelector("[data-all]").onclick = () => { fx("click"); CX.all = !CX.all; rerender(); };
+}
+
+/* Settings: your name, your own AI key, feedback, and your data (docs/11 §6). */
+const profile = (() => { try { return { name: "Player", ...JSON.parse(localStorage.getItem("cheyme.profile.v1")) }; } catch { return { name: "Player" }; } })();
+const saveProfile = () => { try { localStorage.setItem("cheyme.profile.v1", JSON.stringify(profile)); } catch {} };
+function settingsHtml(){
+  const c = AI.config, p = AI.PRESETS[c.provider];
+  return `<div class="scroll">
+   <div class="f"><div class="k">Player name</div><input class="in" id="sName" maxlength="24" value="${esc(profile.name)}"></div>
+   <div class="f"><div class="k">AI link · your own key</div>
+     <p class="row"><span>${esc(p.label)}${c.key ? ` · key ${esc(c.key)}` : c.provider !== "off" ? ' · <span class="r">no key</span>' : ""}</span>${opt(false, 'id="sAi"', c.key ? "Change" : "Set up")}</p>
+     ${c.key ? `<p class="row"><span class="dim">Remove the key from this device</span>${opt(false, 'id="sForget"', "Remove")}</p>` : ""}
+     <p class="dim msg">Make a free key at Google AI Studio or Groq and paste it here. It's stored only on this phone${window.Vault ? ", encrypted by the Android Keystore" : ""}, and requests go straight from this phone to the provider, on your account.${p.note ? " " + esc(p.note) : ""}</p></div>
+   <div class="f"><div class="k">Feedback</div><div class="opts">${opt(A.on, 'data-t="sound"', "Sound")}${opt(H.on, 'data-t="vib"', "Vibration")}</div></div>
+   <div class="f"><div class="k">Your data</div><div class="opts">${opt(false, 'id="sExp"', "Export")}<label class="opt">Import<input type="file" id="sImp" accept="application/json,.json" hidden></label></div>
+     <p class="dim msg">Quests, food, Gates and settings live only on this device. Export saves them as a file you own. The API key is never included.</p></div>
+   <div class="msg" id="sMsg">${esc(sMsg)}</div></div>`;
+}
+function bindSettings(){
+  const n = $("sName"); n.onchange = () => { profile.name = n.value.trim().slice(0, 24) || "Player"; saveProfile(); };
+  $("sAi").onclick = () => { fx("click"); aiBack = "settings"; close(() => show("ailink")); };
+  $("sForget")?.addEventListener("click", () => { AI.forget(); sMsg = "[Key removed from this device.]"; fx("check"); rerender(); });
+  body.querySelectorAll("[data-t]").forEach(el => el.onclick = () => { (el.dataset.t === "sound" ? tS : tV).click(); fx("click"); rerender(); });
+  $("sExp").onclick = exportData;
+  $("sImp").onchange = e => e.target.files[0] && importData(e.target.files[0]);
+}
+function exportData(){
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i);
+    if (!k.startsWith("cheyme.")) continue;
+    try { data[k] = JSON.parse(localStorage.getItem(k)); } catch { continue; }
+    if (k === "cheyme.ai.v1") delete data[k].key; }   // never export the key
+  const blob = new Blob([JSON.stringify({ app: "cheyme", version: 1, exported: new Date().toISOString(), data }, null, 1)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `cheyme-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  sMsg = `[Exported ${Object.keys(data).length} records.]`; fx("check"); rerender();
+}
+async function importData(file){
+  try {
+    const j = JSON.parse(await file.text());
+    if (j.app !== "cheyme" || typeof j.data !== "object") throw new Error("not a Cheyme backup");
+    for (const [k, v] of Object.entries(j.data)){
+      if (!k.startsWith("cheyme.")) continue;
+      // backups never carry a key: keep whatever key this device already has
+      const keep = k === "cheyme.ai.v1" ? { key: (JSON.parse(localStorage.getItem(k) || "{}").key || "") } : {};
+      localStorage.setItem(k, JSON.stringify({ ...v, ...keep }));
+    }
+    sMsg = "[Imported. Reloading…]"; rerender(); setTimeout(() => location.reload(), 700);
+  } catch (e){ sMsg = `[Import failed: ${e.message}]`; fx("glitch"); rerender(); }
+}
+function eraseAll(){
+  AI.forget();
+  Object.keys(localStorage).filter(k => k.startsWith("cheyme.")).forEach(k => localStorage.removeItem(k));
+  location.reload();
+}
+
 /* ---------- overlay mode (loaded by the Android app over other apps) ---------- */
 const params = new URLSearchParams(location.search);
 const param = k => params.get(k);
@@ -925,7 +1257,7 @@ function countdown(){
 
 /* ---------- dock ---------- */
 const chips = document.getElementById("chips");
-const ORDER = ["status", "quest", "forge", "fuel", "body", "ailink", "secret", "player", "arrived", "penalty", "levelup", "mana"];
+const ORDER = ["status", "quest", "gates", "codex", "forge", "fuel", "body", "settings", "drain", "encounter", "passend", "secret", "player", "arrived", "penalty", "levelup", "mana"];
 ORDER.map(k => [k, V[k]]).forEach(([k, v]) => {
   const c = document.createElement("button"); c.className = "chip"; c.textContent = v.label; c.dataset.k = k;
   c.onclick = () => { if (state.visible) close(() => show(k)); else show(k); };
@@ -943,7 +1275,7 @@ if (OVERLAY){
   document.body.classList.add("overlay"); document.getElementById("gate").remove();
   document.documentElement.style.background = "transparent";
   stage.addEventListener("click", e => {   // tap outside a non-blocking window to dismiss it
-    if (!win.contains(e.target) && !["drain", "penalty"].includes(cur)) close();   // blocking windows must be answered
+    if (!win.contains(e.target) && !["drain", "penalty", "encounter", "passend"].includes(cur)) close();   // blocking windows must be answered
   });
   A.init(); resize(); requestAnimationFrame(frame); show(param("v") || "drain");
 } else {

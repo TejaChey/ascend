@@ -90,7 +90,24 @@ class WatcherService : Service(), OverlayController.Listener {
     }
 
     override fun onEnter() { allowedPkg = lastForeground }
-    override fun onLeave() { allowedPkg = null }
+    override fun onLeave() { allowedPkg = null; handler.removeCallbacks(passEnd) }
+
+    private var passApp = ""
+    private var passIntention = ""
+    private val passEnd = Runnable {
+        // Pass time is up: if they're still in the app, show what they wrote.
+        val pkg = allowedPkg ?: return@Runnable
+        allowedPkg = null
+        if (lastForeground == pkg) overlay.show("passend", mapOf("app" to passApp, "intent" to passIntention))
+    }
+
+    override fun onEnterFor(minutes: Int, intention: String) {
+        allowedPkg = lastForeground
+        passApp = lastForeground?.let { Drain.label(it) } ?: ""
+        passIntention = intention
+        handler.removeCallbacks(passEnd)
+        handler.postDelayed(passEnd, minutes.coerceIn(1, 60) * 60_000L)
+    }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)

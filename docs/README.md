@@ -15,3 +15,4 @@
 | [08-system-window-spec.md](08-system-window-spec.md) | Anime-style System window: anatomy, tokens, motion timeline, sound + vibration table, Android implementation. Live prototype in `prototype/system-window/` |
 | [09-fixed-vs-configurable.md](09-fixed-vs-configurable.md) | What is code vs. data, the trackable JSON contract, how a new habit or workout plugs into quests, XP, stats and level-ups |
 | [10-fuel-and-ai.md](10-fuel-and-ai.md) | Food tracking (targets from body stats, Indian food table, logging, links to quests) and where AI helps, where it must not, free-tier realities, the AI client design |
+| [11-gates-cast-and-opal.md](11-gates-cast-and-opal.md) | What a Gate is and its 8 types, every character by role (hosts, bosses, shadows, Guild) and what each represents, items, the Opal research checked feature by feature, the Gate Pass, your own AI key and where data lives |

@@ -78,6 +78,7 @@ class MainActivity : Activity() {
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
             webViewClient = WebViewClient()
+            addJavascriptInterface(Vault(this@MainActivity), "Vault")   // the user's API key, Keystore-encrypted
             loadUrl("file:///android_asset/system-window/index.html")
         }
         setContentView(web)

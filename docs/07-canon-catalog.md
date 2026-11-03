@@ -205,7 +205,7 @@ Each named shadow is extracted from a specific kind of real victory and gives on
 | **Igris** (knight commander) | `39.6` | Red Knight, boss of the Job Change trial | **Your Job Change milestone** | Army captain: shows your army on low-MP days |
 | **Iron** (tank, Taunting Cry) | `54.13`, `54.19` | Kim Chul | Your first Gate boss | **Absorbs one Penalty per month** (draws aggro) |
 | **Tank** (ice bear) | Red Gate arc | Red Gate beast | Your first Red Gate Rift | +10% Rift rewards |
-| **Tusk** (orc shaman: Hymn of Protection, Gravitation Magic) | `75.48`, `82.26` | High orc shaman Kargalgan's line | 30 days of meds adherence | **Protection**: Minimum days never trigger a combo break |
+| **Tusk** (orc shaman: Hymn of Protection, Gravitation Magic) | `75.48`, `82.26` | Kargalgan, risen as a shadow | **Defeating Kargalgan** (procrastination). *Changed in [11](11-gates-cast-and-opal.md) §3.5: was "30 days of meds", which broke the canon link* | **Protection**: Minimum days never trigger a combo break |
 | **Kaisel** (wyvern mount) | `88.30` | Flying mount | 100 Rifts | **The floating quick-action bubble** (fly anywhere) |
 | **Beru** (ant king) | `106.27` | Jeju ant raid boss | **A Season's final boss** | Elite marshal: +1 allocatable point per level |
 | Generic soldiers / knights / orcs / ants | throughout | Mass army | Every other beaten problem | Count toward army size |

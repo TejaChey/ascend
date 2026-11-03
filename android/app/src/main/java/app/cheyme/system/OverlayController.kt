@@ -28,11 +28,12 @@ class OverlayController(private val context: Context) {
 
     companion object {
         /** Windows that must be answered before you can use the app underneath. */
-        val BLOCKING = setOf("drain", "penalty")
+        val BLOCKING = setOf("drain", "penalty", "encounter", "passend")
     }
 
     interface Listener {
         fun onEnter() {}
+        fun onEnterFor(minutes: Int, intention: String) = onEnter()
         fun onLeave() {}
         fun onClosed() {}
     }
@@ -100,6 +101,8 @@ class OverlayController(private val context: Context) {
     inner class Bridge {
         @JavascriptInterface fun close() = hide()
         @JavascriptInterface fun enter() { hide(); listener?.onEnter() }
+        /** Gate Pass: entered with a typed intention for a set time (docs/11 §5.1). */
+        @JavascriptInterface fun enterFor(minutes: Int, intention: String) { hide(); listener?.onEnterFor(minutes, intention) }
         @JavascriptInterface fun leave() {
             hide(); listener?.onLeave()
             // send the user home, out of the Drain app
