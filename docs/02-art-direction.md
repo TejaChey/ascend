@@ -24,7 +24,7 @@ Cheyme is a utility you open 3–5 times a day, so it can't be a 4GB 3D game. Th
 
 - **Ink:** deep near-black with indigo undertones. Everything *emerges from* ink.
 - **Gold:** molten gold script. The Ledger's writing, rewards, earned things.
-- **Vermilion:** penalties, warnings, the Penalty Zone. Used sparingly so it means something.
+- **Vermilion:** penalties, warnings, the Ashen Ghats. Used sparingly so it means something.
 - **Echo violet:** the army.
 - **Script cyan:** System interface accents, data, numbers.
 
@@ -90,7 +90,7 @@ All fonts are **Google Fonts under the SIL Open Font License**: free for commerc
 | **Level Up** | Full-screen takeover, 2.5s, skippable after 0.8s | Ink explosion → gold glyph forms the new number → stat gains tick in → haptic crescendo |
 | **Echo Inscription** | The defeated problem's name written in gold, then ink pours into a silhouette | 4s cinematic, skippable. This is the most important animation in the app |
 | **Item card** | Rarity frame, item illustration on dark vignette, name in Cinzel | Hover/press: parallax tilt 6°, shimmer on Legendary+ |
-| **Dungeon screen** | Timer center, sealed-app icons chained at bottom, Rift name top, ambient animated background of the Rift biome | Slow breathing animation, 24fps cap to save battery |
+| **Rift screen** | Timer center, sealed-app icons chained at bottom, Rift name top, ambient animated background of the Rift biome | Slow breathing animation, 24fps cap to save battery |
 | **Boss HP bar** | Long ornate bar under the boss illustration. HP number = real metric | Damage numbers float up in gold when real progress is logged |
 
 ---
@@ -105,7 +105,7 @@ Every item is **earned by a real deed**. Weapons and armor are cosmetic (equip t
 |---|---|---|---|---|
 | **First Ink** | Short kris-like dagger | Common | Awakening | Plain iron, a single gold glyph at the base that glows when a quest is cleared |
 | **Ghat-Forged Talwar** | Curved talwar | Rare | 5 Penalty Quests survived | Blade engraved with one notch per penalty survived. Ash-gray steel, ember edge |
-| **Oathkeeper Katar** | Punch dagger | Rare | 30 Dungeons cleared | Twin-bar grip wrapped in indigo cloth, blade etched with a tiny clock |
+| **Oathkeeper Katar** | Punch dagger | Rare | 30 Rifts cleared | Twin-bar grip wrapped in indigo cloth, blade etched with a tiny clock |
 | **Debt-Cutter Chakram** | Throwing ring | Epic | Coin Gate cleared | Bronze ring, inner edge inscribed with paid EMI months, spins when idle |
 | **Sunrise Urumi** | Flexible whip-sword | Epic | Body Gate cleared | Coiled spring steel that glows dawn-orange, uncoils on equip |
 | **Returner's Khanda** | Broad double-edged sword | Legendary | Title "One Who Returned" ×5 | Heavy, plain, honest. The hilt is a door knocker. The legendary weapon of coming back |
@@ -117,13 +117,13 @@ Every item is **earned by a real deed**. Weapons and armor are cosmetic (equip t
 | Item | Design | Mechanic |
 |---|---|---|
 | **Elixir of Rest** | Small indigo vial, crescent-moon stopper, liquid moves like night sky | Planned rest day (PRD §5.8) |
-| **Rift Key** | Bronze key, teeth shaped like app icons with chains | One-tap Dungeon with preset sealed apps |
-| **Return Stone** | Black obsidian with a gold crack | Lifts Penalty Zone (once per Season) |
+| **Rift Key** | Bronze key, teeth shaped like app icons with chains | One-tap Rift with preset sealed apps |
+| **Return Stone** | Black obsidian with a gold crack | Lifts the Ashen Ghats (once per Season) |
 | **Healer's Seal** | Wax seal with Meera's caduceus-IV mark | Generates the Doctor Packet PDF (cosmetic wrapper on a free feature) |
 
 ### 5.3 Armor / outfits (cosmetic)
 
-Sets per Season: **Cleanup Crew Vest** (start) → **Bazaar Wanderer** → **Healer's Ward Coat** → **Scribe's Mantle** (Job Change) → **Siege Plate** → **Ink Sovereign** (Season 1 finale). Each set changes the portrait, the Echo color trim and the panel corner ornaments.
+Sets per Season: **Cleanup Crew Vest** (start) → **Bazaar Wanderer** → **Healer's Ward Coat** → **Scribe's Mantle** (Trial of the Scribe) → **Siege Plate** → **Ink Sovereign** (Season 1 finale). Each set changes the portrait, the Echo color trim and the panel corner ornaments.
 
 ---
 
@@ -147,7 +147,7 @@ See the Hollow Lords table in [01-world-and-story.md](01-world-and-story.md) §2
 | Penalty issued | Deep cracked bell | `PRIMITIVE_THUD` ×1 (never repeated) |
 | Level up | Orchestral sting, unique per Rank tier | Crescendo: tick ×3 → `PRIMITIVE_QUICK_RISE` |
 | Inscription | Ink pour + whispered chant (instrumental, no words) | Long `PRIMITIVE_SLOW_RISE` |
-| Dungeon ambient | Biome loop (rain, embers, wind), 20% volume, off by default | None |
+| Rift ambient | Biome loop (rain, embers, wind), 20% volume, off by default | None |
 
 **Music direction:** hybrid orchestral + Indian classical (bansuri, sarangi, tabla, mridangam) + dark synth. One leitmotif for the Ledger (4 notes) appears in every major cue.
 
@@ -186,7 +186,7 @@ See the Hollow Lords table in [01-world-and-story.md](01-world-and-story.md) §2
 | Cold start to Status Window | < 1.2s |
 | Base APK/AAB | < 60 MB (Seasons as on-demand packs) |
 | Idle battery | No shaders or particles animating while the screen is static for > 3s |
-| Dungeon screen | 24 fps cap, dimmed after 30s |
+| Rift screen | 24 fps cap, dimmed after 30s |
 
 ### 8.4 Accessibility
 

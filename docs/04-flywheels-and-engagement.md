@@ -74,7 +74,7 @@
 | **Strava** | Kudos (social), personal records, Year in Sport | Personal records ✅, kudos ⏳ (v3 Party only) |
 | **Finch** | A creature that grows when you take care of yourself. Gentle, no punishment, massive scale | Proves gentle care loops retain. Cheyme adds strictness on top, with the same safety floor |
 | **Snapchat Snapstreaks** | Social obligation streaks between two people | **Rejected.** Social debt |
-| **Forest** | A tree grows while you don't touch your phone. Leave early and it dies | Focus-session concept ✅ (Dungeons). Dying tree ❌. Fleeing is recorded, never destroys |
+| **Forest** | A tree grows while you don't touch your phone. Leave early and it dies | Focus-session concept ✅ (Rifts). Dying tree ❌. Fleeing is recorded, never destroys |
 | **Amazon** | Classic flywheel (price → customers → sellers → selection) | The meta-lesson: **find the loop where each turn makes the next turn cheaper** |
 
 ---
@@ -246,7 +246,7 @@ Quests ─▶ Real outcomes (DSA count, re-test improved, EMI paid, placement of
   └── Trust in the System ─▶ User raises Strictness (Ratchet) ─▶ more outcomes
 ```
 - **Why it compounds:** when the System visibly changes your life, you *choose* to give it more power. That's the ethical version of "locked in."
-- **UI:** Healer's Guild results, Gate bosses tied to real milestones, Job Change Quest.
+- **UI:** Healer's Guild results, Gate bosses tied to real milestones, Trial of the Scribe.
 - **Metric:** voluntary Strictness increases. Gates cleared. Doctor visits logged.
 
 ### F9 — The Share flywheel *(acquisition, v3)*
@@ -276,7 +276,7 @@ Chronicle Wrapped / Echo milestone card ─▶ Opt-in share ─▶ Friends insta
 
 ## 6. Frequency design — high frequency, low time
 
-**Target rhythm:** 3–5 short opens per day, under 6 minutes total, plus Dungeon time (which is phone-*off* time).
+**Target rhythm:** 3–5 short opens per day, under 6 minutes total, plus Rift time (which is phone-*off* time).
 
 | Touchpoint | When | Duration | Pull |
 |---|---|---|---|
@@ -298,7 +298,7 @@ Chronicle Wrapped / Echo milestone card ─▶ Opt-in share ─▶ Friends insta
 - **Candidate pool:** only times and templates the user approved during Awakening.
 - **Selector:** a sleeping-recovering bandit (as in Duolingo's KDD 2020 paper) with a recency penalty so the same line doesn't fatigue.
 - **Reward signal:** **an objective cleared within 2 hours of the notification.** *Not* an app open.
-- **Hard caps:** ≤ 3/day, quiet hours, no guilt copy (lint-checked), Re-entry only at day 3/7/30, auto-suppressed during Red Gate.
+- **Hard caps:** ≤ 3/day, quiet hours, no guilt copy (lint-checked), Re-entry only at day 3/7/30, auto-suppressed while the Lantern is lit.
 - **Learning stays on-device.**
 
 ---
@@ -325,7 +325,7 @@ Adapted from Google's HEART framework, with Cheyme's priorities:
 | You want | Dark version (gets deleted) | Cheyme version (gets kept) |
 |---|---|---|
 | "Addicted" | Compulsive opens, guilt, FOMO | Compulsion toward *doing*, with low app time and high Rift time |
-| "Locked in" | Can't leave, data hostage, punishment for leaving | Ratchet you chose, exportable record, Red Gate always open |
+| "Locked in" | Can't leave, data hostage, punishment for leaving | Ratchet you chose, exportable record, the Lantern always within reach |
 | "Punished" | Loss of progress, shame | Penalty Quests, harder work with an end |
 | "Can't stop playing" | Infinite feed, random loot | A story that advances only when your life does |
 | "Keeps coming back" | Streak fear | Return flywheel, Memories, a world that waits for you |

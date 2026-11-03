@@ -2,7 +2,7 @@
 
 Every feature planned for Cheyme, grouped by system.
 **Priority:** P0 = personal-use MVP (what you use first) · P1 = public launch · P2 = growth · P3 = later
-**Phases** match PRD §14 (0 Core → 1 Dungeons & Gates → 2 Evidence & Care → 3 Expansion).
+**Phases** match PRD §14 (0 Core → 1 Rifts & Gates → 2 Evidence & Care → 3 Expansion).
 
 ---
 
@@ -19,7 +19,7 @@ Every feature planned for Cheyme, grouped by system.
 | A7 | **Hunter Rank** | E → S → National → Sovereign → Ascendant ★… (infinite) | P0 |
 | A8 | **Infinite levels** | `40 × L^1.3` XP curve, no cap | P0 |
 | A9 | **Titles** | Pattern-based titles (One Who Returned, Survivor, The Unbending…), equippable | P1 |
-| A10 | **Classes** | From the Job Change Quest, named from real pursuits | P2 |
+| A10 | **Classes** | From the Trial of the Scribe, named from real pursuits | P2 |
 
 ## B. Quests
 
@@ -28,13 +28,13 @@ Every feature planned for Cheyme, grouped by system.
 | B1 | **Daily Quest** | 3–5 objectives across open Gates, sized by Condition, user-set reset hour | P0 |
 | B2 | **Implementation intention** | "When ___, I will ___" on every Daily Quest | P0 |
 | B3 | **Penalty Quest** | Missed Daily → today's Daily + capped restitution. Clearing expunges | P0 |
-| B4 | **Penalty Zone** | Ignored penalty → Shop closed, Gate paused, Pool share forfeited. Exit by one clear | P0 |
+| B4 | **Ashen Ghats** | Ignored penalty → Shop closed, Gate paused, Pool share forfeited. Exit by one clear | P0 |
 | B5 | **Re-entry Protocol** | 3+ misses → escalation stops, one 5-minute quest, door reopens | P0 |
 | B6 | **Emergency Quests** | Real deadlines only (EMI, re-test, OA) | P0 |
 | B7 | **Side Quests** | One-off to-dos, capped XP, stale-check after 7 days | P0 |
 | B8 | **Hidden Quests** | Discoverable rules that reward noticed behaviors with titles | P1 |
 | B9 | **Gate Quests (bosses)** | Multi-week milestone that clears a Gate | P1 |
-| B10 | **Job Change Quest** | A major real-world trial the user chooses → Class | P2 |
+| B10 | **Trial of the Scribe** | A major real-world trial the user chooses → Class | P2 |
 | B11 | **Quest Upgrade / Split** | Elo-driven suggestions to grow or split objectives | P1 |
 | B12 | **Weekly objectives** | Lower-frequency habits outside the Daily cap | P1 |
 
@@ -52,8 +52,8 @@ Every feature planned for Cheyme, grouped by system.
 
 | # | Feature | Description | Pri |
 |---|---|---|---|
-| D1 | **Red Gate** | One-tap "I'm not okay": suspends all penalties/shields, shows Tele-MANAS 14416, 112, trusted contact | P0 |
-| D2 | **Trusted contact** | One person, one-tap call/message from Red Gate | P0 |
+| D1 | **Lantern** | One-tap "I'm not okay": suspends all penalties/shields, shows Tele-MANAS 14416, 112, trusted contact | P0 |
+| D2 | **Trusted contact** | One person, one-tap call/message from the Lantern | P0 |
 | D3 | **Low-Condition pattern flag** | 10 of 14 days Minimum → suggest doctor, never accuse | P0 |
 | D4 | **Healer's Guild** | Meds protocols, re-test dates, doctor visit log | P1 (P0 for personal use) |
 | D5 | **Doctor Packet** | 90-day PDF + pre-filled questions for the appointment | P1 (P0 for personal use) |
@@ -67,7 +67,7 @@ Every feature planned for Cheyme, grouped by system.
 |---|---|---|---|
 | E1 | **Gates** | Life areas: Body, Vitality, Craft, Coin, Bonds, Self | P0 |
 | E2 | **3-Gate cap** | Open a 4th only by clearing or sealing one | P0 |
-| E3 | **Dungeon Break** | 21 days untouched → forced decision: enter or seal with a date | P1 |
+| E3 | **Rift Surge** | 21 days untouched → forced decision: enter or seal with a date | P1 |
 | E4 | **World map (Arkapur)** | Persistent illustrated city that only grows. Districts by rank, buildings by Gate clears | P1 |
 | E5 | **Lights on/off** | Absence dims the map (cosmetic). First clear back lights it up | P1 |
 | E6 | **Player base** | Personal hideout upgraded with Armory purchases | P2 |
@@ -118,7 +118,7 @@ Every feature planned for Cheyme, grouped by system.
 | H8 | **Outfit sets per Season** | Change portrait, Echo trim, panel ornaments | P2 |
 | H9 | **No random boxes** | Every reward deterministic and known in advance | P0 (rule) |
 
-## I. Dungeons (distraction control)
+## I. Rifts (distraction control)
 
 | # | Feature | Description | Pri |
 |---|---|---|---|
@@ -234,9 +234,9 @@ Every feature planned for Cheyme, grouped by system.
 What to build first so you can start using it yourself in ~4–6 weeks:
 
 1. Awakening + Contract + Status Window + Condition (A1–A5, A7, A8)
-2. Daily / Penalty / Penalty Zone / Re-entry / Emergency / Side Quests (B1–B7)
+2. Daily / Penalty / Ashen Ghats / Re-entry / Emergency / Side Quests (B1–B7)
 3. Strictness + Ratchet + Pool (C1–C4)
-4. Red Gate + trusted contact (D1–D3), plus Healer's Guild and Doctor Packet (D4–D5) because your health items are the highest real-world value
+4. Lantern + trusted contact (D1–D3), plus Healer's Guild and Doctor Packet (D4–D5) because your health items are the highest real-world value
 5. Gates with cap (E1–E2)
 6. Rifts with shields and exemptions (I1–I3, I5) + screen-time verifier (K4)
 7. Customization core (J1–J5, J7–J9, J13, J15) + manual/timer verifiers (K1–K3, K11)

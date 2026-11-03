@@ -49,7 +49,7 @@ data class Trackable(
 
 ### 1.1 Measurement types
 
-| Type | Credit `c ∈ [0, 1]` | Example |
+| Type | Credit `c` (0–1, up to ~1.2 with the overachievement bonus) | Example |
 |---|---|---|
 | `BOOLEAN` | 0 or 1 | Took meds |
 | `COUNT(target)` | `min(v/target, 1)` + overachievement bonus (below) | 2 DSA problems |
@@ -85,11 +85,13 @@ c = min(r, 1) + 0.2 · (1 − e^(−(r − 1)))   for r > 1, so c tops out near 
 | Objective pot, **Reduced** | 75 |
 | Objective pot, **Minimum** | 50 |
 | Daily Quest clear bonus (any size) | 50 |
-| Dungeon (focus) time | 1 XP per minute, capped at 180/day |
+| Rift (focus) time | 1 XP per minute, capped at 180/day |
 | Side Quests (to-dos) | capped at 50/day |
 | Gate boss / milestone clears | one-off, 200–1,000 |
 
 A consistent user earns roughly **250–350 XP/day**.
+
+A Minimum clear **counts as a full clear** for the Weekly Pool, penalties, titles and records (PRD §5.5, INV-04), but its XP follows the smaller pot: a Minimum day earns 100 XP against 150 for a Full day. Showing up is never penalized, and the XP stays honest about the size of the day.
 
 ### 2.2 Splitting the pot
 
@@ -237,7 +239,7 @@ data class Evidence(
 |---|---|---|---|
 | **Manual tap** | ○ Claimed | Boolean, count | Always available fallback |
 | **Manual + detail** | ◇ Attested | Any | User adds a URL, note or number |
-| **Dungeon timer** | ◆ Verified | Duration | Cheyme's own focus session |
+| **Rift timer** | ◆ Verified | Duration | Cheyme's own focus session |
 | **Screen time** (`UsageStatsManager`) | ◆ Verified | AT_MOST, duration | Reels/games limits → Scroll Wraith HP |
 | **Health Connect** | ◆ Verified | Steps, exercise sessions, sleep, weight | Android. HealthKit on iOS |
 | **Codeforces API** | ◆ Verified | Problems solved | Official public API |
@@ -386,12 +388,14 @@ A LIMIT trackable can be bound to a **Hollow Lord**, whose HP is computed from t
 | Lord | HP formula (weekly) |
 |---|---|
 | Scroll Wraith | `Σ max(0, entertainmentMinutes_day − budget_day)` |
-| Rinasarpa | `outstandingDebt + impulseSpendThisMonth` (from Coin Gate entries) |
+| Rinasarpa | `remainingScheduledDebt − Σ cooldownSurvivedItems × bonus` (EMI schedule is the only source that can raise it) |
 | Tomorrow Titan | `Σ overdueTodos × daysOverdue` (capped) |
 | Thousand-Handed | `count(open commitments untouched ≥ 14 days)` |
-| Gravewarden | `weekly Mana Drain minutes` |
+| Gravewarden | `weeklyBaseHp − Σ manaDrainLogs × damagePerLog` (restored each Sunday) |
 
-Boss HP **can go back up**. That's the honest state of the enemy. The player's own stats, level and Echoes never go down. Every logged improvement plays a damage animation with the real number (`−45 · Rift cleared`).
+**Honest-logging rule:** only Verified sources (◆ screen time, the EMI schedule, the app's own to-do records) may *increase* boss HP. Self-reported evidence (◇/○) may only *decrease* it. If logging a rumination or an impulse buy made the boss stronger, users would stop logging, and the data would vanish where it's most needed.
+
+Boss HP **can go back up** from verified data. That's the honest state of the enemy. The player's own stats, level and Echoes never go down. Every logged improvement plays a damage animation with the real number (`−45 · Rift cleared`).
 
 ---
 

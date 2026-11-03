@@ -88,8 +88,8 @@ These are design shifts that change what the product *is*. A coding agent can't 
 | 3 | Same difficulty every day | **Capacity-calibrated quests.** A *Condition* meter (sleep, energy, mood, meds) scales the day's quest size | A fixed quest is too easy on good days and impossible on bad ones. Both kill retention. |
 | 4 | System is cruel | **The System is the one fair thing in an unfair world.** Rules are public, deterministic, apply equally, and never fabricate | Speaks directly to the core wound: "the world bends rules for the rich." The System bends rules for no one. |
 | 5 | System controls you forever | **Graduation via Passive Skills.** Habits that become automatic leave the daily list and become permanent passive skills | Loss-framed incentives stop working once they're removed (Patel 2016). The System has to plan for its own removal. |
-| 6 | Failures are remembered | **Shadow Army.** Every problem you beat becomes a permanent "shadow", a visible army of defeated enemies | The brain archives failures and forgets wins. The army is a memory prosthetic. |
-| 7 | Do everything at once | **Gate cap.** Max 3 open Gates (life areas). Ignored gates trigger a *Dungeon Break* that forces a decision | Directly attacks "starts too many things" and silent procrastination. |
+| 6 | Failures are remembered | **Echo Army.** Every problem you beat becomes a permanent Echo, a visible army of defeated enemies | The brain archives failures and forgets wins. The army is a memory prosthetic. |
+| 7 | Do everything at once | **Gate cap.** Max 3 open Gates (life areas). Ignored gates trigger a *Rift Surge* that forces a decision | Directly attacks "starts too many things" and silent procrastination. |
 | 8 | Loss aversion is evil, avoid it | **Loss framing on bonuses only.** A weekly escrow of bonus XP you forfeit by missing days. Base progress is never touched | Loss framing measurably works (45% vs 30% goal days in Patel 2016), so put it where it can't hurt. |
 | 9 | Locked in, no escape | **Strictness ratchet (Ulysses contract).** Raising strictness is instant, lowering it takes 72 hours. Safety exit always instant | Gives the "locked in" feeling the user asked for, legally and ethically. |
 | 10 | Self-reported XP | **Evidence-tiered stats.** Sensor/API-verified actions count fully, self-reports count and are marked | Prevents the app from becoming a logging game (Goodhart's law). |
@@ -102,7 +102,7 @@ These are design shifts that change what the product *is*. A coding agent can't 
 
 These are user-facing (shown in the Codex, §5.11) **and** engineering invariants (§12).
 
-1. **The System never takes back what you earned.** Levels, stats, titles, shadows and earned gold never decrease.
+1. **The System never takes back what you earned.** Levels, stats, titles, Echoes and earned gold never decrease.
 2. **The System always gives you the next task.** There is no state, after any lapse, where the app has nothing for you to do.
 3. **Every punishment has an end.** Every penalty is a specific task, time-boxed, and fully clears when completed.
 4. **The System judges actions, never the Player.** No copy may comment on the user's worth, looks, character or intelligence.
@@ -126,7 +126,7 @@ These are user-facing (shown in the Codex, §5.11) **and** engineering invariant
                 │  sized to Condition (Full / Reduced / Min)   │
                 └──────────────┬───────────────────────────────┘
                                ▼
-        ┌───────────── DAY: enter DUNGEONS (focus blocks, apps shielded)
+        ┌───────────── DAY: enter RIFTS (focus blocks, apps shielded)
         │                      │
         │                      ▼
         │        Quest progress auto-verified where possible
@@ -146,7 +146,7 @@ These are user-facing (shown in the Codex, §5.11) **and** engineering invariant
               (counts as a record)    (5-minute quest, door open)
 ```
 
-**Weekly:** Sunday Reckoning (5 min): this week's record, Weekly Pool settled, Gates reviewed, Shadow Army updated, one honest question.
+**Weekly:** Sunday Reckoning (5 min): this week's record, Weekly Pool settled, Gates reviewed, Echo Army updated, one honest question.
 **Monthly ("Season"):** fresh-start landmark. Quests may be re-sized, progress carries over completely.
 **Quarterly:** Rank Evaluation. Photo log, doctor re-tests, Gate review, Passive Skill graduation.
 
@@ -160,12 +160,12 @@ These are user-facing (shown in the Codex, §5.11) **and** engineering invariant
 
 **Flow:**
 1. **The Awakening.** Dark screen, System panel slides in:
-   `[You have acquired the qualifications to be a Player. Will you accept?]` → **Accept** / **Not now**. "Not now" is a real option and works.
+   `[An unrecorded deed has been found. The Ledger seeks a Bearer. Will you accept?]` → **Accept** / **Not now**. "Not now" is a real option and works.
 2. **Status Window reveal.** Level 1, all stats at their *baseline from real data* (§5.2). Not zero. The user is never told they start at nothing.
 3. **Choose up to 3 Gates** (life areas, §5.6) from: Body, Vitality, Craft, Coin, Bonds, Self.
 4. **Set the first Daily Quest** with System suggestions (§5.3), sized small. *The first week must be easy to clear.* (Endowed-progress and goal-gradient effects.)
 5. **Choose Hunter Strictness** (E → S, §5.4.4). Default **D**. S is locked until 30 days.
-6. **The System Contract.** One screen per mechanic, in plain language: what happens when you miss, what's blocked in Dungeons, how to lower strictness (72h), how the safety exit works (instant), how to export and leave. The user signs by **holding** the seal (2 seconds), not by tapping a checkbox.
+6. **The System Contract.** One screen per mechanic, in plain language: what happens when you miss, what's blocked in Rifts, how to lower strictness (72h), how the safety exit works (instant), how to export and leave. The user signs by **holding** the seal (2 seconds), not by tapping a checkbox.
 7. **Permissions**, each with its own prominent disclosure screen (usage access, notifications, Health Connect, optionally Accessibility). Each is skippable. The app degrades gracefully.
 8. **Safety setup** (cannot be skipped, takes 20s): one trusted contact (optional), Tele-MANAS 14416 pre-loaded, "I'm not okay" button shown and explained.
 
@@ -184,7 +184,7 @@ The Status Window is the home screen. It has two halves that must never be confu
 |---|---|---|
 | **STR** (Strength) | Workouts, physio exercises | Physio routine, bodyweight circuit, progressive gym log |
 | **VIT** (Vitality) | Sleep, meals logged, meds adherence, re-tests done | B12/D taken, 3 meals logged, in bed by 00:30 |
-| **AGI** (Agility) | Focus time in Dungeons | 2 × 45-min Dungeon |
+| **AGI** (Agility) | Focus time in Rifts | 2 × 45-min Rift |
 | **INT** (Intelligence) | DSA problems, study, applications | 2 DSA problems, 1 mock interview |
 | **PER** (Perception) | Self-awareness work: check-ins, Reality Ledger, Mana Drain logs | Morning Condition, Sunday Reckoning |
 | **BND** (Bonds) | Connection quests | 1 low-stakes message, 1 group activity/week |
@@ -216,12 +216,12 @@ The point isn't distrust. *The System trusts but records.* The difference stays 
 
 | Type | Cadence | Canon basis | Spec |
 |---|---|---|---|
-| **Daily Quest** | Every day | "Preparation to become powerful" | 3–5 objectives across open Gates, sized by Condition. Resets at a user-chosen hour (default 04:00, not midnight, to avoid a manufactured cliff). |
-| **Penalty Quest** | After a missed Daily | The Penalty Zone | See §5.4. |
+| **Daily Quest** | Every day | The daily training quest | 3–5 objectives across open Gates, sized by Condition. Resets at a user-chosen hour (default 04:00, not midnight, to avoid a manufactured cliff). |
+| **Penalty Quest** | After a missed Daily | The penalty zone | See §5.4. |
 | **Emergency Quest** | Event-driven, hard deadline | Emergency quests | Real deadlines only: EMI due date, doctor re-test, placement OA. **Never invented urgency.** |
-| **Hidden Quest** | Unannounced, discovered | Hidden quests | Triggered by real behavior worth noticing, e.g. *"You entered a Dungeon on a Minimum day."* Reward: a title. Deterministic rules, documented in the Codex after discovery. |
-| **Gate Quest** | Multi-week | Dungeon raids | The milestone that clears a Gate (§5.6). |
-| **Job Change Quest** | Once per arc | The Job Change trial | A major real-world trial chosen by the user: e.g. *"Clear one placement interview loop"* or *"150 DSA problems + 3 mocks."* Clearing it grants a **Class** (§5.7.3). |
+| **Hidden Quest** | Unannounced, discovered | Hidden quests | Triggered by real behavior worth noticing, e.g. *"You entered a Rift on a Minimum day."* Reward: a title. Deterministic rules, documented in the Codex after discovery. |
+| **Gate Quest** | Multi-week | Rift raids | The milestone that clears a Gate (§5.6). |
+| **Trial of the Scribe** | Once per arc | Class trial | A major real-world trial chosen by the user: e.g. *"Clear one placement interview loop"* or *"150 DSA problems + 3 mocks."* Clearing it grants a **Class** (§5.7.3). |
 | **Re-entry Quest** | After 3+ missed days | — (new) | One 5-minute objective. See §5.4.3. |
 
 **Quest authoring rules:**
@@ -239,27 +239,27 @@ When a Daily Quest isn't cleared by reset:
 
 ```
 [WARNING]
-Daily Quest: Preparation to Become Powerful — FAILED.
+Daily Quest: Preparation of the Bearer — FAILED.
 A Penalty Quest has been issued.
 
 PENALTY QUEST: The Desert
  · Clear today's Daily Quest.
- · AND enter one 60-minute Dungeon (apps shielded).
+ · AND enter one 60-minute Rift (apps shielded).
 Time limit: until reset.
 Reward on clear: Penalty record expunged. Title progress: "Survivor".
 ```
 
-- A Penalty Quest = **today's Daily + one restitution objective** (a Dungeon, an extra set, a chore from the backlog).
+- A Penalty Quest = **today's Daily + one restitution objective** (a Rift, an extra set, a chore from the backlog).
 - Restitution size is **capped at 50% of a Full day** and further reduced by Condition.
 - **Clearing it fully expunges the miss** from the active record. The historical log keeps it, labeled "Penalty survived". Survived penalties *count toward a title*: the System respects recovery.
 
-#### 5.4.2 Penalty Zone (ignored Penalty Quest)
+#### 5.4.2 The Ashen Ghats (ignored Penalty Quest)
 
-If the Penalty Quest is also missed, the Player enters the **Penalty Zone**, a temporary restricted state:
+If the Penalty Quest is also missed, the Player is sent to **the Ashen Ghats** (the penalty zone, named in the story as an endless burning riverbank), a temporary restricted state:
 
 | Restricted while in Zone | Never restricted |
 |---|---|
-| Shop is closed (no spending Gold) | Levels, stats, gold balance, shadows, titles |
+| Shop is closed (no spending Gold) | Levels, stats, gold balance, Echoes, titles |
 | World map doesn't grow | Safety exit, Codex, export |
 | Gate progress paused | Calls, SMS, maps, banking, settings |
 | Daily Pool share for those days forfeited (§5.10) | Re-entry |
@@ -278,7 +278,7 @@ If the Penalty Quest is also missed, the Player enters the **Penalty Zone**, a t
 RE-ENTRY QUEST
  · One objective. 5 minutes.
    (e.g. "Take your B12." / "Open one DSA problem and read it.")
-Reward: The door reopens. All Penalty Zone restrictions lifted.
+Reward: The door reopens. All Ashen Ghats restrictions lifted.
 ```
 
 - Copy is cold, terse, and **never mentions how long they've been gone** beyond the fact of it.
@@ -287,28 +287,28 @@ Reward: The door reopens. All Penalty Zone restrictions lifted.
 
 #### 5.4.4 Hunter Strictness (user-chosen difficulty)
 
-| Rank | Penalty Quest | Penalty Zone extras | Dungeon exit | Unlock |
+| Rank | Penalty Quest | Ashen Ghats extras | Rift exit | Unlock |
 |---|---|---|---|---|
 | **E** | Daily only (no restitution) | Shop closed | Free exit | Default for Minimum Condition |
 | **D** *(default)* | +25% restitution | + Gate pause | 10-second hold to exit | Day 1 |
 | **C** | +50% restitution | + Pool forfeits ×1.5 | 30-second hold + reason | Day 7 |
-| **B** | +50% + 1 Dungeon | + Entertainment shield in chosen window | Exit costs Dungeon's reward | Day 14 |
-| **A** | +50% + 2 Dungeons | + Shield extends to evenings | 2 emergency exits/day | Day 21 |
+| **B** | +50% + 1 Rift | + Entertainment shield in chosen window | Exit costs Rift's reward | Day 14 |
+| **A** | +50% + 2 Rifts | + Shield extends to evenings | 2 emergency exits/day | Day 21 |
 | **S** | Same as A | + Shield any time outside chosen free hours | 1 emergency exit/day | Day 30, 2 Gate clears |
 
 **The Ratchet (the ethical "locked in"):**
 - Raising strictness: **instant**.
 - Lowering strictness: requested now, takes effect in **72 hours**. Can be cancelled during the wait.
-- **Red Gate (§5.13) overrides everything instantly.** This exception is not negotiable.
+- **The Lantern (§5.13) overrides everything instantly.** This exception is not negotiable.
 
 #### 5.4.5 What punishment is never allowed to be
 
-- Loss of levels, stats, earned gold, shadows, titles or world items.
+- Loss of levels, stats, earned gold, Echoes, titles or world items.
 - Public (no one is ever notified of a failure, unless the user has explicitly set up a Party and chosen *per-week* to share).
 - Financial: no real-money pledges in v1. (The primary persona has ₹0 runway. A Beeminder-style pledge could be added later, capped, and auto-disabled when Coin Gate runway < 30 days.)
 - Humiliating: no typed confessions ("I am weak"), no insult copy, no "your [character] is disappointed".
 - Blocking calls, SMS, emergency services, maps, banking, settings or health apps.
-- Applied during an active Red Gate.
+- Applied while the Lantern is lit.
 
 ### 5.5 Condition calibration
 
@@ -320,13 +320,13 @@ Every morning, a 20-second check (4 taps): sleep (auto from Health Connect if av
 | **Reduced** | 60% | halved | `[Condition: impaired. Quest adjusted.]` |
 | **Minimum** | 1 objective, ≤10 min | none | `[Minimum Quest issued. Clearing it counts as a full clear.]` |
 
-- **A Minimum clear counts as a full clear** for the Pool, Penalty logic and records. *Showing up on a bad day is the hardest rep there is, so the System scores it that way.*
+- **A Minimum clear counts as a full clear** for the Pool, penalties, titles and records. Its XP follows the smaller Minimum pot (100 XP vs. 150 for a Full day, see docs/05 §2.1). *Showing up on a bad day is the hardest rep there is, so the System scores it that way.*
 - The user can always choose a *bigger* quest than Condition suggests, never a smaller one without going through Condition. This stops gaming without trapping.
 - **Anti-gaming:** if Condition is Minimum on more than 10 of 14 days, the System doesn't accuse. It surfaces a Healer's Guild card: *"Your Condition has been low for two weeks. This is worth raising with your doctor."* (Isotretinoin users get a dermatologist-specific line, §5.12.)
 
 ### 5.6 Gates and world unlocking
 
-**Gates are life areas.** Each Gate is a portal in the world map with a rank, a boss (milestone), and a dungeon interior that visibly fills as you progress.
+**Gates are life areas.** Each Gate is a portal in the world map with a rank, a boss (milestone), and a rift interior that visibly fills as you progress.
 
 | Gate | Covers (persona) | Example Gate Quest (boss) |
 |---|---|---|
@@ -339,30 +339,30 @@ Every morning, a 20-second check (4 taps): sleep (auto from Health Connect if av
 
 **Rules:**
 - **Max 3 open Gates.** Opening a 4th requires *clearing* or *sealing* one. Sealing = closing it with a reopen date. Sealed gates keep all progress.
-- **Dungeon Break:** an open Gate untouched for 21 days "breaks". This is not damage, it's a **forced decision**: an Emergency Quest appears: *"Gate [Craft] is unstable. Enter it today, or seal it with a return date."* Procrastination becomes an explicit choice instead of silent rot.
+- **Rift Surge:** an open Gate untouched for 21 days surges. This is not damage, it's a **forced decision**: an Emergency Quest appears: *"Gate [Craft] is unstable. Enter it today, or seal it with a return date."* Procrastination becomes an explicit choice instead of silent rot.
 - Gate rank (E→S) is set by the user's own estimate of difficulty and calibrated by the System after the first 2 weeks.
 
 **World map** (persistent, only grows):
 - The map is a city: districts unlock by Hunter Rank, buildings appear with Gate clears, the Player's base grows with Shop purchases.
 - **The map never decays.** Months of absence leave it exactly as it was, with the lights dimmed (cosmetic only). The first clear after a return turns the lights back on, a visual "welcome back."
 
-### 5.7 Shadow Army, Titles, and Classes — the memory prosthetic
+### 5.7 Echo Army, Titles, and Classes — the memory prosthetic
 
-#### 5.7.1 Shadow Army
+#### 5.7.1 Echo Army
 
-When the Player defeats a real problem, the System offers: **`[Extract shadow?]`**. The defeated problem becomes a permanent soldier in their army.
+When the Player defeats a real problem, the System offers: **`[Inscribe?]`**. The defeated problem becomes a permanent soldier in their army.
 
 Examples:
 - *"Vitamin D Deficiency — 14.8 → 34 ng/mL. Defeated 2027-02-10."*
 - *"The 20-Problem Wall — 100 DSA problems. Defeated 2027-01-03."*
 - *"EMI Month 1 — paid on time from ₹0. Defeated 2026-12-05."*
-- *"Penalty Zone ×4 — survived."*
+- *"Ashen Ghats ×4 — survived."*
 
-Shadow Army requirements:
-- Each shadow carries **evidence** (numbers, dates, the before/after).
-- Shadows have ranks by difficulty (Soldier → Knight → Elite → Marshal). The user's own rating, adjusted by duration.
+Echo Army requirements:
+- Each Echo carries **evidence** (numbers, dates, the before/after).
+- Echoes have ranks by difficulty (Soldier → Knight → Elite → Marshal). The user's own rating, adjusted by duration.
 - **On a low-MP day, the home screen shows the Army** instead of the stat bars. This is the direct counter to "I'm a failure": the user sees a dated record of things they beat.
-- Shadows can never be lost, removed by the System, or used as currency.
+- Echoes can never be lost, removed by the System, or used as currency.
 
 #### 5.7.2 Titles
 
@@ -372,7 +372,7 @@ Titles are awarded for *patterns*, chosen to reward the behaviors that matter fo
 |---|---|---|
 | **One Who Returned** | Clearing a Re-entry Quest | Coming back is the core skill |
 | **Survivor** | 5 Penalty Quests cleared | Recovering is respected |
-| **The Unbending** | Dungeon on a Minimum day | Showing up when it's hardest |
+| **The Unbending** | Rift on a Minimum day | Showing up when it's hardest |
 | **Keeper of the Ledger** | 8 Reality Ledger entries | Separating fact from interpretation |
 | **Gatekeeper** | Sealing a Gate on purpose | Saying no is a skill |
 | **Wolf at the Door** | 30 days of shopping cooldowns survived | Impulse control |
@@ -381,7 +381,7 @@ Titles are **equippable** (one at a time shown on the Status Window). No title i
 
 #### 5.7.3 Classes
 
-Granted by the Job Change Quest. Classes are **named from the user's real pursuit**, not borrowed fantasy (the persona doesn't know his own taste yet, so the System shouldn't hand him an identity). The user picks a class name from a short list generated from their cleared Gates (e.g. "Engineer," "Architect," "Builder"), or writes their own. A class unlocks a cosmetic set and one passive bonus (e.g. +10% INT XP).
+Granted by the Trial of the Scribe. Classes are **named from the user's real pursuit**, not borrowed fantasy (the persona doesn't know his own taste yet, so the System shouldn't hand him an identity). The user picks a class name from a short list generated from their cleared Gates (e.g. "Engineer," "Architect," "Builder"), or writes their own. A class unlocks a cosmetic set and one passive bonus (e.g. +10% INT XP).
 
 ### 5.8 Economy and the Shop
 
@@ -393,25 +393,25 @@ Granted by the Job Change Quest. Classes are **named from the user's real pursui
 
 1. **The Merchant (real-world rewards).** The user lists things they want (food out, a game, clothes, a gadget) with a ₹ price. The System sets a **Gold price** proportional to the ₹ price. Rules:
    - Buying sets a **24-hour cooldown** before the user is told "you may now buy this." Items bought after cooldown are logged. The *survival rate* of wishlist items is shown monthly.
-   - The Merchant is **closed in the Penalty Zone**.
+   - The Merchant is **closed in the Ashen Ghats**.
    - If the Coin Gate is open and **runway < 30 days**, the Merchant shows the runway next to every item. Information, not refusal.
-2. **The Armory (world and cosmetics).** Base buildings, outfits, UI themes, shadow skins. Purely cosmetic.
+2. **The Armory (world and cosmetics).** Base buildings, outfits, UI themes, Echo skins. Purely cosmetic.
 3. **The Apothecary (functional items, Gold only):**
-   - **Elixir of Rest**: a planned rest day with zero penalty. Max **2 per month**, plus 2 free per month. Must be used *in advance*, not retroactively.
-   - **Dungeon Key**: start a Dungeon with a pre-set app list in one tap.
-   - **Return Stone**: lift the Penalty Zone immediately. Only available once per Season. Costs heavy Gold.
+   - **Elixir of Rest**: a planned rest day with zero penalty. **2 free per month**, plus up to **2 more** bought with Gold. Must be used *in advance*, not retroactively.
+   - **Rift Key**: start a Rift with a pre-set app list in one tap.
+   - **Return Stone**: lift the Ashen Ghats immediately. Only available once per Season. Costs heavy Gold.
 
 **Overjustification guard:** Gold pays well for *dull, necessary* tasks (meds, DSA grind, EMI, physio reps) and little for tasks that should stay intrinsically rewarding (Taste Log, Bonds quests). Paying people to do what they already enjoy reduces their enjoyment (Deci, Koestner & Ryan, 1999).
 
 **No random boxes.** The anime has them; this persona lists impulse spending as a core problem. Every Shop item has a known price and known contents.
 
-### 5.9 Dungeons — distraction control
+### 5.9 Rifts — distraction control
 
-A **Dungeon** is a focus block (25–120 min) during which chosen apps are shielded.
+A **Rift** is a focus block (25–120 min) during which chosen apps are shielded.
 
 **Entering:**
 ```
-[Instant Dungeon — Rank C]
+[Instant Rift — Rank C]
 Duration: 45 min
 Sealed: Instagram, YouTube, BGMI, Reddit
 Objective: 2 DSA problems (arrays)
@@ -419,11 +419,11 @@ Reward: 45 XP (AGI) · 20 Gold · +INT on objective clear
 ```
 
 **While inside:**
-- Opening a sealed app shows a full-screen **System shield**: time remaining, the objective, a single **"Return to Dungeon"** button, and a smaller **"Flee"** button.
+- Opening a sealed app shows a full-screen **System shield**: time remaining, the objective, a single **"Return to Rift"** button, and a smaller **"Flee"** button.
 - Fleeing behavior by Strictness (§5.4.4): free → 10s hold → 30s hold + one-line reason → forfeit reward → limited emergency exits.
-- Fleeing is **logged, not punished** below Strictness B. The log becomes data in the Sunday Reckoning: *"You fled 4 Dungeons this week, 3 of them between 23:00 and 01:00."* That's an insight, not a verdict.
+- Fleeing is **logged, not punished** below Strictness B. The log becomes data in the Sunday Reckoning: *"You fled 4 Rifts this week, 3 of them between 23:00 and 01:00."* That's an insight, not a verdict.
 
-**Scheduled Shields (Penalty Zone hours / chosen windows):**
+**Scheduled Shields (Ashen Ghats hours / chosen windows):**
 - User sets windows where entertainment apps are shielded, e.g. 22:30–07:00 (sleep) and 10:00–13:00 (study).
 - Changing a schedule follows the Ratchet: tightening is instant, loosening takes 72h.
 
@@ -444,7 +444,7 @@ The evidence is clear that loss framing beats gain framing. In Patel et al. (201
 - Each missed Daily Quest **forfeits 1/7** of the pool (×1.5 at Strictness C+).
 - Sunday Reckoning **releases the remainder** into the permanent balance.
 - The pool is visibly separate from earned progress. Copy never says "you lost." It says `[Pool settled: 5/7 released.]`
-- Red Gate days and Elixir days don't forfeit.
+- Lantern days and Elixir days don't forfeit.
 
 **Caveat from the same study:** the effect didn't last after the incentive stopped. That's why Passive Skills (§5.14) exist. The Pool is a starter motor, not the engine.
 
@@ -486,28 +486,28 @@ The highest real-world-value feature, carried over from the grounding research (
 
 The app **never diagnoses** and never names a condition the user hasn't entered.
 
-### 5.13 Red Gate Protocol — safety
+### 5.13 The Lantern — safety
 
 **Trigger (any of):**
-- The always-visible **"I'm not okay"** button (top of every screen, one tap).
+- The always-visible **"I'm not okay"** button (top of every screen, one tap), which lights **the Lantern**.
 - Mood = 1 on 3 consecutive check-ins.
 - A weekly 2-question mood screen (interest and mood over the last 2 weeks) crossing a threshold. Screening and routing only. The app shows no diagnosis or score label.
 
 **Effect (instant, one tap, no cooldown, no Ratchet):**
-1. All Penalty Quests, the Penalty Zone, Pool forfeits and Dungeon shields are **suspended**.
+1. All Penalty Quests, the Ashen Ghats, Pool forfeits and Rift shields are **suspended**.
 2. The screen changes to a calm, non-game state. The System voice goes quiet. Plain language only.
 3. Shows: **Tele-MANAS 14416** (free, 24×7, multilingual), the trusted contact (one-tap call/message), emergency number 112, and a short grounding exercise.
 4. Offers only recovery quests (no XP framing): drink water, eat something, step outside, message one person.
-5. Red Gate lifts when the user chooses, or automatically after 72h with a soft check-in.
+5. The Lantern goes out when the user chooses, or automatically after 72h with a soft check-in.
 
 **Policy:**
-- Red Gate use is **never punished, never counted against** the user, and never limited in frequency.
-- If Red Gate is used 3+ times in 30 days, the System shows (once): *"You've needed the Red Gate several times this month. Talking to a doctor or counselor could help. Here's how."*
-- **Abuse case** (using Red Gate to escape quests): accepted. A user who fakes distress to skip a Penalty Quest costs the product one day. A user in real distress who can't exit costs a life. This trade-off is not up for debate.
+- Using the Lantern is **never punished, never counted against** the user, and never limited in frequency.
+- If the Lantern is used 3+ times in 30 days, the System shows (once): *"You've needed the Lantern several times this month. Talking to a doctor or counselor could help. Here's how."*
+- **Abuse case** (using the Lantern to escape quests): accepted. A user who fakes distress to skip a Penalty Quest costs the product one day. A user in real distress who can't exit costs a life. This trade-off is not up for debate.
 
 ### 5.14 Passive Skills — graduation
 
-When an objective is cleared on **≥ 85% of days for 60 days** (Lally et al. 2010: habit automaticity takes a median of 66 days, and a single missed day did not materially affect habit formation), the System offers:
+When an objective has been active for **at least 60 days** and its Momentum (habit strength, docs/05 §4) has stayed **≥ 0.85 for 14 consecutive days** (Lally et al. 2010: habit automaticity takes a median of 66 days, and a single missed day did not materially affect habit formation), the System offers:
 
 ```
 [Skill acquired: "Morning Meds" (Passive)]
@@ -540,7 +540,7 @@ A separate, visually quiet area. **No XP, no Gold, no quests, no System voice.**
 - **Family:** a private notes space for the father relationship. No quests, no metrics.
 - **Script Bank** (§5.16).
 
-**Rule:** nothing in Sanctuary can ever be read by the quest engine, the stats engine, or any analytics.
+**Rule:** nothing in Sanctuary can ever be read by the quest engine, the stats engine, or any analytics. The one exception is a **content-free signal**: Sanctuary can tell the quest engine *"suspend penalties on date X"*, with no reason, name or label attached. That's how Memorial dates pause penalties without the quest engine knowing why.
 
 ---
 
@@ -555,8 +555,8 @@ A separate, visually quiet area. **No XP, no Gold, no quests, no System voice.**
 | Seb derm, hair issues | Care routine → Passive Skill; questions in packet | 5.12, 5.14 |
 | Posture pattern | Body Gate: physio visit + prescribed routine as STR | 5.6 |
 | Jaw / bite | One-off Emergency Quest: dentist visit | 5.3 |
-| Low mood, possible depression | Condition calibration, Red Gate, weekly screen → route | 5.5, 5.13 |
-| Harsh self-criticism | Law #4 copy rules, Shadow Army on low days, Reality Ledger | 3, 5.7, 5.11 |
+| Low mood, possible depression | Condition calibration, Lantern, weekly screen → route | 5.5, 5.13 |
+| Harsh self-criticism | Law #4 copy rules, Echo Army on low days, Reality Ledger | 3, 5.7, 5.11 |
 | Zoning out, word-finding | Logged as symptom for the doctor, not gamified | 5.12 |
 | Rumination, replaying memories | Mana Drain + weekly count | 5.15 |
 | Emotional numbness, flat affect | Pattern flag → Healer's Guild, never a judgment | 5.5 |
@@ -566,12 +566,12 @@ A separate, visually quiet area. **No XP, no Gold, no quests, no System voice.**
 | Validation-seeking, oversharing | Quests cleared by sending, never by reply; Script Bank | 5.16 |
 | Ex contact | Boundary script (Sanctuary) | 5.16 |
 | Father tension | Sanctuary Family notes | 5.17 |
-| ~20 DSA, placements, procrastination | Craft Gate, INT, Dungeons, Job Change Quest | 5.6, 5.3 |
+| ~20 DSA, placements, procrastination | Craft Gate, INT, Rifts, Trial of the Scribe | 5.6, 5.3 |
 | ₹0, EMI next month | Coin Gate: runway, EMI as Emergency Quest | 5.6, 5.3 |
 | Impulse spending | Merchant 24h cooldown, Gold-gated wishlist, no random boxes | 5.8 |
 | Inconsistency | Condition sizing, Re-entry, Passive Skills | 5.5, 5.4.3, 5.14 |
-| Starting too many things | 3-Gate cap, Dungeon Break | 5.6 |
-| Phone, reels, games | Dungeons, Scheduled Shields, Ratchet | 5.9 |
+| Starting too many things | 3-Gate cap, Rift Surge | 5.6 |
+| Phone, reels, games | Rifts, Scheduled Shields, Ratchet | 5.9 |
 | Feeling plain, no taste | Self Gate: Taste Log, photo log without ratings | 5.6, 5.12 |
 | The inequality wound | The Codex (public, equal rules) + Reality Ledger | 5.11 |
 
@@ -591,10 +591,10 @@ The anime's System is cold, terse and mechanical. **That tone is kept.** What's 
 | Situation | ❌ Never | ✅ System voice |
 |---|---|---|
 | Missed Daily | "You failed again. Weak." | `[Daily Quest failed. Penalty Quest issued.]` |
-| Ignored Penalty | "Your streak is dead. Start over." | `[Penalty Zone entered. Clear one Daily Quest to exit.]` |
+| Ignored Penalty | "Your streak is dead. Start over." | `[Ashen Ghats entered. Clear one Daily Quest to exit.]` |
 | 3 days absent | "We miss you! Don't give up 😢" | `[The Player has gone silent. Re-entry Quest issued.]` |
 | Low Condition | "No excuses. Push through." | `[Condition impaired. Minimum Quest issued. A clear is a clear.]` |
-| Fled a Dungeon | "Quitter." | `[Dungeon abandoned at 31:12. Recorded.]` |
+| Fled a Rift | "Quitter." | `[Rift abandoned at 31:12. Recorded.]` |
 | Level up | "You're amazing!!!" | `[Level up. Lv. 14 → 15. INT +2.]` |
 | Late night | "Your streak ends in 10 minutes!" | *(nothing, no notification after 22:30 unless user scheduled one)* |
 
@@ -628,8 +628,8 @@ You asked for the implicit machinery big companies use. Here it is, with the rea
 | 16 | **Engagement as success** | Optimizing time-in-app | Every ad-funded feed | **Reject**. North Star is cleared quests + re-entry, time-in-app is a guardrail to keep *low* (§11) |
 | 17 | **Interface interference / trick wording** | Visual tricks steering choices | Pre-ticked boxes, grey "decline" buttons, Epic Games' Fortnite purchase UI (FTC, 2022) | **Reject** |
 | 18 | **Notification timing manipulation** | Batch/delay rewards to maximize returns | Social apps holding back notifications to time re-engagement | **Reject**. Notifications are user-scheduled |
-| 19 | **Identity lock-in** | "You are a Level 80 Warrior", leaving means losing yourself | Gaming, Habitica classes | **Adapt**. Classes named from real pursuits, Shadow Army is about *facts*, and all of it is exportable |
-| 20 | **Commitment devices** | Self-chosen constraints | stickK, Beeminder, Forest, app blockers | **Adopt**. This isn't dark when the user chooses it, it's bounded, and exit is honest (Ratchet + Red Gate) |
+| 19 | **Identity lock-in** | "You are a Level 80 Warrior", leaving means losing yourself | Gaming, Habitica classes | **Adapt**. Classes named from real pursuits, Echo Army is about *facts*, and all of it is exportable |
+| 20 | **Commitment devices** | Self-chosen constraints | stickK, Beeminder, Forest, app blockers | **Adopt**. This isn't dark when the user chooses it, it's bounded, and exit is honest (Ratchet + Lantern) |
 | 21 | **Loss-framed incentives** | Pre-endowed reward you can lose | Patel 2016 trial, some employer wellness programs | **Adapt** → Weekly Pool on bonuses only |
 | 22 | **Hook model (trigger → action → variable reward → investment)** | The general engagement recipe | Most consumer social apps | **Adapt**: trigger = user's own schedule, reward = deterministic, investment = the user's real record (which they own) |
 
@@ -638,7 +638,7 @@ You asked for the implicit machinery big companies use. Here it is, with the rea
 Before any engagement mechanic ships, it answers all eight:
 
 1. **Who chose it?** The user, with a plain explanation?
-2. **Can it be undone?** Within a bounded time, and instantly via Red Gate?
+2. **Can it be undone?** Within a bounded time, and instantly via Lantern?
 3. **Is the reason honest?** Does the copy describe the real reason?
 4. **Does it protect a real need** (health, money, career, sleep), not the app's retention?
 5. **Is the exit cost bounded?** Minutes, not money or social standing?
@@ -662,10 +662,10 @@ This is how the concept fares in front of each function that would actually revi
 | **Apple App Review** | ❌ Same issues, plus no system-level blocking without Screen Time API | ✅ Screen Time API via FamilyControls individual authorization (needs entitlement) |
 | **Legal — India consumer law** | ❌ CCPA's 2023 Guidelines on dark patterns specify 13 patterns, including false urgency, confirmshaming, forced action, subscription traps and nagging. CCPA asked platforms to self-audit in June 2025 and has enforced since | ✅ §8 rejects every CCPA-specified pattern. Recommend an annual self-audit against Annexure I |
 | **Legal — India data (DPDP)** | ❌ Health, mood and location data with weak consent, cloud storage, no export/erase | ✅ Local-first, granular consent per data type, export, erase. Note: DPDP Rules notified 14 Nov 2025, phased over ~18 months, so build consent records now |
-| **Legal — EU (if ever offered there)** | ❌ AI Act Art. 5(1)(b) prohibits AI systems that exploit vulnerabilities due to age, disability or a *specific social or economic situation* to distort behavior in ways likely to cause significant harm. Fines up to €35M / 7% of global turnover. A system that adaptively increases pressure on distressed, low-income users is exactly that shape | ✅ Adaptation only ever *reduces* pressure (Condition, Red Gate). No LLM-driven persuasion in v1 |
+| **Legal — EU (if ever offered there)** | ❌ AI Act Art. 5(1)(b) prohibits AI systems that exploit vulnerabilities due to age, disability or a *specific social or economic situation* to distort behavior in ways likely to cause significant harm. Fines up to €35M / 7% of global turnover. A system that adaptively increases pressure on distressed, low-income users is exactly that shape | ✅ Adaptation only ever *reduces* pressure (Condition, Lantern). No LLM-driven persuasion in v1 |
 | **Legal — US** | ❌ FTC Section 5 enforcement on dark patterns (Epic 2022, Amazon $2.5B 2025) | ✅ Cancel-as-easy-as-signup, no trick UI |
-| **Legal — IP** | ❌ "Solo Leveling", "Arise", Sung Jinwoo, the blue System UI look, shadow designs are copyrighted/trademarked by the rights holders. A store listing using them invites takedowns | ✅ Uses the *System trope*, which is genre-wide (LitRPG/gamelit) and not ownable. Original name, art and terms. "Shadow extraction" renamed in-app if counsel advises (e.g. "Bind") |
-| **Trust & Safety / clinical** | ❌ Punishment escalation during depressive episodes on isotretinoin is a foreseeable-harm case. One bad press story ("app punished depressed student") ends the company | ✅ Red Gate, Condition calibration, Sanctuary, no diagnosis, routing to Tele-MANAS and doctors. Recommend a clinical advisor review before launch |
+| **Legal — IP** | ❌ "Solo Leveling", "Arise", Sung Jinwoo, the blue System UI look, shadow designs are copyrighted/trademarked by the rights holders. A store listing using them invites takedowns | ✅ Uses the *System trope*, which is genre-wide (LitRPG/gamelit) and not ownable. Original name, art and terms: the Ledger, Inscription and the Echo Army, Rifts, the Ashen Ghats, the Trial of the Scribe, the Lantern |
+| **Trust & Safety / clinical** | ❌ Punishment escalation during depressive episodes on isotretinoin is a foreseeable-harm case. One bad press story ("app punished depressed student") ends the company | ✅ Lantern, Condition calibration, Sanctuary, no diagnosis, routing to Tele-MANAS and doctors. Recommend a clinical advisor review before launch |
 | **Brand / PR** | ❌ "App that punishes you" is a headline risk | ✅ "The System that never takes back what you earned" is a pitch |
 | **Investor** | ⚠️ Strong hook, weak retention thesis, regulatory overhang | ✅ Differentiated in a crowded niche (§9.2), clean model, defensible ethics, measurable outcomes |
 
@@ -713,13 +713,13 @@ This is how the concept fares in front of each function that would actually revi
 
 | Problem cluster | Expected impact | Why |
 |---|---|---|
-| DSA / placements | **High** | Concrete, countable, Dungeon-friendly. 20 → 100+ problems is very achievable with daily small quests |
+| DSA / placements | **High** | Concrete, countable, Rift-friendly. 20 → 100+ problems is very achievable with daily small quests |
 | Meds adherence, re-tests, doctor visits | **High** | The most measurable real-world outcome in the product |
-| Phone, reels, games | **Medium–High** | Dungeons + Scheduled Shields work while installed. The Ratchet makes impulsive loosening hard |
+| Phone, reels, games | **Medium–High** | Rifts + Scheduled Shields work while installed. The Ratchet makes impulsive loosening hard |
 | Money (EMI, impulse) | **Medium** | Cooldown + runway visibility help. Income isn't solved by an app |
 | Posture, weight | **Medium** | Depends on actually getting the physio visit and eating enough. The app makes both trackable |
 | Inconsistency, too many things | **Medium–High** | Gate cap, Condition sizing and Re-entry are designed exactly for this |
-| Self-criticism | **Low–Medium** | Shadow Army, Ledger and copy rules help at the margin. Therapy helps more |
+| Self-criticism | **Low–Medium** | Echo Army, Ledger and copy rules help at the margin. Therapy helps more |
 | Depression, numbness, grief | **Low (direct)** | The app's job is to route, flag and not make it worse. That's achievable and important |
 | Attachment, father, friendships | **Low–Medium** | Bonds quests create opportunities. They can't create relationships |
 
@@ -739,14 +739,14 @@ This is how the concept fares in front of each function that would actually revi
 | Penalty Quest clear rate | ≥ 50% |
 | Passive Skills graduated per user at day 90 | ≥ 1 |
 | Healer's Guild: doctor visits logged per user with open health items, day 60 | ≥ 1 |
-| Dungeon minutes per active user per week | ≥ 300 |
+| Rift minutes per active user per week | ≥ 300 |
 
 **Guardrail metrics (must not get worse):**
 | Guardrail | Threshold |
 |---|---|
 | Median time-in-app per day | ≤ 6 minutes. *Rising time-in-app is a warning, not a win* |
-| Red Gate activations per 1,000 users | Monitored, no target. Trend reviewed monthly with clinical advisor |
-| Uninstall within 48h of a Penalty Zone entry | Must trend down release over release |
+| Lantern activations per 1,000 users | Monitored, no target. Trend reviewed monthly with clinical advisor |
+| Uninstall within 48h of an Ashen Ghats entry | Must trend down release over release |
 | Notification opt-out rate | ≤ 20% |
 | Strictness downgrades requested | Monitored. A spike means the Ratchet is mis-calibrated |
 
@@ -760,13 +760,14 @@ These are hard rules. Any AI agent or developer building Cheyme must treat them 
 
 ```
 INV-01  No code path decreases: level, XP total, any stat, earned Gold balance
-        (except Shop spending initiated by the user), Shadows, Titles, world items.
+        (except Shop spending initiated by the user), Echoes, Titles, world items.
 INV-02  Penalty Quests are always: finite, time-boxed, and cleared fully on completion.
 INV-03  Penalty restitution ≤ 50% of a Full Daily, then scaled by Condition.
 INV-04  Condition = Minimum ⇒ Daily Quest has 1 objective ≤ 10 minutes,
-        and its clear counts as a full clear everywhere.
+        and its clear counts as a full clear for Pool, penalties, titles and records
+        (XP follows the Minimum pot).
 INV-05  After 3 consecutive missed days, escalation stops and a Re-entry Quest is issued.
-INV-06  Red Gate activation suspends ALL penalties, shields and forfeits
+INV-06  Lantern activation suspends ALL penalties, shields and forfeits
         within one tap, with no delay, cooldown or confirmation beyond one tap.
 INV-07  Strictness decrease and shield loosening take effect ≥ 72h after request;
         increases are immediate. INV-06 overrides INV-07.
@@ -774,6 +775,7 @@ INV-08  The hard exemption list (dialer, SMS, emergency, settings, maps, banking
         health, Cheyme, default call/SMS handlers) can never be shielded.
 INV-09  No Device Admin, no uninstall prevention, no VPN service, no screen-content reading.
 INV-10  Sanctuary data is unreadable by quest, stats, and analytics modules (separate store).
+        Sanctuary may emit only content-free SuspendDate(date) signals.
 INV-11  Bonds quests clear on user action only; no field stores whether anyone replied.
 INV-12  No random-reward mechanics. Every reward amount is computable before the action.
 INV-13  No real-money purchase can affect penalties, streak-equivalents, Pool, or stats.
@@ -813,10 +815,10 @@ Quest(id, type, gate_id, objectives[], size_tier, issued_at, due_at, state, inte
 Objective(id, quest_id, spec, evidence_tier, cleared_at, evidence_ref)
 Penalty(id, source_quest_id, restitution_objectives[], state, expunged_at)
 WeeklyPool(week, xp_escrow, gold_escrow, forfeited_days[], settled_at)
-Dungeon(id, start, planned_end, sealed_apps[], fled_at, reason, objective_id)
+Rift(id, start, planned_end, sealed_apps[], fled_at, reason, objective_id)
 Shield(schedule, apps[], pending_change{value, effective_at})
 ShopItem(id, counter, gold_price, inr_price, cooldown_until, bought_at)
-Shadow(id, name, evidence{before, after, dates}, rank, extracted_at)
+Echo(id, name, evidence{before, after, dates}, rank, extracted_at)
 Title(id, earned_at)   PassiveSkill(objective_spec, graduated_at, weekly_state)
 CareProtocol(med, dose, schedule, retest_date)   DoctorVisit(date, notes, next_date)
 LedgerEntry(week, world_event, self_conclusion)  ManaDrain(ts, topic, minutes, changed)
@@ -830,13 +832,13 @@ RedGate(activated_at, trigger, lifted_at)
 
 | Phase | Scope | Exit criteria |
 |---|---|---|
-| **0 — Core System** (4–6 wks) | Awakening + Contract, Status Window, Daily/Penalty/Re-entry, Condition, Red Gate, Codex, Weekly Pool, export/erase, copy linting | All §12 invariants green in property tests. 10 alpha users through 14 days |
-| **1 — Dungeons & Gates** (4–6 wks) | Android Dungeons + Scheduled Shields + Ratchet, 3-Gate cap, Dungeon Break, Shop (Merchant, Armory, Apothecary), Titles, world map v1 | Play review passed. D14 retention ≥ 25% in beta |
-| **2 — Evidence & Care** (4 wks) | Health Connect, Codeforces/GitHub, evidence tiers, Healer's Guild + Doctor Packet, Shadow Army, Passive Skills, Mana Drain, Reality Ledger, Sanctuary | Clinical advisor sign-off. ≥ 1 doctor visit logged per beta user with open health items |
-| **3 — Expansion** | iOS, Job Change + Classes, Bonds + Party (opt-in), E2E backup, Seasons | — |
+| **0 — Core System** (4–6 wks) | Awakening + Contract, Status Window, Daily/Penalty/Re-entry, Condition, Lantern, Codex, Weekly Pool, export/erase, copy linting | All §12 invariants green in property tests. 10 alpha users through 14 days |
+| **1 — Rifts & Gates** (4–6 wks) | Android Rifts + Scheduled Shields + Ratchet, 3-Gate cap, Rift Surge, Shop (Merchant, Armory, Apothecary), Titles, world map v1 | Play review passed. D14 retention ≥ 25% in beta |
+| **2 — Evidence & Care** (4 wks) | Health Connect, Codeforces/GitHub, evidence tiers, Healer's Guild + Doctor Packet, Echo Army, Passive Skills, Mana Drain, Reality Ledger, Sanctuary | Clinical advisor sign-off. ≥ 1 doctor visit logged per beta user with open health items |
+| **3 — Expansion** | iOS, Trial of the Scribe + Classes, Bonds + Party (opt-in), E2E backup, Seasons | — |
 
 **Business model (post-Phase 1):**
-- **Free forever:** all quests, penalties, Condition, Red Gate, Dungeons, Healer's Guild, Codex, export. *Anything that affects outcomes or safety is free.*
+- **Free forever:** all quests, penalties, Condition, Lantern, Rifts, Healer's Guild, Codex, export. *Anything that affects outcomes or safety is free.*
 - **Paid ("Monarch" tier, ~₹99/month or ~₹999 lifetime for India, priced regionally elsewhere):** world themes, cosmetic sets, advanced stats history, extra Gate slots beyond 3 *after* 2 Gate clears.
 - **Never sold:** penalty relief, Pool protection, stats, Gold, random boxes, ads, data.
 
@@ -858,11 +860,11 @@ RedGate(activated_at, trigger, lifted_at)
 | Risk | Mitigation | Owner |
 |---|---|---|
 | Users find it "too soft" vs. the anime fantasy | Strictness S is genuinely hard (shields outside free hours, 1 exit/day). Copy keeps the cold System tone | Product |
-| Users abuse Red Gate to skip quests | Accepted by design (§5.13). Monitor, never punish | Product + Clinical |
+| Users abuse the Lantern to skip quests | Accepted by design (§5.13). Monitor, never punish | Product + Clinical |
 | Play rejects overlay/usage approach | Follow disclosure patterns used by established open-source blockers (e.g. FocusForcePlus's disclosure screen). Pre-submit review | Eng |
 | Apple entitlement delay | Apply in Phase 0. iOS is Phase 3 | Eng |
 | IP challenge from rights holders | Original name, art and vocabulary. Legal review of store listing | Legal |
-| Novelty decay after ~6 weeks | Seasons, Gate clears, Job Change arc, world growth, graduation as the real long-term reward | Product |
+| Novelty decay after ~6 weeks | Seasons, Gate clears, Trial of the Scribe arc, world growth, graduation as the real long-term reward | Product |
 | Primary persona's needs vs. mass market | Persona-specific features (Healer's Guild, Sanctuary) are modules: on by default, hideable | Product |
 
 **Open questions:**
