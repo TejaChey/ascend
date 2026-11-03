@@ -7,6 +7,8 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -27,7 +29,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 96, 48, 48)
+            setPadding(48, 32, 48, 48)
             setBackgroundColor(Color.rgb(4, 9, 20))
         }
         fun title(t: String, size: Float) = TextView(this).apply {
@@ -56,7 +58,13 @@ class MainActivity : Activity() {
         btn("Test Drain gate in 5s") { WatcherService.test(this, "drain") }
         btn("Open the System") { openFull() }
 
-        setContentView(ScrollView(this).apply { addView(col) })
+        val scroll = ScrollView(this).apply { addView(col); setBackgroundColor(Color.rgb(4, 9, 20)) }
+        // Android 15+ draws apps edge to edge: keep the content clear of the status and navigation bars.
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(0, bars.top, 0, bars.bottom); insets
+        }
+        setContentView(scroll)
     }
 
     override fun onResume() { super.onResume(); refresh() }

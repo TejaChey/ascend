@@ -78,6 +78,8 @@ class OverlayController(private val context: Context) {
                 blurBehindRadius = 14
             }
             dimAmount = 0f
+            // The Gate Pass has a text field: shrink the window above the keyboard instead of hiding the buttons.
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
         wm.addView(web, params)
         view = web

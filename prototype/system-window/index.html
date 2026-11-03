@@ -141,7 +141,7 @@ body{background:radial-gradient(120% 80% at 50% 35%,#0a1a36 0%,#040914 55%,#0102
 .impact .row{cursor:default}
 .new{color:rgb(var(--green));font-weight:600}
 .btn.small{font-size:clamp(14px,3.2vw,19px);padding:.3em 1em}
-.btn.hold{position:relative;overflow:hidden}
+.btn.hold{position:relative;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .btn.hold i{position:absolute;inset:0 auto 0 0;width:0;background:rgba(var(--acc),.4);pointer-events:none}
 .btn.hold span{position:relative}
 textarea.in{resize:none;line-height:1.45}
@@ -547,7 +547,7 @@ const V = {
     buttons: () => [["Test", testAi, { keep: true }], ["Done", () => show(aiBack)]] },
   drain: { label: "Gate Pass (over app)", title: "ALERT", accent: [70,160,255], sfx: "alarm", overApp: true,
     html: passHtml, after: bindPass,
-    buttons: () => [["Enter", enterPass, { hold: () => Gates.holdMs() }], ["Leave", () => bridge("leave")]] },
+    buttons: () => [["Hold to enter", enterPass, { hold: () => Gates.holdMs() }], ["Leave", () => bridge("leave")]] },
   passrun: { hidden: true, title: "GATE PASS", accent: [70,160,255], overApp: true, noType: true,
     html: passRunHtml, after: bindPassRun,
     buttons: () => [["Leave early", () => { Gates.endPass(true); show("gates"); }], ["Skip to end", () => show("passend")]] },
@@ -667,12 +667,19 @@ function rerender(){
 function holdButton(b, label, ms, onDone){
   b.classList.add("hold"); b.innerHTML = `<i></i><span>${label}</span>`;
   const bar = b.querySelector("i"); let t0 = 0, raf = 0, buzzT = 0;
+  const txt = b.querySelector("span"); let done = false, hintT = 0;
   const step = now => { const p = Math.min(1, (now - t0) / ms); bar.style.width = (p * 100) + "%";
+    txt.textContent = `${Math.ceil((ms - (now - t0)) / 1000)}…`;   // count down while held
     if (now - buzzT > 250){ buzzT = now; fx("tick"); }
-    if (p >= 1){ fx("check"); onDone(); return; } raf = requestAnimationFrame(step); };
-  const start = e => { e.preventDefault(); if (b.disabled) { fx("glitch"); return; } t0 = performance.now(); fx("click"); raf = requestAnimationFrame(step); };
-  const stop = () => { cancelAnimationFrame(raf); bar.style.width = "0"; };
+    if (p >= 1){ done = true; fx("check"); onDone(); return; } raf = requestAnimationFrame(step); };
+  const start = e => { e.preventDefault(); if (b.disabled) { fx("glitch"); return; }
+    if (document.activeElement?.blur) document.activeElement.blur();   // drop the keyboard so it can't steal the touch
+    clearTimeout(hintT); t0 = performance.now(); fx("click"); raf = requestAnimationFrame(step); };
+  const stop = () => { if (!t0 || done) return; cancelAnimationFrame(raf); bar.style.width = "0";
+    // let go early: say how long to hold, then restore the label
+    txt.textContent = `Hold ${Math.round(ms / 1000)}s`; t0 = 0; hintT = setTimeout(() => { txt.textContent = label; }, 1400); };
   b.addEventListener("pointerdown", start); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, stop));
+  b.addEventListener("contextmenu", e => e.preventDefault());   // a long press must not open the copy menu
 }
 
 /* =========================================================
@@ -1122,6 +1129,7 @@ function bindPass(){
   const i = $("pI"), b = actions.querySelector(".btn.hold");
   const upd = () => { if (b) b.disabled = i.value.trim().length < 3; };
   upd(); i.oninput = upd;
+  i.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } };   // keyboard's Go key closes the keyboard
   body.querySelectorAll("[data-min]").forEach(el => el.onclick = () => { fx("click"); P.min = +el.dataset.min;
     body.querySelectorAll("[data-min]").forEach(o => o.classList.toggle("on", o === el)); });
 }
@@ -1289,6 +1297,7 @@ if (OVERLAY){
   document.body.classList.add("overlay"); document.getElementById("gate").remove();
   document.documentElement.style.background = "transparent";
   stage.addEventListener("click", e => {   // tap outside a non-blocking window to dismiss it
+    if (!win.contains(e.target) && document.activeElement?.tagName === "INPUT") { document.activeElement.blur(); return; }   // first outside tap only closes the keyboard
     if (!win.contains(e.target) && !["drain", "penalty", "encounter", "passend"].includes(cur)) close();   // blocking windows must be answered
   });
   A.init(); resize(); requestAnimationFrame(frame); show(param("v") || "drain");
