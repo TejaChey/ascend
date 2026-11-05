@@ -79,54 +79,87 @@ class WatcherService : Service(), OverlayController.Listener {
         return START_STICKY
     }
 
+    /** Drain apps on screen right now: full screen, floating window, split screen or picture-in-picture. */
+    private val visible = mutableMapOf<String, Boolean>()
+    private fun onScreen(pkg: String) = pkg == lastForeground || visible[pkg] == true
+
     private fun poll() {
         val now = System.currentTimeMillis()
-        val events = usage.queryEvents(now - 10_000, now)
+        // The first poll reads back 6 hours so a video already floating when the Watcher (re)starts is known.
+        val events = usage.queryEvents(now - if (visible.isEmpty() && lastForeground == null) 6 * 3_600_000L else 10_000L, now)
         val e = UsageEvents.Event()
         var fg: String? = null
         while (events.hasNextEvent()) {
             events.getNextEvent(e)
             if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED) fg = e.packageName
+            // A floating or PiP window is paused, not stopped: it's still on screen and still playing.
+            if (Drain.label(e.packageName) != null) when (e.eventType) {
+                UsageEvents.Event.ACTIVITY_RESUMED, UsageEvents.Event.ACTIVITY_PAUSED -> visible[e.packageName] = true
+                UsageEvents.Event.ACTIVITY_STOPPED -> visible[e.packageName] = false
+            }
         }
         val changed = fg != null && fg != lastForeground
         if (fg != null) lastForeground = fg
         val cur = lastForeground ?: return
-        // A System window belongs to the Drain app it was shown over: if you move to another app
-        // (the shade, Settings, a call), it goes away instead of following you.
-        if (changed && overlay.isShowing && overlay.shownFor != null && overlay.shownFor != cur && cur != packageName) overlay.hide()
-        val label = Drain.label(cur) ?: return
 
-        // Inside a Drain app on a pass, with the screen on: every second costs Mana.
-        val pass = passes[cur]
+        // A System window belongs to the Drain app it was shown over: once that app is off screen
+        // (you went to Settings, the shade, a call), the window goes away instead of following you.
+        val shownFor = overlay.shownFor
+        if (overlay.isShowing && shownFor != null && !onScreen(shownFor) && cur != packageName) overlay.hide()
+
+        // The Drain app to judge: the one in front, else one floating over whatever is in front.
+        val target = if (Drain.label(cur) != null) cur
+            else visible.filterValues { it }.keys.firstOrNull { Drain.label(it) != null } ?: return
+        val label = Drain.label(target) ?: return
+        val floating = target != cur
+
+        // On screen on a pass, with the screen on: every second costs Mana.
+        val pass = passes[target]
         if (pass != null && pass.until > now && power.isInteractive && !overlay.isShowing) {
-            ledger.spend(1, Drain.cost(cur))
+            ledger.spend(1, Drain.cost(target))
             if (ledger.sealed()) {                       // ran dry mid-pass: the wall comes down now
-                passes.remove(cur)
-                showWall(cur, label)
+                passes.remove(target)
+                showWall(target, label)
                 return
             }
         }
-        if (!changed || overlay.isShowing) return
+        // Judge when the app comes to the front, or every second while it floats without a pass.
+        // Right after Leave, the app is briefly brought forward to end its floating window: don't judge that.
+        if (now < quietUntil) return
+        if (overlay.isShowing || !(changed || floating) || !power.isInteractive) return
 
         when {
-            ledger.sealed() -> { passes.remove(cur); showWall(cur, label) }
+            ledger.sealed() -> { passes.remove(target); showWall(target, label) }
             pass != null && pass.until > now -> return   // inside the time you chose
             pass != null -> {                            // it ran out while you were elsewhere
-                passes.remove(cur)
-                overlay.show("passend", mapOf("app" to label, "intent" to pass.intention), cur)
+                passes.remove(target)
+                overlay.show("passend", mapOf("app" to label, "intent" to pass.intention), target)
             }
-            else -> overlay.show("drain", mapOf("app" to label), cur)
+            else -> overlay.show("drain", mapOf("app" to label), target)
         }
     }
 
     /** Penalty Zone first (it lifts with the Daily Quest), otherwise the 0-crystal wall (lifts at 04:00). */
-    private fun showWall(pkg: String, label: String) =
-        overlay.show(if (ledger.inPenalty) "pzone" else "mana", mapOf("app" to label), pkg)
+    private fun showWall(pkg: String, label: String) {
+        // Going home can't close a floating or PiP video, so the wall keeps returning while it's on
+        // screen. Repeats within a minute come back quietly (no alarm, no typing) instead of nagging.
+        val now = System.currentTimeMillis()
+        val quiet = now - (lastWall[pkg] ?: 0) < 60_000
+        lastWall[pkg] = now
+        val extra = mutableMapOf("app" to label)
+        if (quiet) extra["quiet"] = "1"
+        if (pkg != lastForeground) extra["floating"] = "1"
+        overlay.show(if (ledger.inPenalty) "pzone" else "mana", extra, pkg)
+    }
+    private val lastWall = mutableMapOf<String, Long>()
+
+    private var quietUntil = 0L
+    override fun onLeave() { quietUntil = System.currentTimeMillis() + 3_000 }
 
     override fun onEnter() = onEnterFor(5, "")
 
     override fun onEnterFor(minutes: Int, intention: String) {
-        val pkg = lastForeground ?: return
+        val pkg = overlay.lastShownFor ?: lastForeground ?: return
         val until = System.currentTimeMillis() + minutes.coerceIn(1, 60) * 60_000L
         passes[pkg] = Pass(until, intention)
         handler.postAtTime({ expire(pkg, until) }, android.os.SystemClock.uptimeMillis() + (until - System.currentTimeMillis()))
@@ -136,7 +169,7 @@ class WatcherService : Service(), OverlayController.Listener {
     private fun expire(pkg: String, until: Long) {
         val pass = passes[pkg] ?: return
         if (pass.until != until) return                  // replaced by a newer pass (+5 min)
-        if (lastForeground != pkg) return
+        if (!onScreen(pkg)) return
         if (overlay.isShowing) { handler.postDelayed({ expire(pkg, until) }, 5_000); return }
         passes.remove(pkg)
         overlay.show("passend", mapOf("app" to (Drain.label(pkg) ?: ""), "intent" to pass.intention), pkg)

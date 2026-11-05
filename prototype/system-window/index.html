@@ -599,16 +599,22 @@ const V = {
       return `<p class="center">[You have <em>leveled up</em>!]</p><p class="center" style="opacity:.9">Lv. ${e.from} → ${e.to}</p>${g ? `<p class="center" style="opacity:.9">${g}</p>` : ""}
               <p class="center dim">[+${e.points} stat points to allocate.]</p>`; },
     buttons: () => [["Status", () => show("status")]] },
-  mana: { label: "Mana depleted (over app)", title: "ALERT", accent: [70,160,255], overApp: true, sfx: "alarm",
+  mana: { label: "Mana depleted (over app)", title: "ALERT", accent: [70,160,255], overApp: true, sfx: () => param("quiet") ? null : "alarm", noType: () => !!param("quiet"),
     html: () => `<p class="center">[Mana Crystals depleted: <span class="r">0</span> / ${mana().allowance}]</p>
       <p class="center">[${esc(param("app") || "Instagram")} is sealed until <em>04:00</em>.]</p>
       <p class="center dim">[Clear the Daily Quest (+15) or a Gate to earn more.]</p>${comms("woo", "wall")}`,
     buttons: () => [["Leave", () => bridge("leave")], ["Open the System", openSystem]] },
-  pzone: { label: "Penalty Zone (over app)", title: "WARNING", accent: [255,60,80], overApp: true, sfx: "alarm",
+  pzone: { label: "Penalty Zone (over app)", title: "WARNING", accent: [255,60,80], overApp: true, sfx: () => param("quiet") ? null : "alarm", noType: () => !!param("quiet"),
     html: () => `<p class="center">[You are in the <span class="r">Penalty Zone</span>.]</p>
       <p class="center">[Yesterday ended without a Daily Quest clear.]</p>
-      <p class="center">[${esc(param("app") || "Instagram")} is sealed until today's <em>Daily Quest</em> is complete.]</p>`,
-    buttons: () => [["Leave", () => bridge("leave")], ["Open the System", openSystem]] },
+      <p class="center">[${esc(param("app") || "Instagram")} is sealed until today's <em>Daily Quest</em> is complete.]</p>
+      ${param("floating") ? `<p class="center r">[Close the floating video to stop this window returning.]</p>` : ""}
+      <p class="center dim">[Closing in <span class="r" id="pzT">${param("quiet") ? 2 : 5}</span>.]</p>`,
+    // No way to stay: the window speaks, then closes the app. The only way through is the Daily Quest.
+    after: () => { let n = param("quiet") ? 2 : 5; const t = () => { const el = $("pzT"); if (!el || cur !== "pzone") return;
+      el.textContent = n; if (!param("quiet")) fx("heartbeat");
+      if (n-- <= 0){ if (!param("quiet")) fx("boom"); later(() => close(() => bridge("leave")), 600); return; } later(t, 1000); }; t(); },
+    buttons: () => [["Open the System", openSystem]] },
 };
 
 const body = document.getElementById("body"), titleEl = document.getElementById("title"),
@@ -644,13 +650,13 @@ function show(key){
   actions.style.display = btns.length ? "" : "none";
   const chars = charify(body);
   state = { t0: performance.now(), closing: false, visible: true };
-  fx("open"); const sfx = val(v.sfx); if (sfx) later(() => fx(sfx), 450);
+  if (!param("quiet")) fx("open"); const sfx = val(v.sfx); if (sfx) later(() => fx(sfx), 450);
   later(() => win.classList.add("on"), 430);
-  if (v.noType){ later(() => { chars.forEach(c => c.classList.add("lit")); done(); }, 620); }
+  if (val(v.noType)){ later(() => { chars.forEach(c => c.classList.add("lit")); done(); }, 620); }
   else {  // typewriter
-    let i = 0; const step = 16;
+    let i = 0; const step = 14.4;   // 10% faster than the first cut (16)
     const type = () => { if (i < chars.length){ chars[i].classList.add("lit"); if (i % 3 === 0) A.sfx("tick"); i++; later(type, step); } else done(); };
-    later(type, 760);
+    later(type, 684);
   }
   function done(){
     if (bc){ big.classList.add("show"); later(() => { big.classList.add("ok"); fx("check"); }, 380); }

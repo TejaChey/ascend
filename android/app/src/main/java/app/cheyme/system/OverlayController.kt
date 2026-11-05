@@ -46,6 +46,10 @@ class OverlayController(private val context: Context) {
     val isShowing get() = view != null
     /** The app a window was shown over; null for test pop-ups, which never auto-close. */
     @Volatile var shownFor: String? = null
+    /** Survives hide(): the pass being entered belongs to this app, even if it's floating. */
+    @Volatile var lastShownFor: String? = null
+    /** The Drain app was a floating / PiP window, not the app in front. */
+    @Volatile private var shownFloating = false
 
     fun canDraw(): Boolean = Settings.canDrawOverlays(context)
 
@@ -54,6 +58,8 @@ class OverlayController(private val context: Context) {
     fun show(variant: String, extra: Map<String, String> = emptyMap(), forPackage: String? = null) = main.post {
         if (!canDraw() || view != null) return@post
         shownFor = forPackage
+        shownFloating = extra["floating"] == "1"
+        if (forPackage != null) lastShownFor = forPackage
         android.util.Log.i("Cheyme", "show $variant $extra")
         val web = WebView(context).apply {
             setBackgroundColor(Color.TRANSPARENT)
@@ -61,6 +67,13 @@ class OverlayController(private val context: Context) {
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false   // the "ding" plays without a tap
             addJavascriptInterface(Bridge(), "Android")
+            // Page errors go to logcat (tag CheymeJS) so on-device problems can be read without screenshots.
+            webChromeClient = object : android.webkit.WebChromeClient() {
+                override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean {
+                    android.util.Log.i("CheymeJS", "${m.messageLevel()} ${m.message()} @${m.sourceId()?.substringAfterLast('/')}:${m.lineNumber()}")
+                    return true
+                }
+            }
             // Hold buttons need long presses: don't let the WebView turn them into text selection.
             setOnLongClickListener { true }
             isHapticFeedbackEnabled = false
@@ -100,6 +113,20 @@ class OverlayController(private val context: Context) {
         listener?.onClosed()
     }
 
+    /**
+     * Going home doesn't close a floating window or PiP, so also take audio focus:
+     * YouTube and other players pause when another app takes it for good.
+     */
+    private fun goHome() = context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    private fun pausePlayback() {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        val req = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN).build()
+        am.requestAudioFocus(req)
+        main.postDelayed({ am.abandonAudioFocusRequest(req) }, 1_000)
+    }
+
     private fun vibrate(pattern: LongArray) {
         val vib = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
             (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
@@ -115,10 +142,17 @@ class OverlayController(private val context: Context) {
         /** Gate Pass: entered with a typed intention for a set time (docs/11 §5.1). */
         @JavascriptInterface fun enterFor(minutes: Int, intention: String) { hide(); listener?.onEnterFor(minutes, intention) }
         @JavascriptInterface fun leave() {
+            val pkg = lastShownFor
+            val floating = shownFloating
             hide(); listener?.onLeave()
-            // send the user home, out of the Drain app
-            context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            pausePlayback()
+            if (floating && pkg != null) {
+                // Going home can't close a floating or PiP video. Bring it back to full screen
+                // (that ends the floating window), then go home: paused, it won't float again.
+                main.postDelayed({ context.packageManager.getLaunchIntentForPackage(pkg)
+                    ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let { runCatching { context.startActivity(it) } } }, 300)
+                main.postDelayed({ goHome() }, 1_300)
+            } else goHome()
         }
         @JavascriptInterface fun vibrate(json: String) {
             val arr = JSONArray(json)

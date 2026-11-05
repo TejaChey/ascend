@@ -102,6 +102,13 @@ class MainActivity : Activity() {
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
             webViewClient = WebViewClient()
+            // Page errors go to logcat (tag CheymeJS) so on-device problems can be read without screenshots.
+            webChromeClient = object : android.webkit.WebChromeClient() {
+                override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean {
+                    android.util.Log.i("CheymeJS", "${m.messageLevel()} ${m.message()} @${m.sourceId()?.substringAfterLast('/')}:${m.lineNumber()}")
+                    return true
+                }
+            }
             // Hold buttons need long presses: don't let the WebView turn them into text selection.
             setOnLongClickListener { true }
             isHapticFeedbackEnabled = false
