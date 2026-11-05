@@ -88,6 +88,12 @@ class WatcherService : Service(), OverlayController.Listener {
         return START_STICKY
     }
 
+    private var lastApp: String? = null
+    private fun effective(app: String): String {
+        val a11y = SystemAccessibility.instance ?: return app
+        return if (app in Drain.browsers && a11y.siteBrowser == app) a11y.site ?: app else app
+    }
+
     /** Drain apps on screen right now: full screen, floating window, split screen or picture-in-picture. */
     private val visible = mutableMapOf<String, Boolean>()
     private fun onScreen(pkg: String) = pkg == lastForeground || visible[pkg] == true
@@ -107,9 +113,11 @@ class WatcherService : Service(), OverlayController.Listener {
                 UsageEvents.Event.ACTIVITY_STOPPED -> visible[e.packageName] = false
             }
         }
-        val changed = fg != null && fg != lastForeground
-        if (fg != null) lastForeground = fg
-        val cur = lastForeground ?: return
+        if (fg != null) lastApp = fg
+        // In a browser showing instagram.com / youtube.com / x.com, the tab stands in for the app.
+        val cur = lastApp?.let(::effective) ?: return
+        val changed = cur != lastForeground
+        lastForeground = cur
 
         // The Daily Quest arrives once a day at your time, over whatever is on screen (docs/06 §2.3),
         // but never over a call, the camera or maps, and never over the System itself.
@@ -143,7 +151,7 @@ class WatcherService : Service(), OverlayController.Listener {
         // While a Drain app is being sent away (Back presses, then home) it's still briefly on screen:
         // don't judge it then. Only once it's fully off screen (or 6 s pass) is it fair game again.
         leaving?.let { if (!onScreen(it) && cur != it || now > leavingUntil) leaving = null }
-        if (target == leaving) return
+        if (target == leaving || SystemAccessibility.instance?.sendingAway == true) return
         // Otherwise judge on every tick, not only when the app changes, so reopening it right away
         // is always caught.
         if (overlay.isShowing || !power.isInteractive) return
