@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">Lets the System notice the moment Instagram, YouTube or X opens, and close them the way you would (Back, then Home) when they are locked, so a playing video can\'t turn into a floating window. It only checks which app is in front; it never reads, stores or sends what\'s on your screen.</string>
+</resources>

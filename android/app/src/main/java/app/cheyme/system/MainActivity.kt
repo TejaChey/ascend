@@ -58,6 +58,7 @@ class MainActivity : Activity() {
             Permissions.oemAutostartIntents(this).firstOrNull { it.resolveActivity(packageManager) != null }
                 ?.let { runCatching { startActivity(it) } }
         }
+        btn("6 · Turn on Accessibility (closes locked apps properly)") { startActivity(Permissions.accessibilityIntent()) }
         btn("Start the System") { WatcherService.start(this); refresh() }
         btn("Test pop-up in 5s (switch to any app now)") { WatcherService.test(this, "arrived") }
         btn("Test level-up in 5s") { WatcherService.test(this, "levelup") }
@@ -90,6 +91,7 @@ class MainActivity : Activity() {
             ${mark(Permissions.overlay(this))} Display over other apps
             ${mark(Permissions.usage(this))} Usage access
             ${mark(Permissions.battery(this))} Battery unrestricted
+            ${mark(Permissions.accessibility())} Accessibility${if (Permissions.accessibility()) "" else " (if greyed out: App info → ⋮ → Allow restricted settings)"}
             Mana ${mana.crystals} / ${mana.allowance}${if (mana.inPenalty) " · PENALTY ZONE" else ""}${if (mana.clearedDaily) " · Daily cleared" else ""}
             Device: ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}
         """.trimIndent()

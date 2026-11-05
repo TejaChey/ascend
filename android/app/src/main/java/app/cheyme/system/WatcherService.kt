@@ -25,6 +25,8 @@ import androidx.core.app.ServiceCompat
 class WatcherService : Service(), OverlayController.Listener {
 
     companion object {
+        /** The running Watcher, so the Accessibility service can nudge it. */
+        @Volatile var instance: WatcherService? = null
         const val ACTION_TEST = "app.cheyme.system.TEST"
         const val EXTRA_VARIANT = "variant"
         private const val CHANNEL = "watcher"
@@ -53,6 +55,7 @@ class WatcherService : Service(), OverlayController.Listener {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         overlay = OverlayController(this).also { it.listener = this }
         usage = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         ledger = ManaLedger(ManaLedger.prefs(this))
@@ -111,7 +114,6 @@ class WatcherService : Service(), OverlayController.Listener {
         val target = if (Drain.label(cur) != null) cur
             else visible.filterValues { it }.keys.firstOrNull { Drain.label(it) != null } ?: return
         val label = Drain.label(target) ?: return
-        val floating = target != cur
 
         // On screen on a pass, with the screen on: every second costs Mana.
         val pass = passes[target]
@@ -123,10 +125,13 @@ class WatcherService : Service(), OverlayController.Listener {
                 return
             }
         }
-        // Judge when the app comes to the front, or every second while it floats without a pass.
-        // Right after Leave, the app is briefly brought forward to end its floating window: don't judge that.
-        if (now < quietUntil) return
-        if (overlay.isShowing || !(changed || floating) || !power.isInteractive) return
+        // While a Drain app is being sent away (Back presses, then home) it's still briefly in front:
+        // don't judge it then. Seeing any other app in front, or 6 s passing, ends that.
+        if (leaving != null && (changed && cur != leaving || now > leavingUntil)) leaving = null
+        if (target == leaving) return
+        // Otherwise judge on every tick, not only when the app changes, so reopening it right away
+        // is always caught.
+        if (overlay.isShowing || !power.isInteractive) return
 
         when {
             ledger.sealed() -> { passes.remove(target); showWall(target, label) }
@@ -153,8 +158,12 @@ class WatcherService : Service(), OverlayController.Listener {
     }
     private val lastWall = mutableMapOf<String, Long>()
 
-    private var quietUntil = 0L
-    override fun onLeave() { quietUntil = System.currentTimeMillis() + 4_000 }
+    private var leaving: String? = null
+    private var leavingUntil = 0L
+    override fun onLeave() { leaving = overlay.lastShownFor; leavingUntil = System.currentTimeMillis() + 6_000 }
+
+    /** Accessibility saw an app change: judge now instead of waiting for the next tick. */
+    fun pollNow() = handler.post { poll() }
 
     override fun onEnter() = onEnterFor(5, "")
 
@@ -176,6 +185,7 @@ class WatcherService : Service(), OverlayController.Listener {
     }
 
     override fun onDestroy() {
+        instance = null
         handler.removeCallbacksAndMessages(null)
         overlay.hide()
         super.onDestroy()

@@ -41,6 +41,20 @@
                 android:value="Self-chosen screen-time limits: detects when the user opens apps they asked to limit and shows a reminder over them." />
         </service>
 
+        <!-- Personal build: instant app-switch detection and Back-then-Home for locked Drain apps -->
+        <service
+            android:name=".SystemAccessibility"
+            android:exported="false"
+            android:label="Cheyme System"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service" />
+        </service>
+
         <receiver
             android:name=".BootReceiver"
             android:exported="false">

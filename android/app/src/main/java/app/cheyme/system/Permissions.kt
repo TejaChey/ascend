@@ -27,6 +27,10 @@ object Permissions {
 
     fun ready(ctx: Context) = overlay(ctx) && usage(ctx)
 
+    /** Personal build: the Accessibility service is switched on. */
+    fun accessibility() = SystemAccessibility.enabled()
+    fun accessibilityIntent() = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+
     fun overlayIntent(ctx: Context) =
         Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}"))
 

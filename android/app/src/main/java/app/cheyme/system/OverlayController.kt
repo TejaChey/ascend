@@ -147,6 +147,9 @@ class OverlayController(private val context: Context) {
             hide(); listener?.onLeave()
             // 1. Pause first. Sent home while playing, YouTube turns itself into a floating window.
             pausePlayback()
+            // With Accessibility on, back out of the app like a thumb would: no player left to float.
+            val a11y = SystemAccessibility.instance
+            if (a11y != null && pkg != null) { main.postDelayed({ a11y.sendAway(pkg) }, 250); return }
             var home = 700L
             if (floating && pkg != null) {
                 // Already floating: bring it back to full screen, which ends the floating window.
