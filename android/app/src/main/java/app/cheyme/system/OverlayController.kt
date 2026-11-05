@@ -145,14 +145,18 @@ class OverlayController(private val context: Context) {
             val pkg = lastShownFor
             val floating = shownFloating
             hide(); listener?.onLeave()
+            // 1. Pause first. Sent home while playing, YouTube turns itself into a floating window.
             pausePlayback()
+            var home = 700L
             if (floating && pkg != null) {
-                // Going home can't close a floating or PiP video. Bring it back to full screen
-                // (that ends the floating window), then go home: paused, it won't float again.
+                // Already floating: bring it back to full screen, which ends the floating window.
                 main.postDelayed({ context.packageManager.getLaunchIntentForPackage(pkg)
                     ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let { runCatching { context.startActivity(it) } } }, 300)
-                main.postDelayed({ goHome() }, 1_300)
-            } else goHome()
+                home = 1_400
+            }
+            // 2. Then home, once it's paused. (Android 14+ doesn't let one app kill another's process;
+            //    paused and sent home, it neither floats nor plays, which is what matters.)
+            main.postDelayed({ goHome() }, home)
         }
         @JavascriptInterface fun vibrate(json: String) {
             val arr = JSONArray(json)

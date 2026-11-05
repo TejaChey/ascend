@@ -154,7 +154,7 @@ class WatcherService : Service(), OverlayController.Listener {
     private val lastWall = mutableMapOf<String, Long>()
 
     private var quietUntil = 0L
-    override fun onLeave() { quietUntil = System.currentTimeMillis() + 3_000 }
+    override fun onLeave() { quietUntil = System.currentTimeMillis() + 4_000 }
 
     override fun onEnter() = onEnterFor(5, "")
 
