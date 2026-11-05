@@ -34,5 +34,21 @@ const TEMPLATES = [
     measurement: { type: "boolean" }, statMap: { SEN: 1 }, effortMinutes: 5, schedule: { type: "weekdays", days: [0] } },
 ];
 
+/* Quick test quests: each takes a few taps, so the whole Daily Quest loop (log → clear → +15 Mana →
+   Penalty Zone lifts) can be tried in a minute on the phone. Replaced by your real quests later. */
+TEMPLATES.push(
+  { key: "t-water", label: "Test: water", name: "Drink water", kind: "habit", gate: "Vitality",
+    measurement: { type: "count", target: 3, unit: "glasses", step: 1 }, statMap: { VIT: 1 }, effortMinutes: 2, difficulty: "easy" },
+  { key: "t-push", label: "Test: push-ups", name: "Push-ups", kind: "habit", gate: "Body",
+    measurement: { type: "count", target: 20, unit: "reps", step: 10 }, statMap: { STR: 1 }, effortMinutes: 5 },
+  { key: "t-read", label: "Test: read", name: "Read", kind: "habit", gate: "Craft",
+    measurement: { type: "duration", target: 10, unit: "min", step: 5 }, statMap: { INT: 0.8, SEN: 0.2 }, effortMinutes: 10 },
+  { key: "t-bed", label: "Test: make bed", name: "Make your bed", kind: "habit", gate: "Self",
+    measurement: { type: "boolean" }, statMap: { SEN: 0.5, VIT: 0.5 }, effortMinutes: 2, difficulty: "easy" },
+);
+
 /* What a new user gets on day one (the "Preparation of the Bearer" starter quest). */
-const STARTER = ["dsa", "meds", "physio", "focus"];
+const STARTER = ["t-water", "t-push", "t-read", "t-bed"];
+/* Bumped when STARTER changes: older installs swap the previous starter quests for the new set. */
+const STARTER_VERSION = 2;
+const OLD_STARTER = ["dsa", "meds", "physio", "focus"];

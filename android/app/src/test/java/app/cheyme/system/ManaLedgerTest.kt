@@ -111,4 +111,16 @@ class ManaLedgerTest {
         assertTrue(ledger.inPenalty)
         assertEquals(3, ledger.missedStreak)
     }
+
+    @Test fun `the Daily Quest arrives once a day after its time, not once cleared`() {
+        ledger.rollover()
+        ledger.arrivalMinutes = 9 * 60
+        now = at(2026, 11, 3, 8, 59); assertFalse(ledger.arrivalDue())
+        now = at(2026, 11, 3, 9, 0); assertTrue(ledger.arrivalDue())
+        ledger.markArrived(); assertFalse(ledger.arrivalDue())
+        now = at(2026, 11, 4, 9, 30); assertTrue(ledger.arrivalDue())   // next day, again
+        ledger.dailyCleared(); assertFalse(ledger.arrivalDue())
+        now = at(2026, 11, 5, 2, 0)                     // 02:00 is still the 4th's day
+        assertFalse(ledger.arrivalDue())
+    }
 }

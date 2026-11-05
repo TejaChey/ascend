@@ -138,6 +138,23 @@ class ManaLedger(
     /** Can this Drain app be opened right now? */
     fun sealed(): Boolean = inPenalty || crystals <= 0
 
+    /** When the Daily Quest window pops up each day, in minutes after midnight (default 08:00). */
+    var arrivalMinutes: Int
+        get() = store.long("arrival", 8 * 60L).toInt()
+        set(v) = store.putLong("arrival", v.coerceIn(4 * 60, 23 * 60 + 59).toLong())
+
+    /** True once per day, from the arrival time on, until the Daily Quest is shown (or cleared). */
+    fun arrivalDue(): Boolean {
+        rollover()
+        if (clearedToday || store.string("arrivedDay") == today().toString()) return false
+        val t = Instant.ofEpochMilli(clock()).atZone(zone)
+        val minutes = t.hour * 60 + t.minute
+        // Within the 04:00 day, a time before 04:00 belongs to the late end of the day.
+        val m = if (t.hour < RESET_HOUR) minutes + 24 * 60 else minutes
+        return m >= arrivalMinutes
+    }
+    fun markArrived() = store.putString("arrivedDay", today().toString())
+
     /** Debug builds only: jump to a state so the wall and the Penalty Zone can be tried without waiting a day. */
     fun debugSetCrystals(n: Int) { rollover(); spentSeconds = (allowance + earned - n).coerceAtLeast(0) * 60L }
     fun debugPenalty() { rollover(); penalty = true; clearedToday = false }

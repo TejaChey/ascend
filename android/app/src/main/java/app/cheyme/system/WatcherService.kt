@@ -25,6 +25,12 @@ import androidx.core.app.ServiceCompat
 class WatcherService : Service(), OverlayController.Listener {
 
     companion object {
+        /** Apps the Daily Quest never pops up over. */
+        private val ARRIVAL_EXEMPT = setOf(
+            "com.google.android.dialer", "com.android.dialer", "com.android.incallui", "com.android.server.telecom",
+            "com.google.android.apps.maps", "com.android.camera", "com.google.android.GoogleCamera",
+        )
+
         /** The running Watcher, so the Accessibility service can nudge it. */
         @Volatile var instance: WatcherService? = null
         const val ACTION_TEST = "app.cheyme.system.TEST"
@@ -105,6 +111,15 @@ class WatcherService : Service(), OverlayController.Listener {
         if (fg != null) lastForeground = fg
         val cur = lastForeground ?: return
 
+        // The Daily Quest arrives once a day at your time, over whatever is on screen (docs/06 §2.3),
+        // but never over a call, the camera or maps, and never over the System itself.
+        if (!overlay.isShowing && power.isInteractive && cur != packageName && cur !in ARRIVAL_EXEMPT
+            && !inCall() && ledger.arrivalDue()) {
+            ledger.markArrived()
+            overlay.show("quest", mapOf("arrival" to "1"))
+            return
+        }
+
         // A System window belongs to the Drain app it was shown over: once that app is off screen
         // (you went to Settings, the shade, a call), the window goes away instead of following you.
         val shownFor = overlay.shownFor
@@ -142,6 +157,11 @@ class WatcherService : Service(), OverlayController.Listener {
             }
             else -> overlay.show("drain", mapOf("app" to label), target)
         }
+    }
+
+    private fun inCall(): Boolean {
+        val mode = getSystemService(android.media.AudioManager::class.java).mode
+        return mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION
     }
 
     /** Penalty Zone first (it lifts with the Daily Quest), otherwise the 0-crystal wall (lifts at 04:00). */
