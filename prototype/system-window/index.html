@@ -587,6 +587,8 @@ const V = {
     buttons: () => [["Gates", () => show("gates")], ["Codex", () => show("codex")]] },
   codex: { label: "Codex", title: "CODEX", accent: [70,160,255], noType: true,
     html: codexHtml, after: bindCodex, buttons: () => [["Gates", () => show("gates")], ["Status", () => show("status")]] },
+  drainset: { hidden: true, title: "DRAIN APPS", accent: [70,160,255], noType: true,
+    html: drainHtml, after: bindDrain, buttons: () => [["Done", () => show("settings")]] },
   settings: { label: "Settings", title: "SETTINGS", accent: [70,160,255], noType: true,
     html: settingsHtml, after: bindSettings,
     buttons: () => [["Erase all", eraseAll, { hold: 3000 }], ["Done", () => show("status")]] },
@@ -1152,12 +1154,13 @@ function gclearHtml(){
 
 /* Gate Pass: the price of entering a Drain app is one typed intention (docs/11 §5.1). */
 function passHtml(){
-  const app = param("app") || "Instagram", m = mana(), n = Gates.passesToday();
-  if (!m.crystals) P.min = 0; else if (P.min > m.crystals) P.min = [5, 10, 15].filter(x => x <= m.crystals).pop() || m.crystals;
+  const app = param("app") || "Instagram", m = mana(), n = Gates.passesToday(), cost = +param("cost") || 1;
+  const afford = Math.floor(m.crystals / cost);   // minutes your crystals buy at this app's rate
+  if (!afford) P.min = 0; else if (P.min > afford) P.min = [5, 10, 15].filter(x => x <= afford).pop() || afford;
   return `<p class="center">[You are entering a <span class="r">Drain zone</span>: ${esc(app)}.]</p>
-   <p class="center">[Mana <span class="r">${m.crystals}</span> / ${m.allowance} · 1 crystal per minute]</p>
+   <p class="center">[Mana <span class="r">${m.crystals}</span> / ${m.allowance} · ${cost} crystal${cost > 1 ? "s" : ""} per minute]</p>
    <div class="f"><div class="k">Why are you opening it?</div><input class="in" id="pI" maxlength="120" autocomplete="off" placeholder="checking DMs, bored, a video for class…"></div>
-   <div class="f"><div class="k">For how long?</div><div class="opts">${[5, 10, 15].filter(x => x <= m.crystals || x === 5).map(x => Math.min(x, m.crystals)).map(x => opt(P.min === x, `data-min="${x}"`, x + " min")).join("")}</div></div>
+   <div class="f"><div class="k">For how long?</div><div class="opts">${[5, 10, 15].filter(x => x <= afford || x === 5).map(x => Math.min(x, afford)).map(x => opt(P.min === x, `data-min="${x}"`, x + " min")).join("")}</div></div>
    <p class="dim" style="font-size:.7em">[Passes today: ${n}${n >= 2 ? " · the hold is longer now" : ""}]</p>${comms("woo", "pass")}`;
 }
 function bindPass(){
@@ -1227,6 +1230,40 @@ function bindCodex(){
   body.querySelector("[data-all]").onclick = () => { fx("click"); CX.all = !CX.all; rerender(); };
 }
 
+/* Drain apps and sites: your Contract. Adding is instant; removing takes 72 hours (the Ratchet). */
+const DR = { q: "", cost: 1, msg: "" };
+let installed = null;
+function drainHtml(){
+  if (!window.System?.drainList) return `<p class="center">[Drain apps are set on the phone.]</p>`;
+  const d = JSON.parse(System.drainList()), now = Date.now();
+  const row = x => `<p class="fl"><span>${esc(x.label)} <span class="est">×${x.cost}</span></span>${x.removeAt
+      ? `<span><span class="dim">removes in ${Math.max(1, Math.ceil((x.removeAt - now) / 36e5))}h</span> <span class="x" data-cancel="${esc(x.key)}">cancel</span></span>`
+      : `<span class="x" data-rm="${esc(x.key)}">remove</span>`}</p>`;
+  installed = installed || JSON.parse(System.installedApps());
+  const q = DR.q.trim().toLowerCase(), have = new Set(d.apps.map(a => a.key));
+  const matches = installed.filter(a => !have.has(a.pkg) && (!q || a.label.toLowerCase().includes(q))).slice(0, 12);
+  return `<div class="scroll">
+    <div class="f"><div class="k">On your list</div>${d.apps.map(row).join("")}${d.sites.map(row).join("")}
+      <p class="dim msg">[Adding is instant. Removing takes 72 hours, so a weak moment can't undo your Contract.]</p></div>
+    <div class="f"><div class="k">Cost per minute</div><div class="opts">${[1, 2, 3].map(c => opt(DR.cost === c, `data-cost="${c}"`, "×" + c)).join("")}</div></div>
+    <div class="f"><div class="k">Add a site</div><div class="ex" style="grid-template-columns:1fr auto"><input class="in" id="dSite" placeholder="reddit.com" autocomplete="off">${opt(false, 'id="dAddSite"', "Add")}</div></div>
+    <div class="f"><div class="k">Add an app</div><input class="in" id="dQ" placeholder="search your apps" value="${esc(DR.q)}" autocomplete="off">
+      ${matches.map(a => `<p class="fl"><span>${esc(a.label)}</span><span class="x" data-add="${esc(a.pkg)}" data-label="${esc(a.label)}">add</span></p>`).join("")}</div>
+    <div class="msg" id="dMsg">${esc(DR.msg)}</div></div>`;
+}
+function bindDrain(){
+  const say = m => { DR.msg = m; rerender(); };
+  body.querySelectorAll("[data-rm]").forEach(el => el.onclick = () => { System.removeDrain(el.dataset.rm); fx("click"); say("[Removal requested. It takes effect in 72 hours.]"); });
+  body.querySelectorAll("[data-cancel]").forEach(el => el.onclick = () => { System.cancelRemoveDrain(el.dataset.cancel); fx("check"); say("[Kept on your list.]"); });
+  body.querySelectorAll("[data-cost]").forEach(el => el.onclick = () => { DR.cost = +el.dataset.cost; fx("click"); rerender(); });
+  body.querySelectorAll("[data-add]").forEach(el => el.onclick = () => {
+    const err = System.addDrainApp(el.dataset.add, el.dataset.label, DR.cost);
+    if (err) { fx("glitch"); say(`[${err}]`); } else { fx("check"); DR.q = ""; say(`[${el.dataset.label} is now a Drain app.]`); } });
+  $("dAddSite").onclick = () => { const v = $("dSite").value; const err = System.addDrainSite(v, DR.cost);
+    if (err) { fx("glitch"); say(`[${err}]`); } else { fx("check"); say(`[${v.trim()} is now a Drain site.]`); } };
+  const qi = $("dQ"); qi.oninput = () => { DR.q = qi.value; const pos = qi.selectionStart; rerender(); const n = $("dQ"); n.focus(); n.setSelectionRange(pos, pos); };
+}
+
 /* Settings: your name, your own AI key, feedback, and your data (docs/11 §6). */
 const profile = (() => { try { return { name: "Player", ...JSON.parse(localStorage.getItem("cheyme.profile.v1")) }; } catch { return { name: "Player" }; } })();
 const saveProfile = () => { try { localStorage.setItem("cheyme.profile.v1", JSON.stringify(profile)); } catch {} };
@@ -1242,6 +1279,8 @@ function settingsHtml(){
      ${c.key ? `<p class="row"><span class="dim">Remove the key from this device</span>${opt(false, 'id="sForget"', "Remove")}</p>` : ""}
      <p class="dim msg">Make a free key at Google AI Studio or Groq and paste it here. It's stored only on this phone${window.Vault ? ", encrypted by the Android Keystore" : ""}, and requests go straight from this phone to the provider, on your account.${p.note ? " " + esc(p.note) : ""}</p></div>
    ${window.SKIN_ART ? `<div class="f"><div class="k">Portraits</div><div class="opts">${opt(profile.art !== "wiki", 'data-art="panels"', "Manhwa panels")}${opt(profile.art === "wiki", 'data-art="wiki"', "Wiki art")}</div></div>` : ""}
+   ${window.System?.drainList ? `<div class="f"><div class="k">Drain apps and sites</div>
+     <p class="row"><span>${(d => d.apps.length + d.sites.length)(JSON.parse(System.drainList()))} on your list</span>${opt(false, 'id="sDrain"', "Edit")}</p></div>` : ""}
    <div class="f"><div class="k">Feedback</div><div class="opts">${opt(A.on, 'data-t="sound"', "Sound")}${opt(H.on, 'data-t="vib"', "Vibration")}</div></div>
    <div class="f"><div class="k">Your data</div><div class="opts">${opt(false, 'id="sExp"', "Export")}<label class="opt">Import<input type="file" id="sImp" accept="application/json,.json" hidden></label></div>
      <p class="dim msg">Quests, food, Gates and settings live only on this device. Export saves them as a file you own. The API key is never included.</p></div>
@@ -1251,6 +1290,7 @@ function bindSettings(){
   const n = $("sName"); n.onchange = () => { profile.name = n.value.trim().slice(0, 24) || "Player"; saveProfile(); };
   $("sArr")?.addEventListener("change", e => { const [h, m] = e.target.value.split(":").map(Number);
     if (!isNaN(h)) { System.setArrival(h * 60 + m); sMsg = `[The Daily Quest will arrive at ${e.target.value}.]`; fx("check"); rerender(); } });
+  $("sDrain")?.addEventListener("click", () => { fx("click"); close(() => show("drainset")); });
   $("sAi").onclick = () => { fx("click"); aiBack = "settings"; close(() => show("ailink")); };
   $("sForget")?.addEventListener("click", () => { AI.forget(); sMsg = "[Key removed from this device.]"; fx("check"); rerender(); });
   body.querySelectorAll("[data-t]").forEach(el => el.onclick = () => { (el.dataset.t === "sound" ? tS : tV).click(); fx("click"); rerender(); });

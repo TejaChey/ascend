@@ -62,6 +62,7 @@ class WatcherService : Service(), OverlayController.Listener {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        Drain.load(this)   // your Drain apps and sites, from Settings
         overlay = OverlayController(this).also { it.listener = this }
         usage = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         ledger = ManaLedger(ManaLedger.prefs(this))
@@ -163,7 +164,7 @@ class WatcherService : Service(), OverlayController.Listener {
                 passes.remove(target)
                 overlay.show("passend", mapOf("app" to label, "intent" to pass.intention), target)
             }
-            else -> overlay.show("drain", mapOf("app" to label), target)
+            else -> overlay.show("drain", mapOf("app" to label, "cost" to Drain.cost(target).toString()), target)
         }
     }
 

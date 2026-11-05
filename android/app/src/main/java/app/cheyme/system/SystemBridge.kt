@@ -24,6 +24,28 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
     @JavascriptInterface fun arrival(): Int = ledger.arrivalMinutes
     @JavascriptInterface fun setArrival(minutes: Int) { ledger.arrivalMinutes = minutes }
 
+    /* ---------- Drain apps and sites (your Contract) ---------- */
+
+    @JavascriptInterface fun drainList(): String = Drain.toJson()
+
+    /** Apps you could add: everything with a home-screen icon, minus the never-blockable ones. */
+    @JavascriptInterface fun installedApps(): String {
+        val pm = context.packageManager
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val list = pm.queryIntentActivities(launcher, 0)
+            .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+            .distinctBy { it.first }
+            .filter { it.first !in Drain.NEVER && it.first !in Drain.apps }
+            .sortedBy { it.second.lowercase() }
+        return org.json.JSONArray(list.map { org.json.JSONObject().put("pkg", it.first).put("label", it.second) }).toString()
+    }
+
+    /** Returns an error message, or "" when added. */
+    @JavascriptInterface fun addDrainApp(pkg: String, label: String, cost: Int): String = Drain.addApp(pkg, label, cost) ?: ""
+    @JavascriptInterface fun addDrainSite(host: String, cost: Int): String = Drain.addSite(host, cost) ?: ""
+    @JavascriptInterface fun removeDrain(key: String) = Drain.requestRemove(key)
+    @JavascriptInterface fun cancelRemoveDrain(key: String) = Drain.cancelRemove(key)
+
     /** Open the full System (e.g. from the Penalty Zone window, to clear the Daily Quest). */
     @JavascriptInterface fun openSystem() {
         onOpen()

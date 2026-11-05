@@ -17,6 +17,14 @@
     <!-- Google Fonts for the prototype UI (bundle the font later) -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Settings lists apps with a home-screen icon so you can add them as Drain apps -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:label="Cheyme"
         android:icon="@drawable/ic_system"
