@@ -639,6 +639,7 @@ function setAccent(rgb){ acc = rgb; document.documentElement.style.setProperty("
 
 function show(key){
   const v = V[key]; cur = key;
+  Engine.reload(); syncClear();
   timers.forEach(clearTimeout); timers = [];
   document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.k === key));
   win.classList.remove("on", "off"); void win.offsetWidth;
@@ -787,6 +788,7 @@ function bindRoutine(){
 }
 /* Turn engine events into sound, vibration and the next window. */
 function react(ev, quiet){
+  syncClear();
   let next = null;
   for (const e of ev){
     if (e.type === "objective-complete" && !quiet) fx("check");
@@ -796,7 +798,7 @@ function react(ev, quiet){
       else { pendingLevel.to = e.to; pendingLevel.points += e.points;
              for (const [s, n] of Object.entries(e.gains || {})) pendingLevel.gains[s] = (pendingLevel.gains[s] || 0) + n; }
     }
-    if (e.type === "daily-clear"){ next = "clear"; if (window.System) System.dailyCleared(); }
+    if (e.type === "daily-clear") next = "clear";
   }
   if (!next && pendingLevel) next = "levelup";
   if (next) later(() => close(() => show(next)), 750);
@@ -1295,6 +1297,9 @@ function mana(){
   return { crystals: Gates.state.mana, allowance: 90, penalty: false, cleared: false };
 }
 function openSystem(){ if (window.System) System.openSystem(); else show("quest"); }
+/** Tell the phone the Daily Quest is cleared. Safe to repeat (the ledger counts it once a day), so it's
+    sent on every window open and every log, not only on the clear event, and can't be missed. */
+function syncClear(){ try { if (window.System && Engine.clearedToday()) System.dailyCleared(); } catch {} }
 /** Gate loot goes into the phone's ledger when there is one. */
 function bank(loot){ if (loot?.mana && window.System) loot.mana = System.earn(loot.mana); return loot; }
 

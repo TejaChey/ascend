@@ -120,6 +120,7 @@ const Engine = (() => {
 
   /** Log a new value for a trackable. Returns the events the UI should play. */
   function log(id, value, today = dayKey()) {
+    S = load();   // another window (the pop-up or the full System) may have saved since this one loaded
     const t = S.trackables.find(x => x.id === id); if (!t) return [];
     const D = day(today), out = [];
     const objs = todaysObjectives(today), W = objs.reduce((a, o) => a + weight(o, today), 0) || 1;
@@ -185,6 +186,10 @@ const Engine = (() => {
   return {
     RULES, STATS, STAT_NAMES,
     get state() { return S; },
+    /** Re-read saved state: two windows can be open on the same quests (pop-up and full System). */
+    reload() { S = load(); },
+    /** Has today's Daily Quest been cleared? */
+    clearedToday: () => !!day().cleared,
     levelInfo, displayStat, credit, progressText, todaysObjectives, split, impactPreview,
     isDue: (spec, d = new Date()) => isDue({ lifecycle: "active", ...spec }, d),
     log, create, archive, allocate, reset, dayKey, isTrial, value: id => day().values[id],
