@@ -125,9 +125,9 @@ class WatcherService : Service(), OverlayController.Listener {
                 return
             }
         }
-        // While a Drain app is being sent away (Back presses, then home) it's still briefly in front:
-        // don't judge it then. Seeing any other app in front, or 6 s passing, ends that.
-        if (leaving != null && (changed && cur != leaving || now > leavingUntil)) leaving = null
+        // While a Drain app is being sent away (Back presses, then home) it's still briefly on screen:
+        // don't judge it then. Only once it's fully off screen (or 6 s pass) is it fair game again.
+        leaving?.let { if (!onScreen(it) && cur != it || now > leavingUntil) leaving = null }
         if (target == leaving) return
         // Otherwise judge on every tick, not only when the app changes, so reopening it right away
         // is always caught.
