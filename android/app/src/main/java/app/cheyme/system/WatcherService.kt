@@ -120,6 +120,9 @@ class WatcherService : Service(), OverlayController.Listener {
         val changed = cur != lastForeground
         lastForeground = cur
 
+        // The Lantern is lit: the System stays quiet. No Gate Pass, no walls, no Daily Quest pop-ups.
+        if (ledger.lanternLit) return
+
         // The Daily Quest arrives once a day at your time, over whatever is on screen (docs/06 §2.3),
         // but never over a call, the camera or maps, and never over the System itself.
         if (!overlay.isShowing && power.isInteractive && cur != packageName && cur !in ARRIVAL_EXEMPT
@@ -176,6 +179,7 @@ class WatcherService : Service(), OverlayController.Listener {
 
     /** Penalty Zone first (it lifts with the Daily Quest), otherwise the 0-crystal wall (lifts at 04:00). */
     private fun showWall(pkg: String, label: String) {
+        if (ledger.lanternLit) return
         // Going home can't close a floating or PiP video, so the wall keeps returning while it's on
         // screen. Repeats within a minute come back quietly (no alarm, no typing) instead of nagging.
         val now = System.currentTimeMillis()
@@ -184,6 +188,7 @@ class WatcherService : Service(), OverlayController.Listener {
         val extra = mutableMapOf("app" to label)
         if (quiet) extra["quiet"] = "1"
         if (pkg != lastForeground) extra["floating"] = "1"
+        if (ledger.reentry) extra["reentry"] = "1"
         overlay.show(if (ledger.inPenalty) "pzone" else "mana", extra, pkg)
     }
     private val lastWall = mutableMapOf<String, Long>()

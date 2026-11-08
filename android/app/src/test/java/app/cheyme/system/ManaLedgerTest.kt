@@ -123,4 +123,37 @@ class ManaLedgerTest {
         now = at(2026, 11, 5, 2, 0)                     // 02:00 is still the 4th's day
         assertFalse(ledger.arrivalDue())
     }
+
+    @Test fun `the Lantern lifts every lock at once and is never counted against you`() {
+        ledger.rollover()
+        now = at(2026, 11, 5, 10, 0)                    // in the Penalty Zone
+        minutes(200)                                    // and out of Mana
+        assertTrue(ledger.sealed())
+        assertEquals(1, ledger.lightLantern())
+        assertFalse(ledger.sealed())                    // instant, no Ratchet
+        assertFalse(ledger.arrivalDue())                // the System stays quiet
+        now = at(2026, 11, 6, 10, 0)                    // the 5th wasn't cleared, but the Lantern was lit
+        assertFalse(ledger.inPenalty)
+    }
+
+    @Test fun `the Lantern goes out after 72 hours or when you choose`() {
+        ledger.rollover()
+        ledger.lightLantern()
+        now += 71 * 3_600_000L; assertTrue(ledger.lanternLit)
+        now += 2 * 3_600_000L; assertFalse(ledger.lanternLit)
+        ledger.lightLantern(); ledger.putOutLantern(); assertFalse(ledger.lanternLit)
+        assertEquals(3, ledger.lightLantern())          // uses in 30 days are counted, never limited
+    }
+
+    @Test fun `three missed days switch the penalty to Re-entry, which reopens everything`() {
+        ledger.rollover()
+        now = at(2026, 11, 4, 10, 0); ledger.dailyCleared()
+        now = at(2026, 11, 6, 10, 0)                    // missed the 4th? no: cleared. Missed the 5th
+        assertFalse(ledger.reentry)
+        now = at(2026, 11, 8, 10, 0)                    // missed the 5th, 6th, 7th
+        assertTrue(ledger.reentry)
+        assertTrue(ledger.reentryCleared())
+        assertFalse(ledger.sealed())
+        assertEquals(0, ledger.missedStreak)
+    }
 }

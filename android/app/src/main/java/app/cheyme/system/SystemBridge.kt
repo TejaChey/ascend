@@ -24,6 +24,19 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
     @JavascriptInterface fun arrival(): Int = ledger.arrivalMinutes
     @JavascriptInterface fun setArrival(minutes: Int) { ledger.arrivalMinutes = minutes }
 
+    /* ---------- The Lantern and Re-entry ---------- */
+
+    /** Light the Lantern. Returns how many times it's been lit in the last 30 days. */
+    @JavascriptInterface fun lightLantern(): Int = ledger.lightLantern()
+    @JavascriptInterface fun putOutLantern() = ledger.putOutLantern()
+    @JavascriptInterface fun reentryCleared(): Boolean = ledger.reentryCleared()
+
+    /** Opens the dialer with the number filled in; you press call (no call permission needed). */
+    @JavascriptInterface fun dial(number: String) {
+        context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + number.filter { it.isDigit() || it == '+' }))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     /* ---------- Drain apps and sites (your Contract) ---------- */
 
     @JavascriptInterface fun drainList(): String = Drain.toJson()

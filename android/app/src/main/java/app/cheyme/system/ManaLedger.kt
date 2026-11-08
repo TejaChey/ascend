@@ -99,9 +99,11 @@ class ManaLedger(
         store.putString("day", now.toString())
         if (last == null) return null                    // first run: nothing to judge
 
-        // Judge the day(s) that ended. The first day after install is a free trial day.
+        // Judge the day(s) that ended. The first day after install is a free trial day, and a day
+        // the Lantern was lit is never counted against you (PRD §5.13).
         val gap = ChronoUnit.DAYS.between(last, now).toInt()
-        val missedLast = !clearedToday && last != firstDay()
+        val lanternThatDay = store.long("lanternUntil", 0) > last.atTime(RESET_HOUR.toInt(), 0).atZone(zone).toInstant().toEpochMilli()
+        val missedLast = !clearedToday && last != firstDay() && !lanternThatDay
         val missed = (if (missedLast) 1 else 0) + (gap - 1)   // days with the phone untouched count as missed
         store.putLong("missedStreak", if (missed > 0) (streak + missed).toLong() else 0)
         penalty = missed > 0
@@ -136,7 +138,39 @@ class ManaLedger(
     }
 
     /** Can this Drain app be opened right now? */
-    fun sealed(): Boolean = inPenalty || crystals <= 0
+    fun sealed(): Boolean = !lanternLit && (inPenalty || crystals <= 0)
+
+    /* ---------- The Lantern (PRD §5.13): one tap, everything suspended, never counted against you ---------- */
+
+    val lanternLit: Boolean get() = clock() < store.long("lanternUntil", 0)
+    val lanternUntil: Long get() = store.long("lanternUntil", 0)
+
+    /** Light it: all penalties, walls and pop-ups pause for up to 72 hours. Returns uses in the last 30 days. */
+    fun lightLantern(): Int {
+        val now = clock()
+        store.putLong("lanternUntil", now + 72 * 3_600_000L)
+        val uses = (store.string("lanternUses") ?: "").split(',').mapNotNull { it.toLongOrNull() }
+            .filter { now - it < 30 * 86_400_000L } + now
+        store.putString("lanternUses", uses.joinToString(","))
+        return uses.size
+    }
+
+    /** You put it out yourself. Nothing is owed for the time it was lit. */
+    fun putOutLantern() = store.putLong("lanternUntil", 0)
+
+    /* ---------- Re-entry (PRD §5.4.3): after 3 missed days, stop escalating ---------- */
+
+    /** In the Penalty Zone after 3+ missed days in a row: one small objective reopens everything. */
+    val reentry: Boolean get() = inPenalty && missedStreak >= 3
+
+    /** The Re-entry objective is done: the door reopens, the streak of misses is forgiven. */
+    fun reentryCleared(): Boolean {
+        if (!reentry) return false
+        penalty = false
+        store.putLong("missedStreak", 0)
+        store.putLong("returned", store.long("returned", 0) + 1)
+        return true
+    }
 
     /** When the Daily Quest window pops up each day, in minutes after midnight (default 08:00). */
     var arrivalMinutes: Int
@@ -146,7 +180,7 @@ class ManaLedger(
     /** True once per day, from the arrival time on, until the Daily Quest is shown (or cleared). */
     fun arrivalDue(): Boolean {
         rollover()
-        if (clearedToday || store.string("arrivedDay") == today().toString()) return false
+        if (lanternLit || clearedToday || store.string("arrivedDay") == today().toString()) return false
         val t = Instant.ofEpochMilli(clock()).atZone(zone)
         val minutes = t.hour * 60 + t.minute
         // Within the 04:00 day, a time before 04:00 belongs to the late end of the day.
@@ -165,6 +199,8 @@ class ManaLedger(
         return JSONObject()
             .put("crystals", crystals).put("allowance", allowance).put("spent", spent).put("earned", earned)
             .put("cleared", clearedToday).put("penalty", penalty).put("missedStreak", streak)
+            .put("lantern", lanternLit).put("lanternUntil", lanternUntil).put("reentry", penalty && streak >= 3)
+            .put("returned", store.long("returned", 0))
             .put("day", today().toString())
             .toString()
     }

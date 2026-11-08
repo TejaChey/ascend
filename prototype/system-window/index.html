@@ -185,6 +185,24 @@ textarea.in{resize:none;line-height:1.45}
 .comms .por{width:2.3em}
 .btn:disabled{cursor:default}
 .btn.show:disabled{opacity:.35}
+/* ---------- the Lantern (PRD §5.13): always reachable, and a calm, non-game screen ---------- */
+#lanternBtn{position:fixed;z-index:30;top:calc(env(safe-area-inset-top) + 12px);right:12px;font:500 13px Jost,sans-serif;
+  color:#ffe2b0;background:rgba(40,24,6,.72);border:1px solid rgba(255,190,110,.55);border-radius:999px;padding:7px 13px;
+  letter-spacing:.03em;cursor:pointer;backdrop-filter:blur(6px)}
+#lanternBtn::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffb85c;margin-right:7px;
+  box-shadow:0 0 8px #ffb85c;vertical-align:1px}
+body.calm #lanternBtn,body.calm #fx,body.calm #appbg{display:none}
+body.calm{background:#14100c}
+body.calm .panel{background:rgba(32,26,20,.96);border:1px solid rgba(255,214,160,.35);box-shadow:none}
+body.calm .panel::before,body.calm .panel::after{display:none}
+body.calm .title,body.calm .icon{border-color:rgba(255,214,160,.35);box-shadow:none;background:none;text-shadow:none;color:#ffe9cc;letter-spacing:.06em}
+body.calm .body{text-shadow:none;color:#f3e6d3;font-size:clamp(15px,3.6vw,19px);line-height:1.6}
+body.calm .btn{text-shadow:none;box-shadow:none;border-color:rgba(255,214,160,.5);background:rgba(60,46,32,.6);color:#ffe9cc}
+.calmlist p{margin:.35em 0}
+.calmlink{display:block;width:100%;text-align:left;font:500 1em Jost,sans-serif;color:#ffe9cc;background:rgba(70,52,34,.55);
+  border:1px solid rgba(255,214,160,.35);border-radius:10px;padding:.55em .8em;margin:.4em 0;cursor:pointer}
+.calmlink small{display:block;opacity:.7;font-weight:400}
+.breath{text-align:center;font-size:1.05em;margin:.6em 0;opacity:.9}
 body.overlay{background:transparent;--dock-h:0px}
 body.overlay .dock,body.overlay #appbg{display:none}
 body.overlay #stage{inset:0}
@@ -193,6 +211,7 @@ body.overlay #stage{inset:0}
 </head>
 <body>
 <div id="gate"><div>Tap to awaken the System</div></div>
+<button id="lanternBtn" aria-label="I'm not okay: light the Lantern">I'm not okay</button>
 
 <div id="stage">
   <div id="appbg"></div>
@@ -607,17 +626,27 @@ const V = {
       <p class="center">[${esc(param("app") || "Instagram")} is sealed until <em>04:00</em>.]</p>
       <p class="center dim">[Clear the Daily Quest (+15) or a Gate to earn more.]</p>${comms("woo", "wall")}`,
     buttons: () => [["Leave", () => bridge("leave")], ["Open the System", openSystem]] },
+  lantern: { label: "Lantern", title: "THE LANTERN", accent: [255,190,110], noType: true, calm: true,
+    html: lanternHtml, after: bindLantern,
+    buttons: () => [["Close", () => OVERLAY ? null : show("status")]] },
+  returned: { hidden: true, title: "NOTIFICATION", accent: [70,160,255], sfx: "complete", bigcheck: true,
+    html: () => `<p class="center">[Re-entry Quest: <em>complete</em>.]</p><p class="center">[The door reopens.]</p>
+      <p class="center dim">[Title progress: <em>One Who Returned</em> · ${mana().returned || 1}]</p>`,
+    buttons: () => [["Continue", () => OVERLAY ? null : show("quest")]] },
   pzone: { label: "Penalty Zone (over app)", title: "WARNING", accent: [255,60,80], overApp: true, sfx: () => param("quiet") ? null : "alarm", noType: () => !!param("quiet"),
-    html: () => `<p class="center">[You are in the <span class="r">Penalty Zone</span>.]</p>
+    html: () => param("reentry") || mana().reentry ? reentryHtml() : `<p class="center">[You are in the <span class="r">Penalty Zone</span>.]</p>
       <p class="center">[Yesterday ended without a Daily Quest clear.]</p>
       <p class="center">[${esc(param("app") || "Instagram")} is sealed until today's <em>Daily Quest</em> is complete.]</p>
       ${param("floating") ? `<p class="center r">[Close the floating video to stop this window returning.]</p>` : ""}
       <p class="center dim">[Closing in <span class="r" id="pzT">${param("quiet") ? 2 : 5}</span>.]</p>`,
     // No way to stay: the window speaks, then closes the app. The only way through is the Daily Quest.
-    after: () => { let n = param("quiet") ? 2 : 5; const t = () => { const el = $("pzT"); if (!el || cur !== "pzone") return;
+    after: () => { if (param("reentry") || mana().reentry) return;   // Re-entry: stay, so it can be done
+      let n = param("quiet") ? 2 : 5; const t = () => { const el = $("pzT"); if (!el || cur !== "pzone") return;
       el.textContent = n; if (!param("quiet")) fx("heartbeat");
       if (n-- <= 0){ if (!param("quiet")) fx("boom"); later(() => close(() => bridge("leave")), 600); return; } later(t, 1000); }; t(); },
-    buttons: () => [["Open the System", openSystem]] },
+    buttons: () => param("reentry") || mana().reentry
+      ? [["Do it now", () => show("quest")], ["Not now", () => bridge("leave")]]
+      : [["Open the System", openSystem]] },
 };
 
 const body = document.getElementById("body"), titleEl = document.getElementById("title"),
@@ -642,6 +671,7 @@ function setAccent(rgb){ acc = rgb; document.documentElement.style.setProperty("
 function show(key){
   const v = V[key]; cur = key;
   Engine.reload(); syncClear();
+  document.body.classList.toggle("calm", !!v.calm);
   timers.forEach(clearTimeout); timers = [];
   document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.k === key));
   win.classList.remove("on", "off"); void win.offsetWidth;
@@ -654,7 +684,7 @@ function show(key){
   actions.style.display = btns.length ? "" : "none";
   const chars = charify(body);
   state = { t0: performance.now(), closing: false, visible: true };
-  if (!param("quiet")) fx("open"); const sfx = val(v.sfx); if (sfx) later(() => fx(sfx), 450);
+  if (!param("quiet") && !v.calm) fx("open"); const sfx = val(v.sfx); if (sfx && !v.calm) later(() => fx(sfx), 450);
   later(() => win.classList.add("on"), 430);
   if (val(v.noType)){ later(() => { chars.forEach(c => c.classList.add("lit")); done(); }, 620); }
   else {  // typewriter
@@ -735,7 +765,7 @@ function statusHtml(){
     <p class="row dim" style="margin-bottom:.7em"><span>EXPERIENCE</span><span class="n">[${L.into}/${L.need}]</span></p>
     ${Engine.STATS.map(s => `<p class="stat"><span>${Engine.STAT_NAMES[s]}</span><span class="n">${Engine.displayStat(s)}</span>${fp ? `<span class="plus" data-stat="${s}">+</span>` : "<span></span>"}</p>`).join("")}
     <p class="row" style="margin-top:.7em"><span class="dim">REMAINING POINTS</span><span class="n">${fp}</span></p>
-    <p class="row"><span class="dim">MANA CRYSTALS</span><span class="n">${(m => `${m.crystals}/${m.allowance}${m.penalty ? ' <span class="r">PENALTY</span>' : ""}`)(mana())}</span></p>
+    <p class="row"><span class="dim">MANA CRYSTALS</span><span class="n">${(m => `${m.crystals}/${m.allowance}${m.lantern ? " · LANTERN LIT" : m.penalty ? ' <span class="r">PENALTY</span>' : ""}`)(mana())}</span></p>
     <p class="row"><span class="dim">ACTIVE QUESTS</span><span class="n">${st.trackables.filter(t => t.lifecycle === "active").length}</span></p></div>`;
 }
 function bindStatus(){
@@ -767,7 +797,7 @@ function bindQuest(){
     const ev = Engine.log(t.id, nextValue(t, Engine.value(t.id)));
     r.querySelector(".n").textContent = Engine.progressText(t, Engine.value(t.id));
     r.classList.toggle("done", Engine.credit(t, Engine.value(t.id)) >= 1);
-    react(ev);
+    if (!reentryCheck(t)) react(ev);
   });
 }
 function routineHtml(){
@@ -785,7 +815,7 @@ function bindRoutine(){
     const ev = Engine.log(t.id, v);
     r.querySelector(".n").textContent = `[${v[i]}/${it.target}]`;
     if (v[i] >= it.target && !r.classList.contains("done")){ r.classList.add("done"); fx("check"); } else fx("count");
-    react(ev, true);
+    if (!reentryCheck(t)) react(ev, true);
   });
 }
 /* Turn engine events into sound, vibration and the next window. */
@@ -1335,12 +1365,61 @@ const param = k => params.get(k);
 /* The phone's Mana ledger (window.System, Android) or the prototype's own numbers in a browser. */
 function mana(){
   try { if (window.System) return JSON.parse(System.state()); } catch {}
-  return { crystals: Gates.state.mana, allowance: 90, penalty: false, cleared: false };
+  return { crystals: Gates.state.mana, allowance: 90, penalty: false, cleared: false, lantern: lanternLocal.lit, reentry: false, returned: 0 };
 }
 function openSystem(){ if (window.System) System.openSystem(); else show("quest"); }
 /** Tell the phone the Daily Quest is cleared. Safe to repeat (the ledger counts it once a day), so it's
     sent on every window open and every log, not only on the clear event, and can't be missed. */
 function syncClear(){ try { if (window.System && Engine.clearedToday()) System.dailyCleared(); } catch {} }
+/* ---------- The Lantern (PRD §5.13) ---------- */
+// In a browser there is no phone ledger, so the prototype keeps its own flag.
+const lanternLocal = { get lit(){ try { return +localStorage.getItem("cheyme.lantern") > Date.now(); } catch { return false; } },
+  light(){ try { localStorage.setItem("cheyme.lantern", Date.now() + 72 * 36e5); } catch {} return 1; },
+  out(){ try { localStorage.removeItem("cheyme.lantern"); } catch {} } };
+let lanternUses = 0;
+function lanternHtml(){
+  const lit = mana().lantern || lanternLocal.lit;
+  return `<div class="scroll calmlist">
+    <p>${lit ? "The Lantern is lit." : "The Lantern"}</p>
+    <p class="dim">Everything is paused: no penalties, no locks, no pop-ups, for up to 3 days or until you put it out. This never counts against you.</p>
+    ${lanternUses >= 3 ? `<p>You've needed the Lantern several times this month. Talking to a doctor or counselor could help.</p>` : ""}
+    <button class="calmlink" data-dial="14416">Call Tele-MANAS 14416<small>Free, 24×7, in many languages. Talk to a trained counsellor.</small></button>
+    <button class="calmlink" data-dial="112">Emergency: 112</button>
+    <button class="calmlink" id="breathe">Breathe with me for a minute<small>In for 4, hold for 4, out for 4, hold for 4.</small></button>
+    <p class="breath" id="breathT"></p>
+    <p class="dim" style="margin-top:.8em">If you can, one small thing:</p>
+    <p>· Drink a glass of water</p><p>· Eat something</p><p>· Step outside for a few minutes</p><p>· Message one person you trust</p>
+    ${lit ? `<button class="calmlink" id="lanternOut" style="margin-top:1em">Put the Lantern out<small>When you're ready. The System will wait.</small></button>` : ""}
+  </div>`;
+}
+function bindLantern(){
+  body.querySelectorAll("[data-dial]").forEach(b => b.onclick = () => { if (window.System?.dial) System.dial(b.dataset.dial); else location.href = "tel:" + b.dataset.dial; });
+  $("breathe").onclick = () => { const steps = ["Breathe in…", "Hold…", "Breathe out…", "Hold…"]; let i = 0;
+    const t = () => { const el = $("breathT"); if (!el || cur !== "lantern" || i >= 16) { if (el) el.textContent = ""; return; } el.textContent = steps[i++ % 4]; later(t, 4000); }; t(); };
+  $("lanternOut")?.addEventListener("click", () => { if (window.System?.putOutLantern) System.putOutLantern(); else lanternLocal.out(); rerender(); });
+}
+function lightLantern(){
+  lanternUses = window.System?.lightLantern ? System.lightLantern() : lanternLocal.light();
+  state.visible ? close(() => show("lantern")) : show("lantern");
+}
+
+/* ---------- Re-entry (PRD §5.4.3): after 3 missed days, one small objective reopens everything ---------- */
+const reentryTarget = () => Engine.todaysObjectives().slice().sort((a, b) => (a.effortMinutes || 15) - (b.effortMinutes || 15))[0];
+function reentryHtml(){
+  const t = reentryTarget();
+  return `<p class="center">[The Player has gone silent.]</p><p class="center">[The System does not forget its Player.]</p>
+    <p class="center g" style="margin-top:.5em">RE-ENTRY QUEST</p>
+    <p class="center">· One objective: <em>${esc(t ? t.name : "any quest")}</em>, any amount.</p>
+    <p class="center dim">[Reward: the door reopens. Every restriction lifts.]</p>`;
+}
+/** After a log: was that the Re-entry objective? Any progress on it reopens the door. */
+function reentryCheck(t){
+  const m = mana(), target = reentryTarget();
+  if (!m.reentry || !target || t.id !== target.id || !Engine.value(t.id)) return false;
+  if (window.System?.reentryCleared) System.reentryCleared();
+  close(() => show("returned")); return true;
+}
+
 /** Gate loot goes into the phone's ledger when there is one. */
 function bank(loot){ if (loot?.mana && window.System) loot.mana = System.earn(loot.mana); return loot; }
 
@@ -1372,6 +1451,7 @@ function countdown(){
 
 /* ---------- dock ---------- */
 const chips = document.getElementById("chips");
+document.getElementById("lanternBtn").onclick = lightLantern;
 const ORDER = ["status", "quest", "gates", "codex", "forge", "fuel", "body", "settings", "drain", "encounter", "passend", "pzone", "secret", "player", "arrived", "penalty", "levelup", "mana"];
 ORDER.map(k => [k, V[k]]).forEach(([k, v]) => {
   const c = document.createElement("button"); c.className = "chip"; c.textContent = v.label; c.dataset.k = k;
