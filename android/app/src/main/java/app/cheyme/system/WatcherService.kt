@@ -164,7 +164,8 @@ class WatcherService : Service(), OverlayController.Listener {
                 passes.remove(target)
                 overlay.show("passend", mapOf("app" to label, "intent" to pass.intention), target)
             }
-            else -> overlay.show("drain", mapOf("app" to label, "cost" to Drain.cost(target).toString()), target)
+            else -> overlay.show("drain", mapOf("app" to label, "cost" to Drain.cost(target).toString())
+                + if (SystemAccessibility.reduced(this)) mapOf("sight" to "reduced") else emptyMap(), target)
         }
     }
 

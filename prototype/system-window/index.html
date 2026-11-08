@@ -1161,7 +1161,8 @@ function passHtml(){
    <p class="center">[Mana <span class="r">${m.crystals}</span> / ${m.allowance} · ${cost} crystal${cost > 1 ? "s" : ""} per minute]</p>
    <div class="f"><div class="k">Why are you opening it?</div><input class="in" id="pI" maxlength="120" autocomplete="off" placeholder="checking DMs, bored, a video for class…"></div>
    <div class="f"><div class="k">For how long?</div><div class="opts">${[5, 10, 15].filter(x => x <= afford || x === 5).map(x => Math.min(x, afford)).map(x => opt(P.min === x, `data-min="${x}"`, x + " min")).join("")}</div></div>
-   <p class="dim" style="font-size:.7em">[Passes today: ${n}${n >= 2 ? " · the hold is longer now" : ""}]</p>${comms("woo", "pass")}`;
+   <p class="dim" style="font-size:.7em">[Passes today: ${n}${n >= 2 ? " · the hold is longer now" : ""}]</p>
+   ${param("sight") ? `<p class="center r" style="font-size:.78em">[The System's sight is reduced since your last payment. Hold both volume keys to restore it.]</p>` : ""}${comms("woo", "pass")}`;
 }
 function bindPass(){
   const i = $("pI"), b = actions.querySelector(".btn.hold");

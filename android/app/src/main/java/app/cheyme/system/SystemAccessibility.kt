@@ -22,11 +22,22 @@ class SystemAccessibility : AccessibilityService() {
     companion object {
         @Volatile var instance: SystemAccessibility? = null
         fun enabled() = instance != null
+
+        /** You turned it on at some point, and it's off now (paused for a payment app, or switched off). */
+        fun reduced(context: android.content.Context) = !enabled() &&
+            context.getSharedPreferences("a11y", MODE_PRIVATE).getBoolean("wanted", false)
+        fun pausedForPayment(context: android.content.Context) = !enabled() &&
+            context.getSharedPreferences("a11y", MODE_PRIVATE).getBoolean("paused", false)
     }
+
+    private val prefs by lazy { getSharedPreferences("a11y", MODE_PRIVATE) }
 
     private val main = Handler(Looper.getMainLooper())
 
-    override fun onServiceConnected() { instance = this }
+    override fun onServiceConnected() {
+        instance = this
+        prefs.edit().putBoolean("wanted", true).putBoolean("paused", false).apply()
+    }
     override fun onDestroy() { instance = null; super.onDestroy() }
     override fun onInterrupt() {}
 
@@ -37,6 +48,14 @@ class SystemAccessibility : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString()
+        // A payment app is opening: step aside so its anti-fraud check passes. Android only lets you
+        // switch it back on (hold both volume keys once the shortcut is set).
+        if (pkg != null && pkg in Drain.PAYMENT && event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            prefs.edit().putBoolean("paused", true).commit()
+            instance = null
+            disableSelf()
+            return
+        }
         val stateChange = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
             event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED
         if (pkg != null && pkg in Drain.browsers) {

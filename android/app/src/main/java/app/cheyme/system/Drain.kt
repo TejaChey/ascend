@@ -19,13 +19,27 @@ object Drain {
 
     const val REMOVE_DELAY_MS = 72 * 3_600_000L
 
+    /**
+     * Payment and banking apps. They refuse to run while an untrusted Accessibility service is on
+     * (an anti-fraud check), so the System switches its Accessibility off when one opens.
+     * They can never be Drain apps either.
+     */
+    val PAYMENT = setOf(
+        "com.google.android.apps.nbu.paisa.user", "com.phonepe.app", "net.one97.paytm", "in.org.npci.upiapp",
+        "com.dreamplug.androidapp", "in.amazon.mShop.android.shopping", "com.mobikwik_new", "com.freecharge.android",
+        "com.sbi.lotusintouch", "com.sbi.SBIFreedomPlus", "com.snapwork.hdfc", "com.csam.icici.bank.imobile",
+        "com.axis.mobile", "com.msf.kbank.mobile", "com.bankofbaroda.mconnect", "com.pnb.mobilebanking",
+        "com.canarabank.mobility", "com.idfcfirstbank.optimus", "com.yesbank", "com.indusind.mobile",
+        "com.fedmobile", "com.unionbankofindia.mobilebanking",
+    )
+
     /** Never blockable, whatever the Contract says. */
     val NEVER = setOf(
         "app.cheyme.system", "com.android.settings", "com.android.systemui",
         "com.google.android.dialer", "com.android.dialer", "com.android.incallui", "com.android.server.telecom",
         "com.google.android.apps.maps", "com.android.camera", "com.google.android.GoogleCamera",
         "com.android.emergency", "com.google.android.apps.safetyhub",
-    )
+    ) + PAYMENT
 
     private val DEFAULT_APPS = mapOf(
         "com.instagram.android" to App("Instagram", 1),
