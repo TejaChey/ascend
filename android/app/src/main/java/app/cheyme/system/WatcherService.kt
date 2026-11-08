@@ -50,7 +50,7 @@ class WatcherService : Service(), OverlayController.Listener {
     private lateinit var power: PowerManager
 
     /** A Gate Pass: the app stays open until [until], even if you step out and come back (docs/11 §5.1). */
-    private class Pass(val until: Long, val intention: String)
+    private class Pass(val until: Long, val intention: String, val length: Long = 5 * 60_000L)
     private val passes = mutableMapOf<String, Pass>()   // package → its pass
 
     private val tick = object : Runnable {
@@ -189,7 +189,7 @@ class WatcherService : Service(), OverlayController.Listener {
         if (!power.isInteractive || overlay.isShowing || app == packageName || app in ARRIVAL_EXEMPT || inCall()) {
             companion.render(null); return
         }
-        if (ledger.lanternLit) { companion.render(CompanionPill.State("◆ Lantern lit", "Everything is paused", "lantern")); return }
+        if (ledger.lanternLit) { companion.render(CompanionPill.State("Lantern lit", "Everything is paused", "lantern", 1f)); return }
         val mana = ledger.crystals
         val allowance = ledger.allowance.coerceAtLeast(1)
 
@@ -208,14 +208,16 @@ class WatcherService : Service(), OverlayController.Listener {
             pass != null && pass.until > now -> {
                 val left = (pass.until - now) / 1000
                 CompanionPill.State("⏱ %d:%02d   ◆ %d".format(left / 60, left % 60, mana),
-                    pass.intention.takeIf { it.isNotBlank() }?.let { "“$it”" }, manaTone)
+                    pass.intention.takeIf { it.isNotBlank() }?.let { "“$it”" }, manaTone,
+                    (pass.until - now).toFloat() / pass.length)   // ring: pass time left
             }
             gate != null && gate.until > now -> {
                 val left = (gate.until - now) / 1000
                 CompanionPill.State("⚔ %d:%02d".format(left / 60, left % 60),
-                    "${gate.boss}${if (gate.hpPct in 0..100) " · ${gate.hpPct}% HP" else ""}", "normal")
+                    "${gate.boss}${if (gate.hpPct in 0..100) " · ${gate.hpPct}% HP" else ""}", "normal",
+                    if (gate.hpPct in 0..100) gate.hpPct / 100f else 1f)   // ring: the boss's HP
             }
-            ledger.reentry -> CompanionPill.State("Re-entry Quest", "One small thing reopens everything", "penalty")
+            ledger.reentry -> CompanionPill.State("Re-entry Quest", "One small thing reopens everything", "penalty", 0f)
             else -> {
                 val (done, total) = ledger.dailyProgress()
                 val daily = when {
@@ -224,8 +226,9 @@ class WatcherService : Service(), OverlayController.Listener {
                     total > 0 -> "Daily $done/$total"
                     else -> null
                 }
-                if (ledger.inPenalty) CompanionPill.State("Penalty Zone", daily ?: "Clear today's Daily Quest", "penalty")
-                else CompanionPill.State("◆ $mana / ${ledger.allowance}", daily, manaTone)
+                if (ledger.inPenalty) CompanionPill.State("Penalty Zone", daily ?: "Clear today's Daily Quest", "penalty",
+                    if (total > 0) done.toFloat() / total else 0f)   // ring: quest progress toward lifting it
+                else CompanionPill.State("◆ $mana / ${ledger.allowance}", daily, manaTone, mana.toFloat() / allowance)   // ring: Mana left
             }
         }
         companion.render(companion.withFlash(state))
@@ -273,7 +276,7 @@ class WatcherService : Service(), OverlayController.Listener {
     override fun onEnterFor(minutes: Int, intention: String) {
         val pkg = overlay.lastShownFor ?: lastForeground ?: return
         val until = System.currentTimeMillis() + minutes.coerceIn(1, 60) * 60_000L
-        passes[pkg] = Pass(until, intention)
+        passes[pkg] = Pass(until, intention, until - System.currentTimeMillis())
         handler.postAtTime({ expire(pkg, until) }, android.os.SystemClock.uptimeMillis() + (until - System.currentTimeMillis()))
     }
 
