@@ -17,7 +17,7 @@ Every feature planned for Cheyme, grouped by system.
 | A5 | **The Ledger voice** | Templated, terse System copy in `[ panels ]`, lint-checked against banned terms | P0 |
 | A6 | **The Codex** | In-app rulebook: every Law, formula, number, contract version and change log | P0 |
 | A7 | **Hunter Rank** | E → S → National → Sovereign → Ascendant ★… (infinite) | P0 |
-| A8 | **Infinite levels** | `40 × L^1.3` XP curve, no cap | P0 |
+| A8 | **Infinite levels** | `40 × L^1.5` XP curve (steepened from 1.3), no cap | P0 |
 | A9 | **Titles** | Pattern-based titles (One Who Returned, Survivor, The Unbending…), equippable | P1 |
 | A10 | **Classes** | From the Trial of the Scribe, named from real pursuits | P2 |
 

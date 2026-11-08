@@ -12,7 +12,7 @@ const Engine = (() => {
     maxDaily: 5,                                    // objective cap per Daily Quest
     trialDays: 7, trialFactor: 0.5,                 // new trackables: half weight, no penalty
     overBonusMax: 0.2,                              // overachievement adds at most +20%
-    level: { k: 40, exp: 1.3 },                     // XP to next level = round(k * L^exp)
+    level: { k: 40, exp: 1.5 },                     // XP to next level = round(k * L^exp); was 1.3 (see curveFrom)
     pointsPerLevel: 3,                              // allocatable stat points per level
     momentumHalfLifeDays: 13,                       // Loop Habit Tracker style EMA
   };
@@ -27,23 +27,36 @@ const Engine = (() => {
     return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
   const uid = () => Math.random().toString(36).slice(2, 9);
 
+  const OLD_EXP = 1.3;   // the curve before it was steepened; see xpForNext
   let S = load();
 
   function blank() {
     return {
       v: 1,
-      player: { xpTotal: 0, statPoints: Object.fromEntries(STATS.map(s => [s, 0])), freePoints: 0, condition: "full" },
+      player: { xpTotal: 0, curveFrom: 1, statPoints: Object.fromEntries(STATS.map(s => [s, 0])), freePoints: 0, condition: "full" },
       trackables: [],
       days: {},          // dayKey -> { values: {id: value}, awarded: {id: xp}, cleared: bool }
       events: [],        // append-only log (trimmed in the prototype)
     };
   }
-  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || blank(); } catch { return blank(); } }
+  function load() {
+    let s; try { s = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch { s = blank(); }
+    if (s.player.curveFrom == null) {
+      // Saved before the steeper curve: finish the current level at the old cost, steeper after that.
+      let L = 1, left = s.player.xpTotal;
+      const old = l => Math.round(RULES.level.k * Math.pow(l, OLD_EXP));
+      while (left >= old(L)) { left -= old(L); L++; }
+      s.player.curveFrom = s.player.xpTotal > 0 ? L + 1 : 1;
+    }
+    return s;
+  }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
   function record(type, data) { S.events.push({ at: Date.now(), type, ...data }); if (S.events.length > 500) S.events.shift(); }
 
   /* ---------- levels ---------- */
-  const xpForNext = L => Math.round(RULES.level.k * Math.pow(L, RULES.level.exp));
+  /* The curve was steepened (1.3 → 1.5). Levels you'd already reached keep the old cost, so nobody's
+     level or progress bar goes backwards (INV-01): the steeper curve starts at player.curveFrom. */
+  const xpForNext = L => Math.round(RULES.level.k * Math.pow(L, L < (S.player.curveFrom || 1) ? OLD_EXP : RULES.level.exp));
   function levelInfo(total = S.player.xpTotal) {
     let L = 1, left = total;
     while (left >= xpForNext(L)) { left -= xpForNext(L); L++; }

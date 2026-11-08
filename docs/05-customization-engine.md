@@ -110,17 +110,25 @@ evidenceMult = 1.0 (Verified ◆), 1.0 (Attested ◇), 0.7 (Claimed ○)
 ### 2.3 Levels (infinite)
 
 ```
-XP needed to go from level L to L+1 = round(40 × L^1.3)
+XP needed to go from level L to L+1 = round(40 × L^1.5)
 ```
 
-| Level | Cumulative XP | ≈ days at 300 XP/day |
-|---|---|---|
-| 10 | ~3,100 | ~10 |
-| 25 | ~26,000 | ~87 |
-| 40 | ~84,000 | ~280 (end of Season 1) |
-| 100 | ~640,000 | ~6 years |
+Daily XP is capped (100 objective pot + 50 clear bonus = 150 on a perfect day), so a steeper curve means
+levels genuinely slow down instead of being out-ground with more quests.
 
-No cap. The curve is gentle enough that a level still comes every couple of weeks in year three. All constants live in a versioned `RuleSet` (§5) so they can be tuned without touching history.
+| Level | XP for the next level | XP to reach it | ≈ perfect days to reach it |
+|---|---|---|---|
+| 5 | 447 | 681 | ~5 |
+| 10 | 1,265 | 4,442 | ~30 |
+| 20 | 3,578 | 26,855 | ~179 |
+| 30 | 6,573 | 75,613 | ~504 |
+| 50 | 14,142 | 275,808 | ~1,839 |
+| 100 | 40,000 | 1,580,055 | ~10,534 |
+
+No cap. Steepened from L^1.3 on 2026-11-08 at the user's request. Players who already had XP keep the
+old cost up to the end of their current level (`player.curveFrom`), so no level or bar goes backwards
+(INV-01). Between levels, faster progress (Demon Castle floors, boss HP, Gates, shadows) keeps the
+long levels from feeling stalled. All constants live in a versioned `RuleSet` (§5) so they can be tuned without touching history.
 
 ### 2.4 Stats
 
