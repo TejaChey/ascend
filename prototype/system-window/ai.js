@@ -9,7 +9,7 @@
 const AI = (() => {
   const PRESETS = {
     off:        { label: "Off", base: "", model: "" },
-    gemini:     { label: "Gemini", base: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash",
+    gemini:     { label: "Gemini", base: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-3.8-flash",
                   note: "Free tier: prompts may be used by Google to improve its products." },
     groq:       { label: "Groq", base: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile",
                   note: "Free tier with small daily limits. Text only for this model." },
@@ -38,7 +38,21 @@ const AI = (() => {
   const enabled = () => cfg.provider !== "off" && !!cfg.key;
   function configure(c) { cfg = { ...cfg, ...c }; if (!c.model && c.provider) cfg.model = PRESETS[c.provider]?.model || ""; save(); }
 
-  async function chat(messages, { json = true, timeoutMs = 20000 } = {}) {
+  /** Model names get retired (a 404). Ask the provider what this key can use and take its newest Flash/text model. */
+  async function pickModel(p){
+    try {
+      const r = await fetch(p.base + "/models", { headers: { Authorization: "Bearer " + cfg.key } });
+      if (!r.ok) return false;
+      const ids = ((await r.json()).data || []).map(m => String(m.id).replace(/^models\//, ""))
+        .filter(id => !/tts|image|audio|live|embed|vision|guard|whisper/i.test(id));
+      const pick = ids.filter(id => /flash/i.test(id) && !/lite/i.test(id)).sort().pop()
+                || ids.filter(id => /flash|mini|instant|8b|versatile/i.test(id)).sort().pop() || ids[0];
+      if (!pick || pick === cfg.model) return false;
+      cfg.model = pick; save(); return true;
+    } catch { return false; }
+  }
+
+  async function chat(messages, { json = true, timeoutMs = 20000, retried = false } = {}) {
     if (!enabled()) throw new Error("AI link is off");
     const n = cfg.used[today()] || 0;
     if (n >= DAILY_CAP) throw new Error("Daily AI limit reached");
@@ -52,6 +66,7 @@ const AI = (() => {
         body: JSON.stringify({ model: cfg.model || p.model, messages, temperature: 0.2,
                                ...(json ? { response_format: { type: "json_object" } } : {}) }),
       });
+      if (res.status === 404 && !retried && await pickModel(p)) return chat(messages, { json, timeoutMs, retried: true });
       if (!res.ok) throw new Error(`${p.label} ${res.status}`);
       const data = await res.json();
       const text = data.choices?.[0]?.message?.content || "";
