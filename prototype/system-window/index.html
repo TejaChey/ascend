@@ -198,6 +198,25 @@ body.paged #page{display:block}
 #pgBody .dimrow .ln{color:var(--label2)}
 #pgBody .chev{width:8px;height:14px;fill:none;stroke:var(--label3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #pgBody .lockic{width:14px;height:16px;fill:none;stroke:var(--label3);stroke-width:1.6;flex:none}
+/* the hero card on Status: your current form, title, level and the path of forms */
+#pgBody .hero{background:var(--material);border-radius:16px;padding:16px;margin:0 0 24px}
+#pgBody .hero-top{display:flex;align-items:center;gap:16px}
+#pgBody .hero-name{font:600 22px/28px var(--display);color:var(--label)}
+#pgBody .hero-title{font:400 15px/20px var(--sys);color:rgb(var(--tint))}
+#pgBody .hero-lv{font:400 13px/18px var(--sys);color:var(--label2);margin-top:2px}
+#pgBody .hero-xp{display:flex;justify-content:space-between;font:400 13px/18px var(--sys);color:var(--label2)}
+#pgBody .forms{display:flex;align-items:center;margin-top:14px}
+#pgBody .formline{flex:1;height:1px;background:var(--sep)}
+.form{position:relative;flex:none;width:30px;height:30px;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+  background:rgba(118,118,128,.3);font:600 12px var(--sys);color:var(--label2)}
+.form img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.form img+b{display:none}
+.form.locked img{filter:brightness(.15) grayscale(1)}
+.form.now{box-shadow:0 0 0 2px rgb(var(--tint))}
+.form.big{width:76px;height:76px;box-shadow:0 0 0 2px rgba(var(--tint),.9),0 0 18px rgba(var(--tint),.45)}
+.formup{display:grid;place-items:center;margin:.2em 0 .6em}
+.formup .form.big{width:7em;height:7em;box-shadow:0 0 0 1.5px rgba(var(--acc),.95),0 0 24px rgba(var(--acc),.6)}
+
 /* segmented control (segmented-controls.md): equal segments, the selected one a raised lighter fill */
 #pgBody .segc{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--material);box-shadow:inset 0 0 0 100px rgba(118,118,128,.18);border-radius:9px;padding:2px;margin:0 0 20px}
 #pgBody .segc button{all:unset;text-align:center;font:500 13px/28px var(--sys);color:var(--label);border-radius:7px;cursor:pointer;transition:background .2s}
@@ -826,7 +845,9 @@ const V = {
     html: () => {
       const e = pendingLevel || { from: 14, to: 15, points: 3, gains: { INT: 2, STR: 1 } }; pendingLevel = null;
       const g = Object.entries(e.gains || {}).map(([s, n]) => `${s} <span class="g">+${n}</span>`).join(" &nbsp;·&nbsp; ");
-      return `<p class="center">[You have <em>leveled up</em>!]</p><p class="center" style="opacity:.9">Lv. ${e.from} → ${e.to}</p>${g ? `<p class="center" style="opacity:.9">${g}</p>` : ""}
+      const fNew = formIndex(e.to), changed = fNew > formIndex(e.from);
+      const form = changed ? `<div class="formup">${formPic(fNew, "big")}</div><p class="center">[Your form has changed: <em>${esc(FORMS[fNew].title)}</em>.]</p>` : "";
+      return `${form}<p class="center">[You have <em>leveled up</em>!]</p><p class="center" style="opacity:.9">Lv. ${e.from} → ${e.to}</p>${g ? `<p class="center" style="opacity:.9">${g}</p>` : ""}
               <p class="center dim">[+${e.points} stat points to allocate.]</p>`; },
     buttons: () => [[OVERLAY ? "Close" : "Status", () => OVERLAY ? null : show("status")]] },
   mana: { label: "Mana depleted (over app)", title: "ALERT", accent: [70,160,255], overApp: true, sfx: () => param("quiet") ? null : "alarm", noType: () => !!param("quiet"),
@@ -1027,13 +1048,30 @@ function seed(){
   try { localStorage.setItem("cheyme.starter", STARTER_VERSION); } catch {}
 }
 
+/* Your form: the portrait grows with your level, from the weakest hunter to the Shadow Monarch.
+   Levels follow the curve in docs/05: Level 5 is about a week in, 10 a month, 20 half a year, 40 a few years. */
+const FORMS = [
+  { at: 1, title: "The Weakest Hunter", rank: "E-Rank" }, { at: 5, title: "Reawakened", rank: "The Player" },
+  { at: 10, title: "The Player", rank: "Leveling alone" }, { at: 15, title: "Necromancer", rank: "Job Change" },
+  { at: 25, title: "S-Rank Hunter", rank: "Korea's tenth" }, { at: 40, title: "Shadow Monarch", rank: "King of the Dead" }];
+const formIndex = lv => FORMS.reduce((i, f, k) => lv >= f.at ? k : i, 0);
+const formPic = (i, cls = "") => { const src = (window.SKIN_FORMS || [])[i];
+  return `<span class="form ${cls}">${src ? `<img src="${src}" alt="" onerror="this.remove()">` : ""}<b>${i + 1}</b></span>`; };
+function heroHtml(L){
+  const i = formIndex(L.level), f = FORMS[i], next = FORMS[i + 1];
+  return `<div class="hero">
+      <div class="hero-top">${formPic(i, "big")}
+        <div class="hero-id"><div class="hero-name">${esc(profile.name)}</div><div class="hero-title">${esc(f.title)}</div>
+          <div class="hero-lv">Level ${L.level}</div></div></div>
+      <div class="xpbar"><i style="width:${(L.into / L.need * 100).toFixed(1)}%"></i></div>
+      <div class="hero-xp"><span>${L.into} / ${L.need} XP</span><span>${next ? `Next form at Level ${next.at}` : "Final form"}</span></div>
+      <div class="forms">${FORMS.map((x, k) => formPic(k, k > i ? "locked" : k === i ? "now" : "")).join('<i class="formline"></i>')}</div>
+    </div>`;
+}
 function statusHtml(){
   const st = Engine.state, L = Engine.levelInfo(), fp = st.player.freePoints;
   const cap = w => w.charAt(0) + w.slice(1).toLowerCase();   // Title Case labels on app pages (writing.md)
-  return `<div class="scroll">
-    <p class="row"><span><span class="dim">Name</span>&nbsp; ${esc(profile.name)}</span><span><span class="dim">Level</span>&nbsp; <span class="lvl">${L.level}</span></span></p>
-    <div class="xpbar"><i style="width:${(L.into / L.need * 100).toFixed(1)}%"></i></div>
-    <p class="row dim" style="margin-bottom:.7em"><span>Experience</span><span class="n">${L.into} / ${L.need}</span></p>
+  return `${heroHtml(L)}<div class="scroll">
     ${Engine.STATS.map(s => `<p class="stat"><span>${cap(Engine.STAT_NAMES[s])}</span><span class="n">${Engine.displayStat(s)}</span>${fp ? `<span class="plus" data-stat="${s}">+</span>` : "<span></span>"}</p>`).join("")}
     <p class="row" style="margin-top:.7em"><span class="dim">Points to spend</span><span class="n">${fp}</span></p>
     <p class="row"><span class="dim">Mana crystals</span><span class="n">${(m => `${m.crystals} / ${m.allowance}${m.lantern ? " · Lantern lit" : m.penalty ? ' <span class="r">Penalty</span>' : ""}`)(mana())}</span></p>
