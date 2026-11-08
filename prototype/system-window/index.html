@@ -13,7 +13,7 @@
   --ink: 232,244,255;
   --red: 255,59,92;
   --green: 63,224,160;
-  --dock-h: 116px;
+  --dock-h: 74px;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 /* a long press must never start a text selection (it cancels hold buttons on Android) */
@@ -116,6 +116,15 @@ body{background:radial-gradient(120% 80% at 50% 35%,#0a1a36 0%,#040914 55%,#0102
 /* ---------- dock ---------- */
 .dock{position:fixed;left:0;right:0;bottom:0;height:var(--dock-h);padding:10px 12px calc(10px + env(safe-area-inset-bottom));
   background:linear-gradient(#0000,#000c 30%);display:flex;flex-direction:column;gap:8px;z-index:5}
+/* navigation: five line-art tabs, glowing like the window frame */
+.dock{flex-direction:row !important;justify-content:space-around;align-items:center;gap:0 !important}
+.nav{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;cursor:pointer;
+  color:rgba(170,205,240,.55);font:500 10px Jost,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:6px 0}
+.nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+.nav.active{color:#eaf6ff;text-shadow:0 0 8px rgba(var(--acc),.9)}
+.nav.active svg{filter:drop-shadow(0 0 4px rgba(var(--acc),1)) drop-shadow(0 0 10px rgba(var(--acc),.6))}
+.nav.active::after{content:"";width:22px;height:2px;background:rgb(var(--acc));box-shadow:0 0 8px rgb(var(--acc));margin-top:2px}
+body.app #gate{display:none}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;font:500 13px Jost;letter-spacing:.06em;color:#dbeeff;padding:9px 14px;border-radius:999px;cursor:pointer;
@@ -229,14 +238,13 @@ body.overlay #stage{inset:0}
   </div>
 </div>
 
-<div class="dock">
-  <div class="chips" id="chips"></div>
-  <div class="toggles">
-    <button class="tog" id="tSound" aria-pressed="true">Sound on</button>
-    <button class="tog" id="tVib" aria-pressed="true">Vibration on</button>
-    <button class="tog" id="tReplay">Replay</button>
-  </div>
-</div>
+<nav class="dock" aria-label="The System">
+  <button class="nav" data-k="status"><svg viewBox="0 0 24 24"><path d="M5 19V13M10 19V9M15 19V11M20 19V5M3 21h18"/></svg><span>Status</span></button>
+  <button class="nav" data-k="quest"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5z M8 8h6M8 12h6M8 16h6"/><path d="M16 7h2v2h-2zM16 11h2v2h-2zM16 15h2v2h-2z"/></svg><span>Quest</span></button>
+  <button class="nav" data-k="gates"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="6" ry="9"/><path d="M12 6c2 2 2 10 0 12M12 6c-2 2-2 10 0 12"/></svg><span>Gates</span></button>
+  <button class="nav" data-k="codex"><svg viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg><span>Codex</span></button>
+  <button class="nav" data-k="settings"><svg viewBox="0 0 24 24"><path d="M12 2l8.66 5v10L12 22l-8.66-5V7z"/><circle cx="12" cy="12" r="3.2"/></svg><span>Settings</span></button>
+</nav>
 
 <script src="engine.js"></script>
 <script src="templates.js"></script>
@@ -587,17 +595,17 @@ function frame(now){
 const V = {
   secret: { label: "Secret Quest", title: "NOTIFICATION", accent: [70,160,255],
     html: `<p class="center">[The Secret Quest:</p><p class="center"><em>“The Courage to Begin.”</em>]</p>`,
-    bigcheck: true },
+    bigcheck: true, buttons: () => [["Continue", () => show("player")]] },
   player: { label: "Become a Player", title: "NOTIFICATION", accent: [70,160,255],
     html: `<p>[You have met the conditions to become a <em>Player</em>.</p><p>Will you accept?]</p>`,
-    buttons: [["Yes", () => show("arrived")], ["No", () => show("declined")]] },
+    buttons: () => [["Yes", () => window.Setup && !setupDone() ? show("setup") : show("arrived")], ["No", () => show("declined")]] },
   declined: { hidden: true, title: "NOTIFICATION", accent: [70,160,255],
     html: `<p>[The System will remain <span class="r">dormant</span>.</p><p>It will ask again when you are ready.]</p>`,
     buttons: [["Return", () => show("player")]] },
   arrived: { label: "Quest arrived", title: "NOTIFICATION", accent: [70,160,255],
     html: `<p class="li"><span class="dot">•</span><span class="t">[You’ve become a Player.]</span><span class="box" data-tick></span></p>
            <p class="li"><span class="dot">•</span><span class="t">[Daily Quest: <em>Preparation of the Bearer has arrived.</em>]</span><span class="box" data-tick></span></p>`,
-    after: ticks },
+    after: () => { ticks(); later(() => close(() => show("status")), 3400); } },
   status: { label: "Status", title: "STATUS", accent: [70,160,255], noType: true,
     html: statusHtml, after: bindStatus,
     buttons: () => [["Daily Quest", () => show("quest")], ["Forge", () => show("forge")]] },
@@ -683,6 +691,9 @@ const V = {
       <p class="center">[${esc(param("app") || "Instagram")} is sealed until <em>04:00</em>.]</p>
       <p class="center dim">[Clear the Daily Quest (+15) or a Gate to earn more.]</p>${comms("woo", "wall")}`,
     buttons: () => [["Leave", () => bridge("leave")], ["Open the System", openSystem]] },
+  setup: { hidden: true, title: "THE CONTRACT", accent: [70,160,255], noType: true,
+    html: setupHtml, after: bindSetup,
+    buttons: () => setupReady() ? [["Begin", beginSystem]] : [] },
   lantern: { label: "Lantern", title: "THE LANTERN", accent: [255,190,110], noType: true, calm: true,
     html: lanternHtml, after: bindLantern,
     buttons: () => [["Close", () => OVERLAY ? null : show("status")]] },
@@ -731,7 +742,9 @@ function show(key){
   Engine.reload(); syncClear();
   document.body.classList.toggle("calm", !!v.calm);
   timers.forEach(clearTimeout); timers = [];
-  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.k === key));
+  const tab = { routine: "quest", forge: "quest", acquired: "quest", clear: "quest", returned: "quest", brief: "gates", entered: "gates",
+    dungeon: "gates", gclear: "gates", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[key] || key;
+  document.querySelectorAll(".nav").forEach(c => c.classList.toggle("active", c.dataset.k === tab));
   win.classList.remove("on", "off"); void win.offsetWidth;
   const val = x => typeof x === "function" ? x() : x;
   setAccent(val(v.accent)); portalRgb = val(v.portal) || null;
@@ -1386,6 +1399,14 @@ function settingsHtml(){
    <div class="f"><div class="k">Feedback</div><div class="opts">${opt(A.on, 'data-t="sound"', "Sound")}${opt(H.on, 'data-t="vib"', "Vibration")}</div></div>
    <div class="f"><div class="k">Your data</div><div class="opts">${opt(false, 'id="sExp"', "Export")}<label class="opt">Import<input type="file" id="sImp" accept="application/json,.json" hidden></label></div>
      <p class="dim msg">Quests, food, Gates and settings live only on this device. Export saves them as a file you own. The API key is never included.</p></div>
+   ${window.Setup ? `<div class="f"><div class="k">The System's sight</div><div class="opts">${opt(false, 'id="sSetup"', "Permissions")}</div></div>` : ""}
+   <div class="f"><div class="k">Developer</div>
+     <p class="dim msg">[Preview any window.]</p>
+     <div class="opts">${PREVIEW.map(k => opt(false, `data-preview="${k}"`, V[k].label || k)).join("")}</div>
+     ${window.Setup ? `<p class="dim msg" style="margin-top:.6em">[Over another app, in 5 seconds:]</p>
+       <div class="opts">${["drain", "pzone", "levelup", "quest"].map(k => opt(false, `data-test="${k}"`, V[k].label || k)).join("")}</div>
+       ${(() => { try { return JSON.parse(Setup.status()).debug; } catch { return false; } })() ? `<div class="opts" style="margin-top:.6em">${opt(false, 'id="sDev"', "Developer screen")}</div>` : ""}` : ""}
+   </div>
    <div class="msg" id="sMsg">${esc(sMsg)}</div></div>`;
 }
 function bindSettings(){
@@ -1396,7 +1417,11 @@ function bindSettings(){
   $("sDrain")?.addEventListener("click", () => { fx("click"); close(() => show("drainset")); });
   $("sAi").onclick = () => { fx("click"); aiBack = "settings"; close(() => show("ailink")); };
   $("sForget")?.addEventListener("click", () => { AI.forget(); sMsg = "[Key removed from this device.]"; fx("check"); rerender(); });
-  body.querySelectorAll("[data-t]").forEach(el => el.onclick = () => { (el.dataset.t === "sound" ? tS : tV).click(); fx("click"); rerender(); });
+  body.querySelectorAll("[data-t]").forEach(el => el.onclick = () => { if (el.dataset.t === "sound") A.on = !A.on; else H.on = !H.on; fx("click"); rerender(); });
+  body.querySelectorAll("[data-preview]").forEach(el => el.onclick = () => { fx("click"); close(() => show(el.dataset.preview)); });
+  body.querySelectorAll("[data-test]").forEach(el => el.onclick = () => { Setup.test(el.dataset.test); sMsg = "[Switch to any app: the window appears in 5 seconds.]"; rerender(); });
+  $("sDev")?.addEventListener("click", () => Setup.dev());
+  $("sSetup")?.addEventListener("click", () => { fx("click"); close(() => show("setup")); });
   body.querySelectorAll("[data-art]").forEach(el => el.onclick = () => { fx("click"); profile.art = el.dataset.art; saveProfile(); rerender(); });
   $("sExp").onclick = exportData;
   $("sImp").onchange = e => e.target.files[0] && importData(e.target.files[0]);
@@ -1451,6 +1476,41 @@ function syncClear(){
     System.reportDaily?.(objs.filter(t => Engine.credit(t, Engine.value(t.id)) >= 1).length, objs.length);
   } catch {}
 }
+/* ---------- First-run setup, in the System's voice ---------- */
+const SETUP_STEPS = [
+  { k: "overlay", need: true, t: "Sight over your other apps", d: "So its windows can appear over Instagram, YouTube and X." },
+  { k: "usage", need: true, t: "Knowledge of which app is open", d: "So it knows when a Drain app opens. Nothing else is read." },
+  { k: "notifications", t: "Leave to send notices", d: "The quiet note that says the System is watching." },
+  { k: "battery", t: "Freedom from battery limits", d: "So your phone doesn't put the System to sleep." },
+  { k: "autostart", t: "Leave to wake on its own", d: "Your phone's brand needs this, or the System stops after a while." },
+  { k: "accessibility", t: "Instant sight", d: "Recommended. Closes locked apps properly and sees Instagram, YouTube and X in browsers. Steps aside for payment apps." },
+];
+const setupStatus = () => { try { return JSON.parse(Setup.status()); } catch { return {}; } };
+const setupReady = () => { const st = setupStatus(); return !!(st.overlay && st.usage); };
+function setupHtml(){
+  const st = setupStatus();
+  const rows = SETUP_STEPS.filter(x => x.k !== "autostart" || st.autostart).map(x => {
+    const ok = x.k === "autostart" ? null : !!st[x.k];
+    return `<p class="li" data-grant="${x.k}" style="cursor:pointer"><span class="dot">•</span><span class="t">[${esc(x.t)}${x.need ? "" : ""}]<br><span class="dim" style="font-size:.78em">${esc(x.d)}</span></span>
+      ${ok === null ? '<span class="dim">›</span>' : `<span class="box ${ok ? "ok" : ""}"></span>`}</p>`; }).join("");
+  return `<p class="center">[The System requires the following to watch over its Player.]</p>
+    <div class="scroll" style="margin-top:.4em">${rows}</div>
+    <p class="center dim" style="font-size:.75em;margin-top:.5em">${setupReady() ? "[Tap Begin when you're ready.]" : "[The first two are required. Tap one to grant it.]"}</p>`;
+}
+function bindSetup(){ body.querySelectorAll("[data-grant]").forEach(el => el.onclick = () => { fx("click"); Setup.open(el.dataset.grant); }); }
+function beginSystem(){
+  Setup.start();
+  try { localStorage.setItem("cheyme.setup", "1"); } catch {}
+  show("arrived");
+}
+/* The app came back to the front (e.g. from a settings screen): refresh the setup ticks. */
+window.systemResume = () => { if (cur === "setup") rerender(); else if (cur === "settings") rerender(); };
+/* Android Back: close the window back to Status; at Status, let the app go to the background. */
+window.systemBack = () => {
+  if (!state.visible || cur === "status" || cur === "setup" || cur === "secret" || cur === "player") return false;
+  close(() => show("status")); return true;
+};
+
 /* ---------- The Lantern (PRD §5.13) ---------- */
 // In a browser there is no phone ledger, so the prototype keeps its own flag.
 const lanternLocal = { get lit(){ try { return +localStorage.getItem("cheyme.lantern") > Date.now(); } catch { return false; } },
@@ -1531,18 +1591,15 @@ function countdown(){
 }
 
 /* ---------- dock ---------- */
-const chips = document.getElementById("chips");
-document.getElementById("lanternBtn").onclick = lightLantern;
-const ORDER = ["status", "quest", "gates", "codex", "forge", "fuel", "body", "settings", "drain", "encounter", "passend", "pzone", "secret", "player", "arrived", "penalty", "levelup", "mana"];
-ORDER.map(k => [k, V[k]]).forEach(([k, v]) => {
-  const c = document.createElement("button"); c.className = "chip"; c.textContent = v.label; c.dataset.k = k;
-  c.onclick = () => { if (state.visible) close(() => show(k)); else show(k); };
-  chips.appendChild(c);
+/* ---------- navigation ---------- */
+document.querySelectorAll(".nav").forEach(b => b.onclick = () => {
+  const k = b.dataset.k; fx("click");
+  if (cur === k && state.visible) return;
+  state.visible ? close(() => show(k)) : show(k);
 });
-const tS = document.getElementById("tSound"), tV = document.getElementById("tVib");
-tS.onclick = () => { A.on = !A.on; tS.setAttribute("aria-pressed", A.on); tS.textContent = "Sound " + (A.on ? "on" : "off"); };
-tV.onclick = () => { H.on = !H.on; tV.setAttribute("aria-pressed", H.on); tV.textContent = "Vibration " + (H.on ? "on" : "off"); };
-document.getElementById("tReplay").onclick = () => cur && (state.visible ? close(() => show(cur)) : show(cur));
+// Developer previews (Settings): every window, including the ones that appear over other apps.
+const PREVIEW = ["drain", "encounter", "passend", "pzone", "mana", "secret", "player", "arrived", "penalty", "levelup", "forge", "fuel", "body", "lantern"];
+const setupDone = () => { try { return localStorage.getItem("cheyme.setup") === "1"; } catch { return false; } };
 
 const OVERLAY = param("overlay") === "1";
 
@@ -1568,6 +1625,12 @@ if (OVERLAY){
     if (!win.contains(e.target) && !["drain", "penalty", "encounter", "passend", "mana", "pzone"].includes(cur)) close();   // blocking windows must be answered
   });
   A.init(); resize(); requestAnimationFrame(frame); show(param("v") || "drain");
+} else if (param("app") === "1") {
+  // The Android app: no awaken tap (sound is allowed). First run tells the story and asks for its
+  // permissions; after that it opens on Status, or on the setup if something was revoked.
+  document.body.classList.add("app"); document.getElementById("gate").remove();
+  A.init(); resize(); requestAnimationFrame(frame);
+  show(!setupDone() ? "secret" : setupReady() ? "status" : "setup");
 } else {
   document.getElementById("gate").addEventListener("click", e => {
     A.init(); e.currentTarget.remove(); show("secret");

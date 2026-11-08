@@ -96,6 +96,9 @@ class SystemAccessibility : AccessibilityService() {
     private fun inFront(pkg: String) = rootInActiveWindow?.packageName == pkg
     private fun floating(pkg: String) = windows.any { it.isInPictureInPictureMode && it.root?.packageName == pkg }
 
+    /** Does [pkg] have any window on screen right now (full, split, floating or PiP)? */
+    fun hasWindow(pkg: String) = runCatching { windows.any { it.root?.packageName == pkg } }.getOrDefault(true)
+
     /** Back out of [pkg] until it's gone from the front (at most 6 presses), end any floating window, then Home. */
     fun sendAway(pkg: String) {
         busyUntil = SystemClock.uptimeMillis() + 8_000

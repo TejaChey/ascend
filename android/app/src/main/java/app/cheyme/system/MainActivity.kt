@@ -25,15 +25,29 @@ import android.widget.TextView
 class MainActivity : Activity() {
 
     companion object {
-        /** Open straight into the System UI (from the Penalty Zone window). */
+        /** Open straight into the System UI (from the Penalty Zone window). Now the default anyway. */
         const val EXTRA_FULL = "full"
+        /** Open the developer screen (permissions, test pop-ups, debug buttons) instead of the System. */
+        const val EXTRA_DEV = "dev"
     }
+
+    private var web: WebView? = null
 
     private lateinit var status: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Drain.load(this)   // your Drain apps and sites, from Settings
+        // The app opens straight into the System: Status, or the first-run setup. The plain developer
+        // screen is only reachable from Settings → Developer.
+        if (intent?.getBooleanExtra(EXTRA_DEV, false) == true) devScreen()
+        else {
+            if (Permissions.ready(this)) WatcherService.start(this)
+            openFull()
+        }
+    }
+
+    private fun devScreen() {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 32, 48, 48)
@@ -86,10 +100,15 @@ class MainActivity : Activity() {
             v.setPadding(0, bars.top, 0, bars.bottom); insets
         }
         setContentView(scroll)
-        if (intent?.getBooleanExtra(EXTRA_FULL, false) == true) openFull()
+        refresh()
     }
 
-    override fun onResume() { super.onResume(); refresh() }
+    override fun onResume() {
+        super.onResume()
+        if (::status.isInitialized) refresh()
+        // back from a settings screen: let the System re-check what's been granted
+        web?.evaluateJavascript("window.systemResume && window.systemResume()", null)
+    }
 
     private fun refresh() {
         val mana = ManaLedger(ManaLedger.prefs(this))
@@ -126,13 +145,29 @@ class MainActivity : Activity() {
             isHapticFeedbackEnabled = false
             addJavascriptInterface(Vault(this@MainActivity), "Vault")   // the user's API key, Keystore-encrypted
             addJavascriptInterface(SystemBridge(this@MainActivity), "System")   // Mana, Daily Quest clears
-            loadUrl("file:///android_asset/system-window/index.html")
+            addJavascriptInterface(SetupBridge(this@MainActivity) {
+                startActivity(Intent(this@MainActivity, MainActivity::class.java).putExtra(EXTRA_DEV, true))
+            }, "Setup")   // first-run setup and Settings
+            loadUrl("file:///android_asset/system-window/index.html?app=1")
         }
-        setContentView(web)
+        this.web = web
+        web.setBackgroundColor(Color.rgb(2, 4, 10))
+        // Edge to edge on Android 15+: a WebView ignores its own padding, so a container keeps the page
+        // clear of the status and navigation bars.
+        val frame = android.widget.FrameLayout(this).apply { setBackgroundColor(Color.rgb(2, 4, 10)); addView(web) }
+        ViewCompat.setOnApplyWindowInsetsListener(frame) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(0, bars.top, 0, bars.bottom); insets
+        }
+        setContentView(frame)
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        recreate()
+        // Back: the System handles it (close a window, back to Status); at Status, leave the app.
+        val w = web ?: return super.onBackPressed()
+        w.evaluateJavascript("window.systemBack ? window.systemBack() : false") { handled ->
+            if (handled != "true") moveTaskToBack(true)
+        }
     }
 }

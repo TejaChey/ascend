@@ -104,7 +104,19 @@ class WatcherService : Service(), OverlayController.Listener {
 
     /** Drain apps on screen right now: full screen, floating window, split screen or picture-in-picture. */
     private val visible = mutableMapOf<String, Boolean>()
-    private fun onScreen(pkg: String) = pkg == lastForeground || visible[pkg] == true
+    private fun onScreen(pkg: String) = pkg == lastForeground || floatingNow(pkg)
+    private val seenAt = mutableMapOf<String, Long>()
+
+    /**
+     * Is [pkg] really still on screen behind the app in front (floating window, PiP)? A killed app never
+     * logs "stopped", so the history alone can leave a ghost. With Accessibility on, its windows decide;
+     * otherwise only trust activity from the last few minutes.
+     */
+    private fun floatingNow(pkg: String): Boolean {
+        if (visible[pkg] != true) return false
+        SystemAccessibility.instance?.let { a11y -> return a11y.hasWindow(pkg) }
+        return System.currentTimeMillis() - (seenAt[pkg] ?: 0) < 5 * 60_000L
+    }
 
     private fun poll() {
         val now = System.currentTimeMillis()
@@ -117,7 +129,7 @@ class WatcherService : Service(), OverlayController.Listener {
             if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED) fg = e.packageName
             // A floating or PiP window is paused, not stopped: it's still on screen and still playing.
             if (Drain.label(e.packageName) != null) when (e.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED, UsageEvents.Event.ACTIVITY_PAUSED -> visible[e.packageName] = true
+                UsageEvents.Event.ACTIVITY_RESUMED, UsageEvents.Event.ACTIVITY_PAUSED -> { visible[e.packageName] = true; seenAt[e.packageName] = e.timeStamp }
                 UsageEvents.Event.ACTIVITY_STOPPED -> visible[e.packageName] = false
             }
         }
@@ -146,7 +158,7 @@ class WatcherService : Service(), OverlayController.Listener {
 
         // The Drain app to judge: the one in front, else one floating over whatever is in front.
         val target = if (Drain.label(cur) != null) cur
-            else visible.filterValues { it }.keys.firstOrNull { Drain.label(it) != null } ?: return
+            else visible.filterValues { it }.keys.firstOrNull { Drain.label(it) != null && floatingNow(it) } ?: return
         val label = Drain.label(target) ?: return
 
         // On screen on a pass, with the screen on: every second costs Mana.
@@ -203,7 +215,7 @@ class WatcherService : Service(), OverlayController.Listener {
         val manaTone = when (band) { 0 -> "low"; 1 -> "warn"; else -> "normal" }
 
         val target = lastForeground?.takeIf { Drain.label(it) != null }
-            ?: visible.filterValues { it }.keys.firstOrNull { Drain.label(it) != null }
+            ?: visible.filterValues { it }.keys.firstOrNull { Drain.label(it) != null && floatingNow(it) }
         val pass = target?.let { passes[it] }
         val gate = ledger.gate()
         fun clock(ms: Long) = (ms / 1000).let { "%d:%02d".format(it / 60, it % 60) }
