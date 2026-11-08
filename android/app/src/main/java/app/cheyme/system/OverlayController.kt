@@ -18,6 +18,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Shows a System window on top of whatever app is open, using the same HTML as the
@@ -53,36 +54,53 @@ class OverlayController(private val context: Context) {
 
     fun canDraw(): Boolean = Settings.canDrawOverlays(context)
 
-    /** [variant] is a window key from the prototype: drain, arrived, levelup, penalty, quest, status… */
+    /**
+     * One warm WebView, reused for every window: building a WebView and loading the page costs a few
+     * hundred milliseconds, which is the lag before a pop-up. After the first, a pop-up only tells the
+     * already-loaded page which window to show (window.systemOpen).
+     */
+    private var web: WebView? = null
+    @Volatile private var pageReady = false
+
     @SuppressLint("SetJavaScriptEnabled")
+    private fun warmView(): WebView = web ?: WebView(context).apply {
+        setBackgroundColor(Color.TRANSPARENT)
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.mediaPlaybackRequiresUserGesture = false   // the "ding" plays without a tap
+        addJavascriptInterface(Bridge(), "Android")
+        // Page errors go to logcat (tag CheymeJS) so on-device problems can be read without screenshots.
+        webChromeClient = object : android.webkit.WebChromeClient() {
+            override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean {
+                DebugLog.add(context, "CheymeJS", "${m.messageLevel()} ${m.message()} @${m.sourceId()?.substringAfterLast('/')}:${m.lineNumber()}")
+                return true
+            }
+        }
+        // Hold buttons need long presses: don't let the WebView turn them into text selection.
+        setOnLongClickListener { true }
+        isHapticFeedbackEnabled = false
+        addJavascriptInterface(SystemBridge(context) { hide() }, "System")
+        webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) { pageReady = true }
+        }
+    }.also { web = it }
+
+    /** [variant] is a window key from the prototype: drain, arrived, levelup, penalty, quest, status… */
     fun show(variant: String, extra: Map<String, String> = emptyMap(), forPackage: String? = null) = main.post {
         if (!canDraw() || view != null) return@post
         shownFor = forPackage
         shownFloating = extra["floating"] == "1"
         if (forPackage != null) lastShownFor = forPackage
-        android.util.Log.i("Cheyme", "show $variant $extra")
-        val web = WebView(context).apply {
-            setBackgroundColor(Color.TRANSPARENT)
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.mediaPlaybackRequiresUserGesture = false   // the "ding" plays without a tap
-            addJavascriptInterface(Bridge(), "Android")
-            // Page errors go to logcat (tag CheymeJS) so on-device problems can be read without screenshots.
-            webChromeClient = object : android.webkit.WebChromeClient() {
-                override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean {
-                    android.util.Log.i("CheymeJS", "${m.messageLevel()} ${m.message()} @${m.sourceId()?.substringAfterLast('/')}:${m.lineNumber()}")
-                    return true
-                }
-            }
-            // Hold buttons need long presses: don't let the WebView turn them into text selection.
-            setOnLongClickListener { true }
-            isHapticFeedbackEnabled = false
-            addJavascriptInterface(SystemBridge(context) { hide() }, "System")
-            webViewClient = WebViewClient()
+        DebugLog.add(context, "Cheyme", "show $variant $extra")
+        val all = mapOf("overlay" to "1", "v" to variant) + extra
+        val w = warmView()
+        if (pageReady) {
+            w.onResume()
+            w.evaluateJavascript("window.systemOpen(${JSONObject(all as Map<*, *>)})", null)
+        } else {
+            val query = all.entries.joinToString("&") { "${it.key}=${Uri.encode(it.value)}" }
+            w.loadUrl("file:///android_asset/system-window/index.html?$query")
         }
-        val query = (mapOf("overlay" to "1", "v" to variant) + extra)
-            .entries.joinToString("&") { "${it.key}=${Uri.encode(it.value)}" }
-        web.loadUrl("file:///android_asset/system-window/index.html?$query")
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -102,13 +120,18 @@ class OverlayController(private val context: Context) {
             // The Gate Pass has a text field: shrink the window above the keyboard instead of hiding the buttons.
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
-        wm.addView(web, params)
-        view = web
+        wm.addView(w, params)
+        view = w
     }
 
     fun hide() = main.post {
         shownFor = null
-        view?.let { runCatching { wm.removeView(it) }; it.destroy() }
+        view?.let {
+            runCatching { wm.removeView(it) }
+            // Keep the page loaded for next time, but quiet: stop its timers and drawing.
+            it.evaluateJavascript("window.systemIdle && window.systemIdle()", null)
+            it.onPause()
+        }
         view = null
         listener?.onClosed()
     }

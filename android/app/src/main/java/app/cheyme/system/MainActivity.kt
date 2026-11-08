@@ -117,7 +117,7 @@ class MainActivity : Activity() {
             // Page errors go to logcat (tag CheymeJS) so on-device problems can be read without screenshots.
             webChromeClient = object : android.webkit.WebChromeClient() {
                 override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean {
-                    android.util.Log.i("CheymeJS", "${m.messageLevel()} ${m.message()} @${m.sourceId()?.substringAfterLast('/')}:${m.lineNumber()}")
+                    DebugLog.add(this@MainActivity, "CheymeJS", "${m.messageLevel()} ${m.message()} @${m.sourceId()?.substringAfterLast('/')}:${m.lineNumber()}")
                     return true
                 }
             }

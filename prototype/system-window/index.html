@@ -346,10 +346,11 @@ const fx = n => { A.sfx(n); H.buzz(n); };
    FRAME RENDERER — bars, pillars, energy plate, crackle,
    dust. Drawn on canvas around the DOM panel.
    ========================================================= */
-const cv = document.getElementById("fx"), ctx = cv.getContext("2d");
+const cv = document.getElementById("fx");
+let ctx = cv.getContext("2d");   // reassigned briefly while drawing the settled-frame cache
 const win = document.getElementById("win"), stage = document.getElementById("stage");
 let DPR = 1, W = 0, H2 = 0;
-function resize(){ DPR = Math.min(2, devicePixelRatio || 1); W = stage.clientWidth; H2 = stage.clientHeight;
+function resize(){ DPR = Math.min(1.5, devicePixelRatio || 1); W = stage.clientWidth; H2 = stage.clientHeight;   // 1.5x: glows don't need retina pixels
   cv.width = W*DPR; cv.height = H2*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); jogs = null; }
 addEventListener("resize", resize);
 
@@ -375,19 +376,22 @@ function geom(){
     th: Math.max(9, Math.min(20, P.w * .03)) };
 }
 
-function bar(y, x0, x1, th, p, flip){
+// mode: 0 = everything (opening animation), 1 = static glowing slab only (cached), 2 = moving streaks only
+function bar(y, x0, x1, th, p, flip, mode = 0){
   // main beveled bar with a stepped thin extension on the left, like the anime frame
   const cx = (x0 + x1) / 2, half = (x1 - x0) / 2 * p;
   const a = cx - half, b = cx + half;
   if (b - a < 2) return;
   ctx.save();
+  const step = th * 3.2;
+  if (mode === 2){ streaks(a, b, y, th, step); ctx.restore(); return; }
   ctx.shadowColor = rgba(.95); ctx.shadowBlur = 26;
   const gr = ctx.createLinearGradient(0, y - th, 0, y + th);
   const deep = [Math.round(acc[0]*.55), Math.round(acc[1]*.65), acc[2]];
   gr.addColorStop(0, rgba(.0, deep)); gr.addColorStop(.18, rgba(.95, deep)); gr.addColorStop(.42, rgba(1));
   gr.addColorStop(.5, "rgba(190,235,255,1)"); gr.addColorStop(.58, rgba(1)); gr.addColorStop(.82, rgba(.95, deep)); gr.addColorStop(1, rgba(0, deep));
   ctx.fillStyle = gr;
-  const s = flip ? -1 : 1, step = th * 3.2;
+  const s = flip ? -1 : 1;
   ctx.beginPath();
   ctx.moveTo(a + step, y - th/2); ctx.lineTo(b - th, y - th/2); ctx.lineTo(b, y); ctx.lineTo(b - th, y + th/2);
   ctx.lineTo(a + step * 1.6, y + th/2); ctx.lineTo(a + step * 1.1, y + th/2 + s*th*.6); ctx.lineTo(a, y + th/2 + s*th*.6);
@@ -395,8 +399,17 @@ function bar(y, x0, x1, th, p, flip){
   // bright core line
   ctx.shadowBlur = 10; ctx.strokeStyle = "rgba(235,250,255,.95)"; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.moveTo(a + step, y); ctx.lineTo(b - th * 1.2, y); ctx.stroke();
-  // energy flowing inside the slab: short bright streaks drifting along it
-  ctx.globalCompositeOperation = "lighter"; ctx.shadowBlur = 6;
+  if (mode === 0){ ctx.shadowBlur = 0; streaks(a, b, y, th, step); }
+  // center emblem: a brighter notched segment like the anime's top-center piece
+  ctx.shadowBlur = 18; ctx.fillStyle = rgba(.45, [Math.min(255, acc[0] + 120), Math.min(255, acc[1] + 80), 255]);
+  ctx.beginPath(); ctx.moveTo(cx - th*3.2, y - th*.5); ctx.lineTo(cx + th*3.2, y - th*.5); ctx.lineTo(cx + th*2.4, y + th*.5); ctx.lineTo(cx - th*2.4, y + th*.5); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+/* Energy flowing inside the slab: short bright streaks drifting along it. No blur: "lighter" blending
+   already makes them glow, and blur on moving lines is the most expensive thing to draw each frame. */
+function streaks(a, b, y, th, step){
+  ctx.globalCompositeOperation = "lighter";
   const tt = performance.now() / 1000;
   for (let k = 0; k < 16; k++){
     const u = ((k * 0.1618 + tt * (0.05 + (k % 4) * 0.02) * (k % 2 ? 1 : -1)) % 1 + 1) % 1;
@@ -405,22 +418,18 @@ function bar(y, x0, x1, th, p, flip){
     const yy = y + ((k % 5) - 2) * th * .16;
     ctx.beginPath(); ctx.moveTo(sx, yy); ctx.lineTo(Math.min(b - th, sx + len), yy + ((k % 3) - 1) * .8); ctx.stroke();
   }
-  // center emblem: a brighter notched segment like the anime's top-center piece
-  ctx.shadowBlur = 18; ctx.fillStyle = rgba(.45, [Math.min(255, acc[0] + 120), Math.min(255, acc[1] + 80), 255]);
-  ctx.beginPath(); ctx.moveTo(cx - th*3.2, y - th*.5); ctx.lineTo(cx + th*3.2, y - th*.5); ctx.lineTo(cx + th*2.4, y + th*.5); ctx.lineTo(cx - th*2.4, y + th*.5); ctx.closePath(); ctx.fill();
-  ctx.restore();
 }
 
 function crackle(y, x0, x1, th, now){
   if (now - lastCrack > 70){ lastCrack = now;
     crackSeed = Array.from({length: 4}, () => ({ u: Math.random(), len: 24 + Math.random()*80, j: Math.random() })); }
-  ctx.save(); ctx.lineWidth = .9; ctx.shadowColor = rgba(1); ctx.shadowBlur = 8; ctx.globalCompositeOperation = "lighter";
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
   for (const c of crackSeed){
     const sx = x0 + (x1 - x0 - c.len) * c.u;
-    ctx.strokeStyle = `rgba(200,240,255,${.3 + c.j*.45})`;
     ctx.beginPath(); ctx.moveTo(sx, y);
     for (let x = sx; x < sx + c.len; x += 4) ctx.lineTo(x, y + (Math.random()*2-1) * th * .55);
-    ctx.stroke();
+    ctx.strokeStyle = rgba(.18); ctx.lineWidth = 4; ctx.stroke();                       // soft glow
+    ctx.strokeStyle = `rgba(200,240,255,${.3 + c.j*.45})`; ctx.lineWidth = .9; ctx.stroke(); // bright core
   }
   ctx.restore();
 }
@@ -450,7 +459,11 @@ function plate(G, a, now){
   // translucent back plate + drifting energy wisps between the pillars
   ctx.save(); ctx.globalAlpha = a;
   ctx.fillStyle = "rgba(3,10,28,.55)"; ctx.fillRect(G.l, G.top, G.r - G.l, G.bot - G.top);
-  ctx.globalCompositeOperation = "lighter"; ctx.lineWidth = 1.2; ctx.shadowBlur = 14; ctx.shadowColor = rgba(.8);
+  ctx.restore();
+  wisps(G, now, a);
+}
+function wisps(G, now, a = 1){
+  ctx.save(); ctx.globalAlpha = a; ctx.globalCompositeOperation = "lighter"; ctx.lineWidth = 1.2;
   for (let k = 0; k < 9; k++){
     const ph = now/1800 + k*1.7, yb = G.top + (G.bot - G.top) * ((k*0.137 + .1) % 1);
     ctx.strokeStyle = rgba(.10 + (k%3)*.05);
@@ -482,13 +495,11 @@ function portal(now, a){
   const gr = ctx.createRadialGradient(0, 0, ry * .25, 0, 0, ry);
   gr.addColorStop(0, rgba(0, c)); gr.addColorStop(.6, rgba(.05, c)); gr.addColorStop(.82, rgba(.32, c)); gr.addColorStop(.9, rgba(.12, c)); gr.addColorStop(1, rgba(0, c));
   ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, ry, 0, 7); ctx.fill();
-  ctx.shadowColor = rgba(1, c); ctx.shadowBlur = 12;
   for (let k = 0; k < 16; k++){
     const ang = now / (1300 + (k % 4) * 260) * (k % 2 ? 1 : -1) + k * .9, r = ry * (.6 + (k % 6) * .06);
     ctx.strokeStyle = rgba(.18 + (k % 3) * .1, c); ctx.lineWidth = (k % 3 ? 1.2 : 2.2) / sx;
     ctx.beginPath(); ctx.arc(0, 0, r, ang, ang + .7 + (k % 4) * .35); ctx.stroke();
   }
-  ctx.shadowBlur = 0;
   for (let i = 0; i < 46; i++){   // motes drawn into the core
     const ph = (now / 2600 + i * .137) % 1, r = ry * (1.12 - ph * .85), ang = i * 2.4 + ph * 2.2;
     ctx.fillStyle = rgba(ph * (1 - ph) * 2.6, c); ctx.beginPath(); ctx.arc(Math.cos(ang) * r, Math.sin(ang) * r, 1.6 / sx, 0, 7); ctx.fill();
@@ -500,9 +511,56 @@ function portal(now, a){
   ctx.restore();
 }
 
+/* Perf probe: frame rate and worst frame while a window is up, logged every 3 s (CheymeJS in logcat). */
+const perf = { n: 0, worst: 0, last: 0, since: 0 };
+function probe(now){
+  if (!state.visible){ perf.last = 0; perf.since = 0; perf.n = 0; perf.worst = 0; return; }   // don't count idle gaps
+  if (perf.last){ const dt = now - perf.last; perf.n++; perf.worst = Math.max(perf.worst, dt); }
+  if (!perf.since) perf.since = now;
+  perf.last = now;
+  if (now - perf.since > 3000){
+    console.log(`perf ${cur} fps=${(perf.n / (now - perf.since) * 1000).toFixed(0)} worst=${perf.worst.toFixed(0)}ms dpr=${DPR}`);
+    perf.n = 0; perf.worst = 0; perf.since = now;
+  }
+}
+/* The settled window's glowing parts (slabs, pillars, plate) are drawn once into this cache and
+   reused every frame; only the cheap moving parts are redrawn. */
+let cache = null, cacheKey = "", lastDraw = 0;
+function settledFrame(G, now){
+  const key = [Math.round(G.l), Math.round(G.top), Math.round(G.r), Math.round(G.bot), acc.join(), W, H2, DPR].join();
+  if (key !== cacheKey){
+    cache = cache || document.createElement("canvas");
+    cache.width = cv.width; cache.height = cv.height;
+    const main = ctx; ctx = cache.getContext("2d"); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H2);
+    ctx.save(); ctx.fillStyle = "rgba(3,10,28,.55)"; ctx.fillRect(G.l, G.top, G.r - G.l, G.bot - G.top); ctx.restore();
+    pillars(G, 1);
+    bar(G.top, G.l, G.r, G.th, 1, false, 1);
+    bar(G.bot, G.bl, G.br, G.th * 1.15, 1, true, 1);
+    ctx = main; cacheKey = key;
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cache, 0, 0); ctx.restore();
+  wisps(G, now);
+  bar(G.top, G.l, G.r, G.th, 1, false, 2);
+  bar(G.bot, G.bl, G.br, G.th * 1.15, 1, true, 2);
+  crackle(G.top, G.l + G.th*4, G.r - G.th*2, G.th, now); crackle(G.bot, G.bl + G.th*4, G.br - G.th*2, G.th*1.1, now);
+}
+
 function frame(now){
+  requestAnimationFrame(frame);
+  probe(now);
+  const animating = state.closing || (state.visible && now - state.t0 < 900);
+  // Settled: 30 fps is plenty for slow sparks. Nothing on screen: draw nothing.
+  if (!animating && now - lastDraw < 32) return;
+  if (!state.visible && !state.closing && OVERLAY) { if (lastDraw) { ctx.clearRect(0, 0, W, H2); lastDraw = 0; } return; }
+  lastDraw = now;
   ctx.clearRect(0, 0, W, H2);
   drawDust(now);
+  if (state.visible && !animating){
+    const G = geom();
+    if (portalRgb) portal(now, 1);
+    settledFrame(G, now);
+    return;
+  }
   if (state.visible || state.closing){
     const G = geom();
     let t = now - state.t0;
@@ -520,7 +578,6 @@ function frame(now){
       ctx.save(); ctx.fillStyle = `rgba(230,250,255,${1 - t/200})`; ctx.shadowColor = "#fff"; ctx.shadowBlur = 40;
       ctx.fillRect((G.l + G.r)/2 - (G.r - G.l)/2*flash, mid - 1.5, (G.r - G.l)*flash, 3); ctx.restore(); }
   }
-  requestAnimationFrame(frame);
 }
 
 /* =========================================================
@@ -670,6 +727,7 @@ function setAccent(rgb){ acc = rgb; document.documentElement.style.setProperty("
 
 function show(key){
   const v = V[key]; cur = key;
+  if (OVERLAY) console.log(`open ${key}`);   // with the phone's "show" log line, this times pop-up lag
   Engine.reload(); syncClear();
   document.body.classList.toggle("calm", !!v.calm);
   timers.forEach(clearTimeout); timers = [];
@@ -688,8 +746,10 @@ function show(key){
   later(() => win.classList.add("on"), 430);
   if (val(v.noType)){ later(() => { chars.forEach(c => c.classList.add("lit")); done(); }, 620); }
   else {  // typewriter
-    let i = 0; const step = 14.4;   // 10% faster than the first cut (16)
-    const type = () => { if (i < chars.length){ chars[i].classList.add("lit"); if (i % 3 === 0) A.sfx("tick"); i++; later(type, step); } else done(); };
+    // Two characters per step at twice the interval: same speed (14.4 ms/char), half the timers and ticks.
+    let i = 0; const step = 28.8;
+    const type = () => { if (i < chars.length){ chars[i].classList.add("lit"); if (chars[i + 1]) chars[i + 1].classList.add("lit");
+      if (i % 6 === 0) A.sfx("tick"); i += 2; later(type, step); } else done(); };
     later(type, 684);
   }
   function done(){
@@ -1360,7 +1420,7 @@ function eraseAll(){
 }
 
 /* ---------- overlay mode (loaded by the Android app over other apps) ---------- */
-const params = new URLSearchParams(location.search);
+let params = new URLSearchParams(location.search);   // replaced on each systemOpen (reused overlay)
 const param = k => params.get(k);
 /* The phone's Mana ledger (window.System, Android) or the prototype's own numbers in a browser. */
 function mana(){
@@ -1464,6 +1524,19 @@ tV.onclick = () => { H.on = !H.on; tV.setAttribute("aria-pressed", H.on); tV.tex
 document.getElementById("tReplay").onclick = () => cur && (state.visible ? close(() => show(cur)) : show(cur));
 
 const OVERLAY = param("overlay") === "1";
+
+/* The phone keeps this page loaded between pop-ups and calls these instead of reloading it. */
+window.systemOpen = q => {
+  params = new URLSearchParams(q);
+  Gates.reload?.();                         // the full app may have changed passes or Gates since
+  timers.forEach(clearTimeout); timers = [];
+  state.visible ? close(() => show(param("v") || "drain")) : show(param("v") || "drain");
+};
+window.systemIdle = () => {
+  timers.forEach(clearTimeout); timers = [];
+  state.visible = false; state.closing = false;
+  win.classList.remove("on", "off");
+};
 seed();
 if (OVERLAY){
   // Opened by the Android overlay service on top of another app: no dock, no gate, transparent page.

@@ -152,7 +152,7 @@ const Gates = (() => {
   function endPass(early){ const p = st.pass; st.pass = null; if (early) st.mana += 2; save(); return p; }
 
   function reset(){ st = blank(); save(); }
-  return { RANKS, RED, TYPES, CAST, DRAIN, cast, get state(){ return st; }, nextBoss, bossHp, woundCap,
+  return { RANKS, RED, TYPES, CAST, DRAIN, cast, get state(){ return st; }, reload(){ st = load(); }, nextBoss, bossHp, woundCap,
            enter, tick, finish, retreat, encounter, elapsedMin, remainingMs,
            passesToday, holdMs, issuePass, endPass, reset, KEY };
 })();
