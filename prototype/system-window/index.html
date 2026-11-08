@@ -198,6 +198,22 @@ body.paged #page{display:block}
 #pgBody .dimrow .ln{color:var(--label2)}
 #pgBody .chev{width:8px;height:14px;fill:none;stroke:var(--label3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #pgBody .lockic{width:14px;height:16px;fill:none;stroke:var(--label3);stroke-width:1.6;flex:none}
+/* segmented control (segmented-controls.md): equal segments, the selected one a raised lighter fill */
+#pgBody .segc{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--material);box-shadow:inset 0 0 0 100px rgba(118,118,128,.18);border-radius:9px;padding:2px;margin:0 0 20px}
+#pgBody .segc button{all:unset;text-align:center;font:500 13px/28px var(--sys);color:var(--label);border-radius:7px;cursor:pointer;transition:background .2s}
+#pgBody .segc button.on{background:rgba(99,99,102,.9);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+#pgBody .chev.down{transform:rotate(90deg)}
+#pgBody .chev{transition:transform .2s}
+#pgBody .ldet{padding:0 16px 12px 72px;font:400 15px/20px var(--sys);color:var(--label)}
+#pgBody .ldet>div{padding:4px 0}
+#pgBody .ldet span{display:block;font:400 13px/18px var(--sys);color:var(--label2)}
+#pgBody .hpbar{height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:6px;overflow:hidden}
+#pgBody .hpbar i{display:block;height:100%;background:rgb(255,69,58)}
+#pgBody .pill{font:600 11px/16px var(--sys);color:rgb(48,209,88);background:rgba(48,209,88,.16);border-radius:6px;padding:1px 6px;vertical-align:2px}
+#pgBody .plainbtn{all:unset;display:block;margin:0 auto 24px;font:400 15px/20px var(--sys);color:rgb(var(--tint));cursor:pointer}
+#pgBody .por.round{width:44px;clip-path:none;border-radius:50%;border:0;box-shadow:none;background:rgba(118,118,128,.24)}
+#pgBody .por.round.q b{color:var(--label2);text-shadow:none}
+
 /* the gate icon: a round portal (dark core, glowing rim in the rank colour), not a stretched oval */
 .portal{flex:none;width:32px;height:32px;border-radius:50%;
   background:radial-gradient(circle at 50% 50%,#03050b 0 42%,rgba(var(--rk),.95) 56%,rgba(var(--rk),.35) 66%,transparent 72%),
@@ -797,7 +813,7 @@ const V = {
     bigcheck: () => !!lastLoot?.cleared, html: gclearHtml,
     buttons: () => [["Gates", () => show("gates")], ["Codex", () => show("codex")]] },
   codex: { label: "Codex", title: "CODEX", accent: [70,160,255], noType: true,
-    html: codexHtml, after: bindCodex, buttons: () => [["Gates", () => show("gates")], ["Status", () => show("status")]] },
+    html: codexHtml, after: bindCodex, buttons: () => [] },   // the tab bar already goes there
   drainset: { hidden: true, title: "DRAIN APPS", accent: [70,160,255], noType: true,
     html: drainHtml, after: bindDrain, buttons: () => [["Done", () => show("settings")]] },
   settings: { label: "Settings", title: "SETTINGS", accent: [70,160,255], noType: true,
@@ -1510,29 +1526,45 @@ const known = c => {
 };
 function codexHtml(){
   const tabs = { host: "Hosts", boss: "Bosses", shadow: "Shadows", gate: "Gates" }, s = Gates.state;
-  const items = CX.tab === "gate"
-    ? Object.values(Gates.TYPES).map(t => `<div class="gcard" style="cursor:default"><span class="gate-ic"></span><div class="gt">
-        <div class="gn">${esc(t.name)} <span class="dim">· ${esc(t.canon)}</span></div><div class="gd">${esc(t.what)}</div></div></div>`)
-    : Gates.CAST.filter(c => c.kind === CX.tab || (CX.tab === "host" && c.kind === "guild"))
-        .sort((x, y) => (x.order || 99) - (y.order || 99)).map(c => {   // bosses in story order, the Raid last
-        const see = CX.all || known(c), dead = s.defeated.includes(c.id);
-        if (!see) return `<div class="gcard locked"><span class="por"><b>?</b></span><div class="gt"><div class="gn">[???]</div>
-          <div class="gd">${c.kind === "shadow" ? esc(c.unlock) : "Appears later in the story"}</div></div></div>`;
-        const lines = c.kind === "boss"
-          ? `<div class="gd">Represents: ${esc(c.represents)}</div><div class="gd">HP from: ${esc(c.metric)}</div>
-             ${c.hp ? `<div class="hp"><i style="width:${Gates.bossHp(c) / c.hp * 100}%"></i></div>` : ""}<div class="gd">Drop: ${esc(c.drop)}</div>`
-          : c.kind === "shadow"
-          ? `<div class="gd">Represents: ${esc(c.represents)}</div><div class="gd">Passive: ${esc(c.passive)}</div>`
-          : `<div class="gd">Represents: ${esc(c.represents)}</div><div class="gd">Appears in: ${esc(c.hosts)}</div>`;
-        return `<div class="gcard" style="cursor:default">${por(c)}<div class="gt"><div class="gn">${esc(c.name)}${dead ? '<span class="tag">DEFEATED</span>' : ""}</div>${lines}</div></div>`;
-      });
-  return `<div class="opts" style="margin-bottom:.4em">${Object.entries(tabs).map(([k, v]) => opt(CX.tab === k, `data-tab="${k}"`, v)).join("")}</div>
-   <div class="scroll">${items.join("")}</div>
-   <div class="opts" style="margin-top:.5em">${opt(CX.all, 'data-all', "Show locked")}</div>`;
+  const chev = open => `<svg class="chev ${open ? "down" : ""}" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg>`;
+  const seg = `<div class="segc" role="tablist">${Object.entries(tabs).map(([k, v]) =>
+      `<button role="tab" aria-selected="${CX.tab === k}" class="${CX.tab === k ? "on" : ""}" data-tab="${k}">${v}</button>`).join("")}</div>`;
+  const detail = pairs => `<div class="ldet">${pairs.filter(p => p[1]).map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join("")}</div>`;
+  // one row: leading picture, name, one-line subtitle, chevron; tapping it opens the details underneath (disclosure)
+  const row = (id, pic, name, sub, pairs, extra = "") => {
+    const open = CX.open === id;
+    return `<div class="lrow tap" data-open="${esc(id)}">${pic}<div class="lt"><div class="ln">${name}</div><div class="ls">${sub}</div>${extra}</div>${chev(open)}</div>${open ? detail(pairs) : ""}`;
+  };
+  let groups = [];
+  if (CX.tab === "gate") {
+    groups.push(["", Object.entries(Gates.TYPES).map(([k, t]) => row("g-" + k,
+      `<span class="portal lg" style="--rk:${(k === "red" || k === "penalty" ? Gates.RED : rk(k === "instant" ? G.rank : "C")).join(",")}"></span>`,
+      esc(t.name), esc(t.what), [["What it is", esc(t.what)], ["Unlocks", esc(t.unlock)], ["From the story", esc(t.canon)]]))]);
+  } else {
+    const cast = Gates.CAST.filter(c => c.kind === CX.tab || (CX.tab === "host" && c.kind === "guild"))
+      .sort((x, y) => (x.order || 99) - (y.order || 99));   // bosses in story order, the Raid last
+    const seen = cast.filter(c => CX.all || known(c)), hidden = cast.filter(c => !(CX.all || known(c)));
+    const rows = seen.map(c => {
+      const dead = s.defeated.includes(c.id);
+      const hp = c.kind === "boss" && c.hp ? `<div class="hpbar"><i style="width:${Gates.bossHp(c) / c.hp * 100}%"></i></div>` : "";
+      const pairs = c.kind === "boss" ? [["HP from", esc(c.metric)], ["Drop", esc(c.drop)], ["Status", dead ? "Defeated" : ""]]
+        : c.kind === "shadow" ? [["Passive", esc(c.passive)], ["Unlocked by", esc(c.unlock)]]
+        : [["Appears in", esc(c.hosts)]];
+      const line = Object.values(c.lines || {})[0];
+      if (line) pairs.push(["Says", `“${esc(line)}”`]);
+      return row(c.id, por(c, null, "round"), esc(c.name) + (dead ? ' <span class="pill">Defeated</span>' : ""), esc(c.represents), pairs, hp);
+    });
+    groups.push(["", rows]);
+    if (hidden.length) groups.push(["Not met yet", hidden.map(c => `<div class="lrow dimrow"><span class="por round q"><b>?</b></span>
+      <div class="lt"><div class="ln">Unknown</div><div class="ls">${c.kind === "shadow" ? esc(c.unlock) : "Appears later in the story"}</div></div></div>`)]);
+  }
+  return `${seg}${groups.filter(g => g[1].length).map(([h, r]) => `${h ? `<p class="sechead">${h}</p>` : ""}<div class="group">${r.join("")}</div>`).join("")}
+    ${CX.tab === "gate" ? "" : `<button class="plainbtn" data-all>${CX.all ? "Hide the ones you haven't met" : "Reveal everyone (spoilers)"}</button>`}`;
 }
 function bindCodex(){
-  body.querySelectorAll("[data-tab]").forEach(el => el.onclick = () => { fx("click"); CX.tab = el.dataset.tab; rerender(); });
-  body.querySelector("[data-all]").onclick = () => { fx("click"); CX.all = !CX.all; rerender(); };
+  body.querySelectorAll("[data-tab]").forEach(el => el.onclick = () => { fx("click"); CX.tab = el.dataset.tab; CX.open = null; rerender(); });
+  body.querySelectorAll("[data-open]").forEach(el => el.onclick = () => { fx("click"); CX.open = CX.open === el.dataset.open ? null : el.dataset.open; rerender(); });
+  body.querySelector("[data-all]")?.addEventListener("click", () => { fx("click"); CX.all = !CX.all; rerender(); });
 }
 
 /* Drain apps and sites: your Contract. Adding is instant; removing takes 72 hours (the Ratchet). */
