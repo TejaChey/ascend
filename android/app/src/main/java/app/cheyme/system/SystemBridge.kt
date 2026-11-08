@@ -16,7 +16,7 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
 
     /** The Daily Quest was cleared in the app. Returns true the first time each day. */
     @JavascriptInterface fun dailyCleared(): Boolean = ledger.dailyCleared().also {
-        if (it) WatcherService.instance?.flash("+15 ◆", "Daily Quest cleared")
+        if (it) WatcherService.instance?.flash("+15", null)
     }
 
     /** Mana loot from a Gate. Returns how much was actually added after the daily cap. */
@@ -48,7 +48,7 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
     @JavascriptInterface fun lightLantern(): Int = ledger.lightLantern()
     @JavascriptInterface fun putOutLantern() = ledger.putOutLantern()
     @JavascriptInterface fun reentryCleared(): Boolean = ledger.reentryCleared().also {
-        if (it) WatcherService.instance?.flash("The door reopens", "One Who Returned")
+        if (it) WatcherService.instance?.flash("RETURNED", null)
     }
 
     /** Opens the dialer with the number filled in; you press call (no call permission needed). */

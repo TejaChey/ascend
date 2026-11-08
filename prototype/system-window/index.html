@@ -886,7 +886,7 @@ function react(ev, quiet){
     if (e.type === "objective-complete" && !quiet) fx("check");
     if (e.type === "progress" && !quiet) fx("count");
     if (e.type === "level-up"){
-      try { window.System?.flash?.(`Level ${e.to}`, "Level up"); } catch {}
+      try { window.System?.flash?.(`LV ${e.to}`, ""); } catch {}
       if (!pendingLevel) pendingLevel = { ...e, gains: { ...e.gains } };
       else { pendingLevel.to = e.to; pendingLevel.points += e.points;
              for (const [s, n] of Object.entries(e.gains || {})) pendingLevel.gains[s] = (pendingLevel.gains[s] || 0) + n; }

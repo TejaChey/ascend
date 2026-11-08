@@ -2,18 +2,13 @@ package app.cheyme.system
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PixelFormat
-import android.graphics.RectF
+import android.graphics.RadialGradient
 import android.graphics.Shader
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
@@ -21,206 +16,212 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
-import android.widget.TextView
 import kotlin.math.abs
 
 /**
- * Kaisel, the companion (docs/07 D2: "the floating quick-action bubble"): a round bubble with the
- * wyvern shadow's face, always on screen. A ring around it carries the information: how much Mana is
- * left, how much of a pass is left, or the boss's HP during a Gate, coloured by state. Tap shows the
- * details beside it for a few seconds; tap again for the Daily Quest; long-press for the full System.
- * Native views, so being on screen all day costs next to nothing.
+ * Kaisel, the companion (docs/07 D2: "the floating quick-action bubble"), as a living Mana orb
+ * ([ManaOrb]). Chat-head behaviour: drag anywhere, it springs to the nearest edge; idle, it tucks half
+ * off the edge and dims; drag it to the bottom centre to hide it for an hour. Tap fans out three icon
+ * buttons (Daily Quest, Lantern, the System). No text pop-ups: changes show in the orb itself and gains
+ * float up out of it.
  */
-class CompanionPill(private val context: Context, private val onTap: () -> Unit, private val onLongPress: () -> Unit) {
-
-    /**
-     * What the bubble shows. [progress] fills the ring (0–1). [tone]: normal, warn (Mana under half),
-     * low (under a fifth), penalty, lantern, reward. [main]/[sub] are the details shown on tap.
-     */
-    data class State(val main: String, val sub: String?, val tone: String, val progress: Float = 1f)
+class CompanionPill(
+    private val context: Context,
+    private val onQuest: () -> Unit,
+    private val onLantern: () -> Unit,
+    private val onSystem: () -> Unit,
+) {
+    /** What the orb shows. See [ManaOrb] for each field. */
+    data class State(val icon: ManaOrb.Icon, val fill: Float, val ring: Float?, val badge: String, val tone: String) {
+        val urgent get() = tone == "low" || tone == "penalty"
+    }
 
     private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val prefs = context.getSharedPreferences("companion", Context.MODE_PRIVATE)
+    private val metrics get() = context.resources.displayMetrics
     private var root: LinearLayout? = null
-    private lateinit var bubble: Bubble
-    private lateinit var label: LinearLayout
-    private lateinit var mainText: TextView
-    private lateinit var subText: TextView
+    private lateinit var orb: ManaOrb
+    private lateinit var fan: LinearLayout
     private lateinit var params: WindowManager.LayoutParams
-    private var shown: State? = null
+    private var lastTouch = System.currentTimeMillis()
 
     var enabled: Boolean
         get() = prefs.getBoolean("on", true)
         set(v) { prefs.edit().putBoolean("on", v).apply(); if (!v) hide() }
+    private val snoozed get() = System.currentTimeMillis() < prefs.getLong("snoozeUntil", 0)
 
-    private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, context.resources.displayMetrics)
+    private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, metrics)
 
     private fun toneColor(tone: String) = when (tone) {
         "low", "penalty" -> Color.rgb(255, 64, 96)
         "warn" -> Color.rgb(255, 196, 70)
-        "lantern" -> Color.rgb(255, 184, 96)
+        "lantern" -> Color.rgb(255, 170, 80)
         "reward" -> Color.rgb(63, 224, 160)
-        else -> Color.rgb(96, 176, 255)
+        else -> Color.rgb(80, 165, 255)
     }
 
-    /** The round face with its ring. */
-    private inner class Bubble : View(context) {
-        private val size = dp(54f).toInt()
-        private val face: Bitmap? = runCatching {
-            // Private canon skin art (git-ignored); without it the bubble draws a plain glyph.
-            context.assets.open("system-window/canon/art/kaisel.webp").use(BitmapFactory::decodeStream)
-        }.getOrNull()
-        private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(3f); color = Color.argb(70, 255, 255, 255) }
-        private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(3f); strokeCap = Paint.Cap.ROUND }
-        private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(1.5f) }
-        private val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(6, 14, 30) }
-        private val glyph = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textAlign = Paint.Align.CENTER; textSize = dp(22f) }
-        var progress = 1f; set(v) { field = v.coerceIn(0f, 1f); invalidate() }
-        var color = toneColor("normal"); set(v) { field = v; invalidate() }
-
-        init { setLayerType(LAYER_TYPE_SOFTWARE, null) }   // for the soft glow; the view is tiny
-
+    /** A small round icon button in the quick-action fan. */
+    private inner class FanButton(val kind: String, val action: () -> Unit) : View(context) {
+        private val size = dp(40f).toInt()
+        private val bg = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(1.6f); color = Color.WHITE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val p = Path()
+        init { setOnClickListener { collapse(); action() } }
         override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(size, size)
-
         override fun onDraw(c: Canvas) {
-            val r = size / 2f; val inset = dp(4.5f); val box = RectF(inset, inset, size - inset, size - inset)
-            c.drawCircle(r, r, r - inset, disc)
-            face?.let {
-                val s = (size - 2 * inset) / minOf(it.width, it.height).toFloat()
-                facePaint.shader = BitmapShader(it, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
-                    setLocalMatrix(Matrix().apply { setScale(s, s); postTranslate(inset, inset) })
+            val r = size / 2f; val s = r * 0.42f
+            val tint = when (kind) { "lantern" -> Color.rgb(255, 170, 80); else -> Color.rgb(80, 165, 255) }
+            bg.shader = RadialGradient(r, r, r, intArrayOf(Color.rgb(16, 26, 48), Color.rgb(4, 8, 18), Color.argb(0, 0, 0, 0)), floatArrayOf(0f, 0.85f, 1f), Shader.TileMode.CLAMP)
+            c.drawCircle(r, r, r, bg)
+            line.color = tint; line.strokeWidth = dp(1.2f); c.drawCircle(r, r, r - dp(2f), line)
+            line.color = Color.WHITE; line.strokeWidth = dp(1.6f)
+            when (kind) {
+                "quest" -> {   // scroll
+                    c.drawRoundRect(r - s * 0.6f, r - s * 0.85f, r + s * 0.6f, r + s * 0.85f, s * 0.15f, s * 0.15f, line)
+                    for (k in 0 until 3) c.drawLine(r - s * 0.32f, r - s * 0.38f + k * s * 0.38f, r + s * 0.32f, r - s * 0.38f + k * s * 0.38f, line)
                 }
-                c.drawCircle(r, r, r - inset - dp(1f), facePaint)
-            } ?: c.drawText("◆", r, r + glyph.textSize / 3, glyph)
-            c.drawArc(box, 0f, 360f, false, track)
-            ring.color = color
-            ring.setShadowLayer(dp(5f), 0f, 0f, color)
-            c.drawArc(box, -90f, 360f * progress, false, ring)
-            glow.color = Color.argb(90, Color.red(color), Color.green(color), Color.blue(color))
-            c.drawCircle(r, r, r - dp(1.5f), glow)
+                "lantern" -> {   // flame
+                    p.reset(); p.moveTo(r, r - s); p.cubicTo(r + s, r - s * 0.1f, r + s * 0.75f, r + s, r, r + s)
+                    p.cubicTo(r - s * 0.75f, r + s, r - s, r - s * 0.1f, r, r - s); fill.color = Color.rgb(255, 190, 110); c.drawPath(p, fill)
+                }
+                else -> {   // the System's eye
+                    p.reset(); p.moveTo(r - s, r); p.quadTo(r, r - s, r + s, r); p.quadTo(r, r + s, r - s, r); c.drawPath(p, line)
+                    fill.color = Color.rgb(140, 210, 255); c.drawCircle(r, r, s * 0.32f, fill)
+                }
+            }
         }
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun build() {
-        bubble = Bubble()
-        mainText = TextView(context).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(Color.WHITE); letterSpacing = 0.04f; isSingleLine = true
+        orb = ManaOrb(context)
+        fan = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE
+            val lp = { LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(4f).toInt(); topMargin = dp(18f).toInt() } }
+            addView(FanButton("quest", onQuest), lp()); addView(FanButton("lantern", onLantern), lp()); addView(FanButton("system", onSystem), lp())
         }
-        subText = TextView(context).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f); setTextColor(Color.argb(200, 220, 236, 255)); isSingleLine = true
-            maxWidth = dp(170f).toInt(); ellipsize = android.text.TextUtils.TruncateAt.END
-        }
-        label = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12f).toInt(), dp(6f).toInt(), dp(12f).toInt(), dp(6f).toInt())
-            background = GradientDrawable().apply { cornerRadius = dp(14f); setColor(Color.argb(225, 6, 16, 32)) }
-            addView(mainText); addView(subText)
-            visibility = View.GONE
-        }
-        val row = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            addView(bubble); addView(label, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6f).toInt(); marginEnd = dp(6f).toInt() })
-        }
+        val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; addView(orb); addView(fan) }
 
         params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            // Never takes focus or the keyboard; touches outside the bubble go to the app underneath.
+            // Never takes focus or the keyboard; touches outside it go to the app underneath.
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = prefs.getInt("x", 0); y = prefs.getInt("y", dp(140f).toInt())
-        }
+        ).apply { gravity = Gravity.TOP or Gravity.START; x = prefs.getInt("x", 0); y = prefs.getInt("y", dp(140f).toInt()) }
 
-        // Drag to move; a tap or long-press without moving acts instead.
-        var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var moved = false; var downAt = 0L
-        val longPress = Runnable { if (!moved) { moved = true; onLongPress() } }
-        bubble.setOnTouchListener { v, e ->
+        var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var moved = false
+        orb.setOnTouchListener { _, e ->
+            lastTouch = System.currentTimeMillis(); undock()
             when (e.action) {
-                MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; startX = params.x; startY = params.y; moved = false
-                    downAt = e.eventTime; v.postDelayed(longPress, 600) }
-                MotionEvent.ACTION_MOVE -> if (abs(e.rawX - downX) > dp(6f) || abs(e.rawY - downY) > dp(6f)) {
-                    if (!moved) v.removeCallbacks(longPress); moved = true
+                MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; startX = params.x; startY = params.y; moved = false }
+                MotionEvent.ACTION_MOVE -> if (moved || abs(e.rawX - downX) > dp(6f) || abs(e.rawY - downY) > dp(6f)) {
+                    moved = true; collapse()
                     params.x = startX + (e.rawX - downX).toInt(); params.y = startY + (e.rawY - downY).toInt()
                     runCatching { wm.updateViewLayout(row, params) } }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { v.removeCallbacks(longPress)
-                    if (moved) snap(row)
-                    else if (e.action == MotionEvent.ACTION_UP && e.eventTime - downAt < 600) {
-                        // First tap: show the details. Tap again while they're showing: the Daily Quest.
-                        if (label.visibility == View.VISIBLE) { label.visibility = View.GONE; onTap() } else peek()
-                    } }
+                MotionEvent.ACTION_UP -> when {
+                    // Dropped at the bottom centre: hide for an hour.
+                    moved && e.rawY > metrics.heightPixels * 0.86f && abs(e.rawX - metrics.widthPixels / 2f) < metrics.widthPixels * 0.25f -> {
+                        prefs.edit().putLong("snoozeUntil", System.currentTimeMillis() + 3_600_000L).apply()
+                        params.x = startX; params.y = startY; prefs.edit().putInt("x", startX).putInt("y", startY).apply(); hide()
+                    }
+                    moved -> spring(row)
+                    else -> if (fan.visibility == View.VISIBLE) collapse() else expand()
+                }
+                MotionEvent.ACTION_CANCEL -> if (moved) spring(row)
             }
             true
         }
         root = row
     }
 
-    /** Show the details beside the bubble for a few seconds, on the side away from the screen edge. */
-    private fun peek(ms: Long = 4_000) {
+    private val onRight get() = params.x + orb.width / 2 > metrics.widthPixels / 2
+
+    /** Tap: the three buttons fan out on the side away from the edge. */
+    private fun expand() {
         val row = root ?: return
-        val onRight = params.x > context.resources.displayMetrics.widthPixels / 2
-        if ((row.getChildAt(0) === bubble) == onRight) { row.removeView(bubble); if (onRight) row.addView(bubble) else row.addView(bubble, 0) }
-        label.visibility = View.VISIBLE
-        if (onRight) params.x = maxOf(0, params.x - label.measuredWidth.coerceAtLeast(dp(120f).toInt()))
+        val right = onRight
+        if ((row.getChildAt(0) === orb) == right) { row.removeView(orb); if (right) row.addView(orb) else row.addView(orb, 0) }
+        fan.visibility = View.VISIBLE
+        fan.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        if (right) params.x = metrics.widthPixels - orb.width - fan.measuredWidth
         runCatching { wm.updateViewLayout(row, params) }
-        row.removeCallbacks(unpeek); row.postDelayed(unpeek, ms)
+        fan.alpha = 0f; fan.translationX = if (right) dp(20f) else -dp(20f)
+        fan.animate().alpha(1f).translationX(0f).setDuration(180).start()
+        row.removeCallbacks(autoCollapse); row.postDelayed(autoCollapse, 4_000)
     }
-    private val unpeek = Runnable { root?.let { row -> label.visibility = View.GONE; snap(row) } }
-
-    /** Snap to the nearest side edge and remember the spot. */
-    private fun snap(v: View) {
-        val screenW = context.resources.displayMetrics.widthPixels
-        v.post {
-            params.x = if (params.x + v.width / 2 < screenW / 2) 0 else screenW - v.width
-            params.y = params.y.coerceIn(dp(40f).toInt(), context.resources.displayMetrics.heightPixels - v.height - dp(40f).toInt())
-            runCatching { wm.updateViewLayout(v, params) }
-            prefs.edit().putInt("x", params.x).putInt("y", params.y).apply()
-        }
+    private val autoCollapse = Runnable { collapse() }
+    private fun collapse() {
+        val row = root ?: return
+        if (fan.visibility != View.VISIBLE) return
+        fan.visibility = View.GONE
+        if (onRight || params.x > 0) params.x = metrics.widthPixels - orb.width
+        runCatching { wm.updateViewLayout(row, params) }
     }
 
-    /** Show [state], or hide when null. Cheap when nothing changed. */
+    /** Spring to the nearest side edge (overshoot, then settle) and remember the spot. */
+    private fun spring(v: View) {
+        val target = if (params.x + orb.width / 2 < metrics.widthPixels / 2) 0 else metrics.widthPixels - orb.width
+        params.y = params.y.coerceIn(dp(40f).toInt(), metrics.heightPixels - v.height - dp(40f).toInt())
+        val from = params.x
+        android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 320; interpolator = android.view.animation.OvershootInterpolator(1.6f)
+            addUpdateListener { params.x = (from + (target - from) * (it.animatedValue as Float)).toInt(); runCatching { wm.updateViewLayout(v, params) } }
+            doOnEnd { prefs.edit().putInt("x", target).putInt("y", params.y).apply() }
+        }.start()
+    }
+    private fun android.animation.ValueAnimator.doOnEnd(f: () -> Unit) = addListener(object : android.animation.AnimatorListenerAdapter() {
+        override fun onAnimationEnd(animation: android.animation.Animator) = f()
+    })
+
+    /** Idle for a while: tuck half off the edge and dim, so it's there without being in the way. */
+    private var docked = false
+    private fun dock() {
+        val row = root ?: return
+        if (docked || fan.visibility == View.VISIBLE) return
+        docked = true; orb.dim = true
+        params.x = if (onRight) metrics.widthPixels - orb.width / 2 else -orb.width / 2
+        runCatching { wm.updateViewLayout(row, params) }
+    }
+    private fun undock() {
+        val row = root ?: return
+        if (!docked) return
+        docked = false; orb.dim = false
+        params.x = if (params.x > 0) metrics.widthPixels - orb.width else 0
+        runCatching { wm.updateViewLayout(row, params) }
+    }
+
+    /** Show [state], or hide when null. */
     fun render(state: State?) {
-        if (state == null || !enabled || !Settings.canDrawOverlays(context)) { hide(); return }
+        if (state == null || !enabled || snoozed || !Settings.canDrawOverlays(context)) { hide(); return }
         if (root == null) build()
         val v = root!!
-        if (state != shown) {
-            mainText.text = state.main
-            subText.text = state.sub ?: ""; subText.visibility = if (state.sub.isNullOrBlank()) View.GONE else View.VISIBLE
-            (label.background as GradientDrawable).setStroke(dp(1f).toInt(), toneColor(state.tone))
-            bubble.color = toneColor(state.tone)
-            bubble.progress = state.progress
-            shown = state
-        }
+        orb.icon = state.icon; orb.fill = state.fill; orb.ring = state.ring; orb.badge = state.badge
+        orb.color = toneColor(state.tone); orb.urgent = state.urgent
         if (v.parent == null) runCatching { wm.addView(v, params) }
+        // Something is running (a pass, a Gate, urgent state): stay out. Otherwise tuck away after 6 s idle.
+        if (state.ring != null || state.urgent) undock()
+        else if (System.currentTimeMillis() - lastTouch > 6_000) dock()
     }
 
-    /** A brief reward ("+15 ◆ Daily cleared", "Level 4"): the ring turns green and the details show. */
-    @Volatile private var flashUntil = 0L
-    private var flashState: State? = null
-    fun flash(text: String, sub: String? = null, ms: Long = 4_000) {
-        flashState = State(text, sub, "reward", 1f); flashUntil = System.currentTimeMillis() + ms
-        pulse()
-        if (root?.parent != null) { render(flashState); peek(ms) }
+    /** A gain floats up out of the orb ("+15", "LV 4") with a pulse. */
+    fun flash(text: String, tone: String = "reward") {
+        if (root == null) return
+        undock(); lastTouch = System.currentTimeMillis()
+        orb.float(text, toneColor(tone)); pulse()
     }
-    /** What to draw: a running flash wins over the normal state. */
-    fun withFlash(state: State?): State? =
-        if (state != null && System.currentTimeMillis() < flashUntil) flashState else state
 
-    /** One gentle pulse to catch the eye, without a sound or a pop-up. */
+    /** One gentle pulse, without a sound or a pop-up. */
     fun pulse() {
-        val v = root?.let { bubble } ?: return
-        v.animate().cancel()
-        v.animate().scaleX(1.15f).scaleY(1.15f).setDuration(160).withEndAction {
-            v.animate().scaleX(1f).scaleY(1f).setDuration(260).start()
+        if (root == null) return
+        orb.animate().cancel()
+        orb.animate().scaleX(1.15f).scaleY(1.15f).setDuration(160).withEndAction {
+            orb.animate().scaleX(1f).scaleY(1f).setDuration(260).start()
         }.start()
     }
 
     fun hide() {
         root?.let { if (it.parent != null) runCatching { wm.removeView(it) } }
-        shown = null
     }
 }

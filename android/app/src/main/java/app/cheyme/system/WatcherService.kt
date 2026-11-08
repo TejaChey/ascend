@@ -69,8 +69,9 @@ class WatcherService : Service(), OverlayController.Listener {
         usage = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         ledger = ManaLedger(ManaLedger.prefs(this))
         companion = CompanionPill(this,
-            onTap = { if (!overlay.isShowing) overlay.show("quest") },
-            onLongPress = { startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_FULL, true)
+            onQuest = { if (!overlay.isShowing) overlay.show("quest") },
+            onLantern = { ledger.lightLantern(); if (!overlay.isShowing) overlay.show("lantern") },
+            onSystem = { startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_FULL, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
         power = getSystemService(PowerManager::class.java)
         val nm = getSystemService(NotificationManager::class.java)
@@ -189,11 +190,12 @@ class WatcherService : Service(), OverlayController.Listener {
         if (!power.isInteractive || overlay.isShowing || app == packageName || app in ARRIVAL_EXEMPT || inCall()) {
             companion.render(null); return
         }
-        if (ledger.lanternLit) { companion.render(CompanionPill.State("Lantern lit", "Everything is paused", "lantern", 1f)); return }
         val mana = ledger.crystals
         val allowance = ledger.allowance.coerceAtLeast(1)
+        val fill = mana.toFloat() / allowance
+        if (ledger.lanternLit) { companion.render(CompanionPill.State(ManaOrb.Icon.FLAME, fill, null, "", "lantern")); return }
 
-        // Quiet warnings: crossing half, then a fifth, of the day's Mana pulses the pill (a buzz at a fifth),
+        // Quiet warnings: crossing half, then a fifth, of the day's Mana pulses the orb (a buzz at a fifth),
         // instead of a pop-up interrupting whatever you're doing.
         val band = when { mana * 5 <= allowance -> 0; mana * 2 <= allowance -> 1; else -> 2 }
         if (band < manaBand) { companion.pulse(); if (band == 0) buzz() }
@@ -204,34 +206,30 @@ class WatcherService : Service(), OverlayController.Listener {
             ?: visible.filterValues { it }.keys.firstOrNull { Drain.label(it) != null }
         val pass = target?.let { passes[it] }
         val gate = ledger.gate()
+        fun clock(ms: Long) = (ms / 1000).let { "%d:%02d".format(it / 60, it % 60) }
         val state = when {
-            pass != null && pass.until > now -> {
-                val left = (pass.until - now) / 1000
-                CompanionPill.State("⏱ %d:%02d   ◆ %d".format(left / 60, left % 60, mana),
-                    pass.intention.takeIf { it.isNotBlank() }?.let { "“$it”" }, manaTone,
-                    (pass.until - now).toFloat() / pass.length)   // ring: pass time left
+            // On a pass: hourglass, liquid draining with your Mana, the ring is the pass time left.
+            pass != null && pass.until > now -> CompanionPill.State(ManaOrb.Icon.HOURGLASS, fill,
+                ((pass.until - now).toFloat() / pass.length), clock(pass.until - now), manaTone)
+            // In a Gate: crossed swords, the ring is the boss's HP.
+            gate != null && gate.until > now -> CompanionPill.State(ManaOrb.Icon.SWORDS, fill,
+                if (gate.hpPct in 0..100) gate.hpPct / 100f else null, clock(gate.until - now), "normal")
+            ledger.reentry -> CompanionPill.State(ManaOrb.Icon.SCROLL, fill, 0f, "1", "penalty")
+            ledger.inPenalty -> {
+                val (done, total) = ledger.dailyProgress()
+                CompanionPill.State(ManaOrb.Icon.CHAINS, fill, if (total > 0) done.toFloat() / total else 0f,
+                    if (total > 0) "$done/$total" else "", "penalty")
             }
-            gate != null && gate.until > now -> {
-                val left = (gate.until - now) / 1000
-                CompanionPill.State("⚔ %d:%02d".format(left / 60, left % 60),
-                    "${gate.boss}${if (gate.hpPct in 0..100) " · ${gate.hpPct}% HP" else ""}", "normal",
-                    if (gate.hpPct in 0..100) gate.hpPct / 100f else 1f)   // ring: the boss's HP
-            }
-            ledger.reentry -> CompanionPill.State("Re-entry Quest", "One small thing reopens everything", "penalty", 0f)
             else -> {
                 val (done, total) = ledger.dailyProgress()
-                val daily = when {
-                    total > 0 && done >= total -> "Daily cleared"
-                    ledger.minutesToArrival() in 1..120 -> "Quest in ${ledger.minutesToArrival()} min"
-                    total > 0 -> "Daily $done/$total"
-                    else -> null
-                }
-                if (ledger.inPenalty) CompanionPill.State("Penalty Zone", daily ?: "Clear today's Daily Quest", "penalty",
-                    if (total > 0) done.toFloat() / total else 0f)   // ring: quest progress toward lifting it
-                else CompanionPill.State("◆ $mana / ${ledger.allowance}", daily, manaTone, mana.toFloat() / allowance)   // ring: Mana left
+                val soon = ledger.minutesToArrival().takeIf { it in 1..120 }
+                // Before the Daily Quest arrives: a scroll with the minutes. Otherwise the crystal and your Mana.
+                if (soon != null) CompanionPill.State(ManaOrb.Icon.SCROLL, fill, null, "${soon}m", manaTone)
+                else CompanionPill.State(ManaOrb.Icon.CRYSTAL, fill, if (total > 0 && done < total) done.toFloat() / total else null,
+                    "$mana", manaTone)
             }
         }
-        companion.render(companion.withFlash(state))
+        companion.render(state)
     }
 
     private fun buzz() {
@@ -241,7 +239,7 @@ class WatcherService : Service(), OverlayController.Listener {
     }
 
     /** A reward flash on the companion (from the quest engine or the ledger). */
-    fun flash(text: String, sub: String?) = handler.post { companion.flash(text, sub) }
+    fun flash(text: String, sub: String?) = handler.post { companion.flash(text) }
 
     private fun inCall(): Boolean {
         val mode = getSystemService(android.media.AudioManager::class.java).mode
