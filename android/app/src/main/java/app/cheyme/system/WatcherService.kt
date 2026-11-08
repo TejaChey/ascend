@@ -211,20 +211,20 @@ class WatcherService : Service(), OverlayController.Listener {
             // On a pass: hourglass, liquid draining with your Mana, the ring is the pass time left.
             pass != null && pass.until > now -> CompanionPill.State(ManaOrb.Icon.HOURGLASS, fill,
                 ((pass.until - now).toFloat() / pass.length), clock(pass.until - now), manaTone)
-            // In a Gate: crossed swords, the ring is the boss's HP.
-            gate != null && gate.until > now -> CompanionPill.State(ManaOrb.Icon.SWORDS, fill,
+            // In a Gate: the twin daggers, the ring is the boss's HP.
+            gate != null && gate.until > now -> CompanionPill.State(ManaOrb.Icon.BLADES, fill,
                 if (gate.hpPct in 0..100) gate.hpPct / 100f else null, clock(gate.until - now), "normal")
-            ledger.reentry -> CompanionPill.State(ManaOrb.Icon.SCROLL, fill, 0f, "1", "penalty")
+            ledger.reentry -> CompanionPill.State(ManaOrb.Icon.QUEST, fill, 0f, "1", "penalty")
             ledger.inPenalty -> {
                 val (done, total) = ledger.dailyProgress()
-                CompanionPill.State(ManaOrb.Icon.CHAINS, fill, if (total > 0) done.toFloat() / total else 0f,
+                CompanionPill.State(ManaOrb.Icon.ALERT, fill, if (total > 0) done.toFloat() / total else 0f,
                     if (total > 0) "$done/$total" else "", "penalty")
             }
             else -> {
                 val (done, total) = ledger.dailyProgress()
                 val soon = ledger.minutesToArrival().takeIf { it in 1..120 }
-                // Before the Daily Quest arrives: a scroll with the minutes. Otherwise the crystal and your Mana.
-                if (soon != null) CompanionPill.State(ManaOrb.Icon.SCROLL, fill, null, "${soon}m", manaTone)
+                // Before the Daily Quest arrives: the quest list with the minutes. Otherwise the crystal and your Mana.
+                if (soon != null) CompanionPill.State(ManaOrb.Icon.QUEST, fill, null, "${soon}m", manaTone)
                 else CompanionPill.State(ManaOrb.Icon.CRYSTAL, fill, if (total > 0 && done < total) done.toFloat() / total else null,
                     "$mana", manaTone)
             }

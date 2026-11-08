@@ -21,13 +21,14 @@ import kotlin.math.sin
 /**
  * The companion's face: a Diablo-style Mana orb. Glowing liquid fills it to your Mana level and
  * sloshes; crystal motes rise through it; a vector icon in the middle says what's happening
- * (crystal, hourglass, swords, chains, flame); a segmented outer ring is the second meter (pass time
+ * (crystal, hourglass, daggers, the System's "!", flame, quest list); a segmented outer ring is the second meter (pass time
  * or boss HP); gains float up out of it as game numbers. Drawn with gradients only (no blur), and
  * animated at ~30 fps only while it's on screen.
  */
 class ManaOrb(context: Context) : View(context) {
 
-    enum class Icon { CRYSTAL, HOURGLASS, SWORDS, CHAINS, FLAME, SCROLL }
+    /** Line-art icons in the System window's style (thin glowing strokes, angular, no fills). */
+    enum class Icon { CRYSTAL, HOURGLASS, BLADES, ALERT, FLAME, QUEST }
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
 
@@ -54,11 +55,11 @@ class ManaOrb(context: Context) : View(context) {
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(1.4f) }
     private val seg = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(3f); strokeCap = Paint.Cap.BUTT }
-    private val iconFill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val iconLine = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND }
     private val mote = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; isFakeBoldText = true }
-    private val badgeBg = Paint(Paint.ANTI_ALIAS_FLAG)
+    // Jost, the font of the System windows (SIL OFL, licenses/Jost-OFL.txt)
+    private val jost = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.jost) }.getOrNull()
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = jost; letterSpacing = 0.06f }
     private val clip = Path()
     private val path = Path()
 
@@ -166,11 +167,9 @@ class ManaOrb(context: Context) : View(context) {
         // badge under the icon
         if (badge.isNotBlank()) {
             text.textSize = dp(10.5f); text.color = Color.WHITE
-            text.setShadowLayer(0f, 0f, 0f, 0)
-            val bw = text.measureText(badge) + dp(8f); val by = cy + r * 0.48f
-            badgeBg.color = a(Color.BLACK, 0.45f)
-            c.drawRoundRect(cx - bw / 2, by - dp(8f), cx + bw / 2, by + dp(4f), dp(6f), dp(6f), badgeBg)
-            c.drawText(badge, cx, by + dp(1.5f), text)
+            text.setShadowLayer(dp(3f), 0f, 0f, lighten(color, 0.3f))
+            c.drawText(badge, cx, cy + r * 0.6f, text)
+            text.clearShadowLayer()
         }
 
         // rising numbers
@@ -178,65 +177,71 @@ class ManaOrb(context: Context) : View(context) {
         floaters.removeAll { now - it.born > 1600 }
         for (f in floaters) {
             val k = (now - f.born) / 1600f
-            text.textSize = dp(15f); text.color = a(f.color, 1 - k * k)
-            c.drawText(f.text, cx, cy - r - dp(4f) - k * (headroom - dp(4f)), text)
+            text.textSize = dp(14f); text.color = a(Color.WHITE, 1 - k * k)
+            text.setShadowLayer(dp(4f), 0f, 0f, a(f.color, 1 - k * k))
+            c.drawText("[${f.text}]", cx, cy - r - dp(4f) - k * (headroom - dp(4f)), text)
+            text.clearShadowLayer()
         }
     }
 
+    /** Glowing line art: each stroke is drawn twice, a wide faint glow under a thin bright core. */
+    private fun stroke(c: Canvas, draw: (Paint) -> Unit) {
+        iconLine.strokeWidth = dp(4f); iconLine.color = a(color, 0.35f); draw(iconLine)
+        iconLine.strokeWidth = dp(1.4f); iconLine.color = a(lighten(color, 0.75f), 0.98f); draw(iconLine)
+    }
+
     private fun drawIcon(c: Canvas, cx: Float, cy: Float, s: Float, pulse: Float) {
-        val hi = lighten(color, 0.55f)
-        iconFill.color = a(Color.WHITE, 0.92f)
-        iconLine.color = a(Color.WHITE, 0.95f); iconLine.strokeWidth = dp(1.6f)
         path.reset()
         when (icon) {
-            Icon.CRYSTAL -> {   // faceted mana crystal
-                path.moveTo(cx, cy - s); path.lineTo(cx + s * 0.62f, cy - s * 0.25f); path.lineTo(cx + s * 0.38f, cy + s * 0.95f)
-                path.lineTo(cx - s * 0.38f, cy + s * 0.95f); path.lineTo(cx - s * 0.62f, cy - s * 0.25f); path.close()
-                iconFill.shader = LinearGradient(cx - s, cy - s, cx + s, cy + s, Color.WHITE, hi, Shader.TileMode.CLAMP)
-                c.drawPath(path, iconFill); iconFill.shader = null
-                iconLine.color = a(color, 0.9f); iconLine.strokeWidth = dp(1f)
-                c.drawLine(cx, cy - s, cx, cy + s * 0.95f, iconLine)
-                c.drawLine(cx - s * 0.62f, cy - s * 0.25f, cx + s * 0.62f, cy - s * 0.25f, iconLine)
-                c.drawLine(cx - s * 0.62f, cy - s * 0.25f, cx, cy + s * 0.95f, iconLine)
-                c.drawLine(cx + s * 0.62f, cy - s * 0.25f, cx, cy + s * 0.95f, iconLine)
+            Icon.CRYSTAL -> {   // faceted mana crystal, outline and facets only
+                path.moveTo(cx, cy - s); path.lineTo(cx + s * 0.62f, cy - s * 0.3f); path.lineTo(cx, cy + s)
+                path.lineTo(cx - s * 0.62f, cy - s * 0.3f); path.close()
+                path.moveTo(cx - s * 0.62f, cy - s * 0.3f); path.lineTo(cx + s * 0.62f, cy - s * 0.3f)
+                path.moveTo(cx - s * 0.25f, cy - s * 0.3f); path.lineTo(cx, cy + s); path.lineTo(cx + s * 0.25f, cy - s * 0.3f)
+                path.moveTo(cx - s * 0.25f, cy - s * 0.3f); path.lineTo(cx, cy - s); path.lineTo(cx + s * 0.25f, cy - s * 0.3f)
+                stroke(c) { c.drawPath(path, it) }
             }
-            Icon.HOURGLASS -> {   // with sand falling
-                path.moveTo(cx - s * 0.6f, cy - s); path.lineTo(cx + s * 0.6f, cy - s); path.lineTo(cx, cy)
-                path.lineTo(cx + s * 0.6f, cy + s); path.lineTo(cx - s * 0.6f, cy + s); path.lineTo(cx, cy); path.close()
-                c.drawPath(path, iconLine)
-                val sand = 0.35f + 0.25f * ((t * 0.3f) % 1f)
-                path.reset(); path.moveTo(cx - s * 0.6f * sand, cy + s - s * sand); path.lineTo(cx + s * 0.6f * sand, cy + s - s * sand)
-                path.lineTo(cx + s * 0.55f, cy + s); path.lineTo(cx - s * 0.55f, cy + s); path.close()
-                iconFill.color = hi; c.drawPath(path, iconFill)
-                c.drawCircle(cx, cy + s * 0.3f * ((t * 3f) % 1f), dp(0.9f), iconFill)
+            Icon.HOURGLASS -> {   // angular frame, sand trickling
+                path.moveTo(cx - s * 0.62f, cy - s); path.lineTo(cx + s * 0.62f, cy - s)
+                path.moveTo(cx - s * 0.62f, cy + s); path.lineTo(cx + s * 0.62f, cy + s)
+                path.moveTo(cx - s * 0.48f, cy - s); path.lineTo(cx, cy - s * 0.08f); path.lineTo(cx + s * 0.48f, cy - s)
+                path.moveTo(cx - s * 0.48f, cy + s); path.lineTo(cx, cy + s * 0.08f); path.lineTo(cx + s * 0.48f, cy + s)
+                stroke(c) { c.drawPath(path, it) }
+                val k = (t * 0.6f) % 1f
+                mote.color = a(lighten(color, 0.8f), 1 - k); c.drawCircle(cx, cy + s * 0.08f + k * s * 0.7f, dp(1f), mote)
+                mote.color = a(lighten(color, 0.6f), 0.8f); c.drawRect(cx - s * 0.3f, cy + s * 0.78f, cx + s * 0.3f, cy + s * 0.92f, mote)
             }
-            Icon.SWORDS -> {   // crossed blades
+            Icon.BLADES -> {   // twin daggers, crossed: blade, guard, grip
                 for (d in listOf(1f, -1f)) {
-                    c.drawLine(cx - s * 0.8f * d, cy + s * 0.8f, cx + s * 0.75f * d, cy - s * 0.75f, iconLine)
-                    c.drawLine(cx - s * 0.75f * d, cy + s * 0.35f, cx - s * 0.35f * d, cy + s * 0.75f, iconLine)
+                    path.moveTo(cx - s * 0.85f * d, cy + s * 0.85f); path.lineTo(cx + s * 0.7f * d, cy - s * 0.7f)
+                    path.lineTo(cx + s * 0.85f * d, cy - s * 0.95f)
+                    path.moveTo(cx - s * 0.55f * d, cy + s * 0.25f); path.lineTo(cx - s * 0.2f * d, cy + s * 0.6f)
                 }
+                stroke(c) { c.drawPath(path, it) }
             }
-            Icon.CHAINS -> {   // two interlocked links
-                iconLine.color = Color.WHITE; iconLine.strokeWidth = dp(1.8f)
-                c.save(); c.rotate(-35f, cx, cy)
-                c.drawRoundRect(cx - s * 0.95f, cy - s * 0.32f, cx + s * 0.1f, cy + s * 0.32f, s * 0.32f, s * 0.32f, iconLine)
-                c.drawRoundRect(cx - s * 0.1f, cy - s * 0.32f, cx + s * 0.95f, cy + s * 0.32f, s * 0.32f, s * 0.32f, iconLine)
-                c.restore()
+            Icon.ALERT -> {   // the System's "!" in its circle, as in the window header
+                stroke(c) { p -> c.drawCircle(cx, cy, s * 0.98f, p); c.drawLine(cx, cy - s * 0.5f, cx, cy + s * 0.12f, p) }
+                mote.color = a(lighten(color, 0.8f), 1f); c.drawCircle(cx, cy + s * 0.48f, dp(1.6f), mote)
             }
-            Icon.FLAME -> {   // flickering
+            Icon.FLAME -> {   // line-art flame, flickering
                 val f = 1f + 0.08f * sin(t * 9f) + 0.05f * sin(t * 13f)
-                path.moveTo(cx, cy - s * f); path.cubicTo(cx + s * 0.9f, cy - s * 0.1f, cx + s * 0.7f, cy + s, cx, cy + s)
-                path.cubicTo(cx - s * 0.7f, cy + s, cx - s * 0.9f, cy - s * 0.1f, cx, cy - s * f)
-                iconFill.shader = LinearGradient(cx, cy - s, cx, cy + s, Color.rgb(255, 240, 200), Color.rgb(255, 150, 60), Shader.TileMode.CLAMP)
-                c.drawPath(path, iconFill); iconFill.shader = null
+                path.moveTo(cx, cy - s * f); path.cubicTo(cx + s * 0.85f, cy - s * 0.1f, cx + s * 0.7f, cy + s, cx, cy + s)
+                path.cubicTo(cx - s * 0.7f, cy + s, cx - s * 0.85f, cy - s * 0.1f, cx, cy - s * f)
+                path.moveTo(cx, cy - s * 0.15f * f); path.cubicTo(cx + s * 0.35f, cy + s * 0.35f, cx + s * 0.25f, cy + s * 0.8f, cx, cy + s * 0.8f)
+                path.cubicTo(cx - s * 0.25f, cy + s * 0.8f, cx - s * 0.35f, cy + s * 0.35f, cx, cy - s * 0.15f * f)
+                stroke(c) { c.drawPath(path, it) }
             }
-            Icon.SCROLL -> {
-                c.drawRoundRect(cx - s * 0.6f, cy - s * 0.8f, cx + s * 0.6f, cy + s * 0.8f, s * 0.15f, s * 0.15f, iconLine)
-                for (k in 0 until 3) c.drawLine(cx - s * 0.35f, cy - s * 0.35f + k * s * 0.35f, cx + s * 0.35f, cy - s * 0.35f + k * s * 0.35f, iconLine)
+            Icon.QUEST -> {   // the Daily Quest window: a frame with three objective rows and boxes
+                path.moveTo(cx - s * 0.75f, cy - s * 0.85f); path.lineTo(cx + s * 0.75f, cy - s * 0.85f)
+                path.lineTo(cx + s * 0.75f, cy + s * 0.85f); path.lineTo(cx - s * 0.75f, cy + s * 0.85f); path.close()
+                for (k in 0 until 3) {
+                    val y = cy - s * 0.42f + k * s * 0.42f
+                    path.moveTo(cx - s * 0.45f, y); path.lineTo(cx + s * 0.15f, y)
+                    path.addRect(cx + s * 0.3f, y - s * 0.12f, cx + s * 0.52f, y + s * 0.12f, Path.Direction.CW)
+                }
+                stroke(c) { c.drawPath(path, it) }
             }
         }
-        // a soft halo behind urgent icons
-        if (urgent) { mote.color = a(Color.WHITE, 0.12f * pulse); c.drawCircle(cx, cy, s * 1.3f, mote) }
-        iconLine.color = a(Color.WHITE, 0.95f); iconLine.strokeWidth = dp(1.6f)
+        if (urgent) { mote.color = a(color, 0.14f * pulse); c.drawCircle(cx, cy, s * 1.35f, mote) }
     }
 }

@@ -7,8 +7,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
-import android.graphics.RadialGradient
-import android.graphics.Shader
 import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
@@ -60,34 +58,45 @@ class CompanionPill(
         else -> Color.rgb(80, 165, 255)
     }
 
-    /** A small round icon button in the quick-action fan. */
+    /**
+     * A quick-action button in the fan, drawn like the icon box in a System window header: a dark
+     * glass square with a thin bright border, cut corners, and a glowing line-art icon.
+     */
     private inner class FanButton(val kind: String, val action: () -> Unit) : View(context) {
         private val size = dp(40f).toInt()
-        private val bg = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(1.6f); color = Color.WHITE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-        private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val glass = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(215, 6, 16, 32) }
+        private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+        private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
         private val p = Path()
         init { setOnClickListener { collapse(); action() } }
         override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(size, size)
+        private fun glowStroke(c: Canvas, tint: Int, draw: (Paint) -> Unit) {
+            line.strokeWidth = dp(3.5f); line.color = Color.argb(90, Color.red(tint), Color.green(tint), Color.blue(tint)); draw(line)
+            line.strokeWidth = dp(1.3f); line.color = Color.argb(250, 235, 248, 255); draw(line)
+        }
         override fun onDraw(c: Canvas) {
-            val r = size / 2f; val s = r * 0.42f
-            val tint = when (kind) { "lantern" -> Color.rgb(255, 170, 80); else -> Color.rgb(80, 165, 255) }
-            bg.shader = RadialGradient(r, r, r, intArrayOf(Color.rgb(16, 26, 48), Color.rgb(4, 8, 18), Color.argb(0, 0, 0, 0)), floatArrayOf(0f, 0.85f, 1f), Shader.TileMode.CLAMP)
-            c.drawCircle(r, r, r, bg)
-            line.color = tint; line.strokeWidth = dp(1.2f); c.drawCircle(r, r, r - dp(2f), line)
-            line.color = Color.WHITE; line.strokeWidth = dp(1.6f)
+            val w = size.toFloat(); val k = dp(6f); val r = w / 2; val s = w * 0.22f
+            val tint = if (kind == "lantern") Color.rgb(255, 170, 80) else Color.rgb(80, 165, 255)
+            // cut-corner square frame
+            p.reset(); p.moveTo(k, dp(2f)); p.lineTo(w - dp(2f), dp(2f)); p.lineTo(w - dp(2f), w - k); p.lineTo(w - k, w - dp(2f))
+            p.lineTo(dp(2f), w - dp(2f)); p.lineTo(dp(2f), k); p.close()
+            c.drawPath(p, glass)
+            glowStroke(c, tint) { c.drawPath(p, it) }
+            p.reset()
             when (kind) {
-                "quest" -> {   // scroll
-                    c.drawRoundRect(r - s * 0.6f, r - s * 0.85f, r + s * 0.6f, r + s * 0.85f, s * 0.15f, s * 0.15f, line)
-                    for (k in 0 until 3) c.drawLine(r - s * 0.32f, r - s * 0.38f + k * s * 0.38f, r + s * 0.32f, r - s * 0.38f + k * s * 0.38f, line)
+                "quest" -> {   // the Daily Quest list
+                    for (i in 0 until 3) { val y = r - s * 0.6f + i * s * 0.6f
+                        p.moveTo(r - s, y); p.lineTo(r + s * 0.25f, y); p.addRect(r + s * 0.5f, y - s * 0.17f, r + s * 0.84f, y + s * 0.17f, Path.Direction.CW) }
+                    glowStroke(c, tint) { c.drawPath(p, it) }
                 }
-                "lantern" -> {   // flame
-                    p.reset(); p.moveTo(r, r - s); p.cubicTo(r + s, r - s * 0.1f, r + s * 0.75f, r + s, r, r + s)
-                    p.cubicTo(r - s * 0.75f, r + s, r - s, r - s * 0.1f, r, r - s); fill.color = Color.rgb(255, 190, 110); c.drawPath(p, fill)
+                "lantern" -> {   // line-art flame
+                    p.moveTo(r, r - s * 1.1f); p.cubicTo(r + s, r - s * 0.1f, r + s * 0.8f, r + s, r, r + s)
+                    p.cubicTo(r - s * 0.8f, r + s, r - s, r - s * 0.1f, r, r - s * 1.1f)
+                    glowStroke(c, tint) { c.drawPath(p, it) }
                 }
-                else -> {   // the System's eye
-                    p.reset(); p.moveTo(r - s, r); p.quadTo(r, r - s, r + s, r); p.quadTo(r, r + s, r - s, r); c.drawPath(p, line)
-                    fill.color = Color.rgb(140, 210, 255); c.drawCircle(r, r, s * 0.32f, fill)
+                else -> {   // the System's "!"
+                    glowStroke(c, tint) { c.drawCircle(r, r, s * 1.05f, it); c.drawLine(r, r - s * 0.55f, r, r + s * 0.15f, it) }
+                    dot.color = Color.rgb(235, 248, 255); c.drawCircle(r, r + s * 0.52f, dp(1.5f), dot)
                 }
             }
         }
