@@ -90,6 +90,52 @@ class ManaOrb(context: Context) : View(context) {
     override fun onMeasure(w: Int, h: Int) = setMeasuredDimension((orbSize + 2 * pad).toInt(), (orbSize + headroom + dp(12f)).toInt())
 
     private fun a(c: Int, alpha: Float) = Color.argb((alpha.coerceIn(0f, 1f) * 255).toInt(), Color.red(c), Color.green(c), Color.blue(c))
+    /* ---------- the Statue of God (the System's face; private canon art, liquid orb fallback) ---------- */
+
+    private val face: android.graphics.Bitmap? = runCatching {
+        context.assets.open("system-window/canon/art/statue.webp").use(android.graphics.BitmapFactory::decodeStream)
+    }.getOrNull()
+    // Where its eyes are in that image (fractions of width/height), so they can glow in the state's colour.
+    private val eyes = listOf(0.14f to 0.283f, 0.61f to 0.11f)
+    private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private var tintedFor = 0
+
+    private fun drawFace(c: Canvas, cx: Float, cy: Float, r: Float, pulse: Float) {
+        val f = face ?: return
+        val scale = 2 * r / f.width
+        facePaint.shader = android.graphics.BitmapShader(f, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+            setLocalMatrix(android.graphics.Matrix().apply { setScale(scale, scale); postTranslate(cx - r, cy - r) })
+        }
+        // Re-tint the statue to the state's colour (its own blue when calm): luminance times the colour.
+        if (tintedFor != color) {
+            val rr = Color.red(color) / 255f; val gg = Color.green(color) / 255f; val bb = Color.blue(color) / 255f
+            val lum = floatArrayOf(0.30f, 0.59f, 0.11f)
+            facePaint.colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix(floatArrayOf(
+                lum[0] * rr * 2.0f, lum[1] * rr * 2.0f, lum[2] * rr * 2.0f, 0f, 8f,
+                lum[0] * gg * 2.0f, lum[1] * gg * 2.0f, lum[2] * gg * 2.0f, 0f, 8f,
+                lum[0] * bb * 2.0f, lum[1] * bb * 2.0f, lum[2] * bb * 2.0f, 0f, 14f,
+                0f, 0f, 0f, 1f, 0f)))
+            tintedFor = color
+        }
+        c.drawCircle(cx, cy, r, facePaint)
+        // vignette so it sits inside the orb, and a darker band under the number
+        glass.shader = RadialGradient(cx, cy, r, intArrayOf(a(Color.BLACK, 0f), a(Color.BLACK, 0.05f), a(Color.BLACK, 0.6f)),
+            floatArrayOf(0f, 0.62f, 1f), Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy, r, glass)
+        // the eyes: two glowing points that breathe, faster when something's urgent
+        for ((ex, ey) in eyes) {
+            val x = cx - r + ex * 2 * r; val y = cy - r + ey * 2 * r; val gr = dp(5f + 3f * pulse)
+            mote.shader = RadialGradient(x, y, gr, intArrayOf(a(Color.WHITE, 0.95f), a(lighten(color, 0.4f), 0.75f), a(color, 0f)),
+                floatArrayOf(0f, 0.3f, 1f), Shader.TileMode.CLAMP)
+            c.drawCircle(x, y, gr, mote)
+        }
+        mote.shader = null
+        // a thin glass highlight and rim
+        glass.shader = RadialGradient(cx - r * 0.35f, cy - r * 0.45f, r * 0.5f, a(Color.WHITE, 0.16f), a(Color.WHITE, 0f), Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy, r, glass)
+        rim.color = a(lighten(color, 0.4f), 0.9f); c.drawCircle(cx, cy, r, rim)
+    }
+
     private fun darken(c: Int, f: Float) = Color.rgb((Color.red(c) * (1 - f)).toInt(), (Color.green(c) * (1 - f)).toInt(), (Color.blue(c) * (1 - f)).toInt())
     private fun lighten(c: Int, f: Float) = Color.rgb(
         (Color.red(c) + (255 - Color.red(c)) * f).toInt(), (Color.green(c) + (255 - Color.green(c)) * f).toInt(), (Color.blue(c) + (255 - Color.blue(c)) * f).toInt())
@@ -103,55 +149,59 @@ class ManaOrb(context: Context) : View(context) {
             floatArrayOf(0f, 0.62f, 0.8f, 1f), Shader.TileMode.CLAMP)
         c.drawCircle(cx, cy, r + dp(10f), glow)
 
-        // dark glass sphere
-        glass.shader = RadialGradient(cx - r * 0.3f, cy - r * 0.35f, r * 1.4f, Color.rgb(22, 30, 54), Color.rgb(2, 5, 12), Shader.TileMode.CLAMP)
-        c.drawCircle(cx, cy, r, glass)
+        if (face != null) drawFace(c, cx, cy, r, pulse)
+        else {
+            // dark glass sphere
+            glass.shader = RadialGradient(cx - r * 0.3f, cy - r * 0.35f, r * 1.4f, Color.rgb(22, 30, 54), Color.rgb(2, 5, 12), Shader.TileMode.CLAMP)
+            c.drawCircle(cx, cy, r, glass)
 
-        // liquid with a moving wave surface, clipped to the sphere
-        clip.reset(); clip.addCircle(cx, cy, r - dp(1f), Path.Direction.CW)
-        c.save(); c.clipPath(clip)
-        // Even full, keep a sliver of glass above the liquid so the wave surface always shows.
-        val level = cy + r - 2 * r * (0.08f + 0.8f * shownFill)
-        path.reset(); path.moveTo(cx - r, cy + r)
-        var x = cx - r
-        while (x <= cx + r) {
-            val y = level + sin((x / r) * 3.2f + t * 2.4f) * dp(2.2f) + sin((x / r) * 5.1f - t * 1.7f) * dp(1.2f)
-            path.lineTo(x, y); x += dp(2f)
-        }
-        path.lineTo(cx + r, cy + r); path.close()
-        // Deep liquid: bright at the surface, dark at the bottom, with a lit surface line.
-        liquid.shader = LinearGradient(0f, level, 0f, cy + r, intArrayOf(lighten(color, 0.3f), color, darken(color, 0.65f)),
-            floatArrayOf(0f, 0.35f, 1f), Shader.TileMode.CLAMP)
-        c.drawPath(path, liquid)
-        liquid.shader = null; liquid.style = Paint.Style.STROKE; liquid.strokeWidth = dp(1.2f); liquid.color = a(Color.WHITE, 0.55f)
-        path.reset(); x = cx - r
-        while (x <= cx + r) {
-            val y = level + sin((x / r) * 3.2f + t * 2.4f) * dp(2.2f) + sin((x / r) * 5.1f - t * 1.7f) * dp(1.2f)
-            if (x == cx - r) path.moveTo(x, y) else path.lineTo(x, y); x += dp(2f)
-        }
-        c.drawPath(path, liquid); liquid.style = Paint.Style.FILL
-        // inner shadow toward the edge, so it reads as a sphere, not a disc
-        glass.shader = RadialGradient(cx, cy, r, intArrayOf(a(Color.BLACK, 0f), a(Color.BLACK, 0f), a(Color.BLACK, 0.45f)),
-            floatArrayOf(0f, 0.7f, 1f), Shader.TileMode.CLAMP)
-        c.drawCircle(cx, cy, r, glass)
-        // crystal motes rising through the liquid
-        for (i in 0 until 7) {
-            val ph = (t * 0.25f + i * 0.143f) % 1f
-            val my = cy + r - ph * 2 * r
-            if (my < level) continue
-            val mx = cx + sin(i * 2.3f + t * 0.8f) * r * 0.55f
-            mote.color = a(Color.WHITE, 0.55f * (1 - ph))
-            c.drawCircle(mx, my, dp(1.1f + (i % 3) * 0.4f), mote)
-        }
-        c.restore()
+            // liquid with a moving wave surface, clipped to the sphere
+            clip.reset(); clip.addCircle(cx, cy, r - dp(1f), Path.Direction.CW)
+            c.save(); c.clipPath(clip)
+            // Even full, keep a sliver of glass above the liquid so the wave surface always shows.
+            val level = cy + r - 2 * r * (0.08f + 0.8f * shownFill)
+            path.reset(); path.moveTo(cx - r, cy + r)
+            var x = cx - r
+            while (x <= cx + r) {
+                val y = level + sin((x / r) * 3.2f + t * 2.4f) * dp(2.2f) + sin((x / r) * 5.1f - t * 1.7f) * dp(1.2f)
+                path.lineTo(x, y); x += dp(2f)
+            }
+            path.lineTo(cx + r, cy + r); path.close()
+            // Deep liquid: bright at the surface, dark at the bottom, with a lit surface line.
+            liquid.shader = LinearGradient(0f, level, 0f, cy + r, intArrayOf(lighten(color, 0.3f), color, darken(color, 0.65f)),
+                floatArrayOf(0f, 0.35f, 1f), Shader.TileMode.CLAMP)
+            c.drawPath(path, liquid)
+            liquid.shader = null; liquid.style = Paint.Style.STROKE; liquid.strokeWidth = dp(1.2f); liquid.color = a(Color.WHITE, 0.55f)
+            path.reset(); x = cx - r
+            while (x <= cx + r) {
+                val y = level + sin((x / r) * 3.2f + t * 2.4f) * dp(2.2f) + sin((x / r) * 5.1f - t * 1.7f) * dp(1.2f)
+                if (x == cx - r) path.moveTo(x, y) else path.lineTo(x, y); x += dp(2f)
+            }
+            c.drawPath(path, liquid); liquid.style = Paint.Style.FILL
+            // inner shadow toward the edge, so it reads as a sphere, not a disc
+            glass.shader = RadialGradient(cx, cy, r, intArrayOf(a(Color.BLACK, 0f), a(Color.BLACK, 0f), a(Color.BLACK, 0.45f)),
+                floatArrayOf(0f, 0.7f, 1f), Shader.TileMode.CLAMP)
+            c.drawCircle(cx, cy, r, glass)
+            // crystal motes rising through the liquid
+            for (i in 0 until 7) {
+                val ph = (t * 0.25f + i * 0.143f) % 1f
+                val my = cy + r - ph * 2 * r
+                if (my < level) continue
+                val mx = cx + sin(i * 2.3f + t * 0.8f) * r * 0.55f
+                mote.color = a(Color.WHITE, 0.55f * (1 - ph))
+                c.drawCircle(mx, my, dp(1.1f + (i % 3) * 0.4f), mote)
+            }
+            c.restore()
 
-        // glass highlight and rim
-        glass.shader = RadialGradient(cx - r * 0.35f, cy - r * 0.45f, r * 0.55f, a(Color.WHITE, 0.32f), a(Color.WHITE, 0f), Shader.TileMode.CLAMP)
-        c.drawCircle(cx, cy, r, glass)
-        rim.color = a(lighten(color, 0.4f), 0.9f); c.drawCircle(cx, cy, r, rim)
+            // glass highlight and rim
+            glass.shader = RadialGradient(cx - r * 0.35f, cy - r * 0.45f, r * 0.55f, a(Color.WHITE, 0.32f), a(Color.WHITE, 0f), Shader.TileMode.CLAMP)
+            c.drawCircle(cx, cy, r, glass)
+            rim.color = a(lighten(color, 0.4f), 0.9f); c.drawCircle(cx, cy, r, rim)
+
+        }
 
         // segmented outer ring (pass time / boss HP): 12 notched segments
-        ring?.let { p ->
+        (ring ?: if (face != null) fill else null)?.let { p ->
             val box = RectF(cx - r - dp(5f), cy - r - dp(5f), cx + r + dp(5f), cy + r + dp(5f))
             val n = 12; val gap = 6f; val each = 360f / n
             for (i in 0 until n) {
@@ -161,14 +211,21 @@ class ManaOrb(context: Context) : View(context) {
             }
         }
 
-        // the icon
-        drawIcon(c, cx, cy - (if (badge.isBlank()) 0f else dp(5f)), r * 0.42f, pulse)
+        // the icon: over the statue, a small System icon box at the lower right; otherwise big in the centre
+        if (face != null) {
+            val bx = cx + r * 0.62f; val by = cy + r * 0.62f; val h = dp(9.5f); val k = dp(3f)
+            path.reset(); path.moveTo(bx - h + k, by - h); path.lineTo(bx + h, by - h); path.lineTo(bx + h, by + h - k)
+            path.lineTo(bx + h - k, by + h); path.lineTo(bx - h, by + h); path.lineTo(bx - h, by - h + k); path.close()
+            mote.color = Color.argb(225, 4, 10, 22); c.drawPath(path, mote)
+            stroke(c) { c.drawPath(path, it) }
+            drawIcon(c, bx, by, h * 0.6f, pulse)
+        } else drawIcon(c, cx, cy - (if (badge.isBlank()) 0f else dp(5f)), r * 0.42f, pulse)
 
         // badge under the icon
         if (badge.isNotBlank()) {
             text.textSize = dp(10.5f); text.color = Color.WHITE
             text.setShadowLayer(dp(3f), 0f, 0f, lighten(color, 0.3f))
-            c.drawText(badge, cx, cy + r * 0.6f, text)
+            c.drawText(badge, if (face != null) cx - dp(4f) else cx, cy + r * (if (face != null) 0.78f else 0.6f), text)
             text.clearShadowLayer()
         }
 
