@@ -179,6 +179,33 @@ body.paged #page{display:block}
 #pgBody .impact{border-radius:12px;background:rgba(120,120,128,.16);border:0}
 #pgBody .msg{font:400 13px/18px var(--sys);color:var(--label2)}
 #pgBody .fl{font-size:15px}
+/* grouped inset lists (lists-and-tables.md): section header, rows with a leading icon, trailing accessory */
+#pgBody .statgrid{display:grid;grid-template-columns:repeat(3,1fr);background:var(--material);border-radius:16px;margin:0 0 24px;padding:12px 0}
+#pgBody .statgrid>div{display:flex;flex-direction:column;align-items:center;gap:2px;border-right:.5px solid var(--sep)}
+#pgBody .statgrid>div:last-child{border-right:0}
+#pgBody .statgrid b{font:600 22px/28px var(--display);color:var(--label)}
+#pgBody .statgrid span{font:400 13px/18px var(--sys);color:var(--label2)}
+#pgBody .sechead{font:400 13px/18px var(--sys);color:var(--label2);margin:0 16px 6px}
+#pgBody .secfoot{font:400 13px/18px var(--sys);color:var(--label2);margin:-12px 16px 24px}
+#pgBody .group{background:var(--material);border-radius:16px;margin:0 0 24px;overflow:hidden}
+#pgBody .lrow{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;position:relative}
+#pgBody .lrow+.lrow::before{content:"";position:absolute;top:0;right:0;left:68px;border-top:.5px solid var(--sep)}
+#pgBody .lrow.tap{cursor:pointer}
+#pgBody .lrow.tap:active{background:rgba(255,255,255,.06)}
+#pgBody .lt{flex:1;min-width:0}
+#pgBody .ln{font:400 17px/22px var(--sys);color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgBody .ls{font:400 15px/20px var(--sys);color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgBody .dimrow .ln{color:var(--label2)}
+#pgBody .chev{width:8px;height:14px;fill:none;stroke:var(--label3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#pgBody .lockic{width:14px;height:16px;fill:none;stroke:var(--label3);stroke-width:1.6;flex:none}
+/* the gate icon: a round portal (dark core, glowing rim in the rank colour), not a stretched oval */
+.portal{flex:none;width:32px;height:32px;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,#03050b 0 42%,rgba(var(--rk),.95) 56%,rgba(var(--rk),.35) 66%,transparent 72%),
+             conic-gradient(from 0deg,rgba(var(--rk),.0),rgba(var(--rk),.5),rgba(var(--rk),0),rgba(var(--rk),.5),rgba(var(--rk),0));
+  box-shadow:0 0 10px rgba(var(--rk),.35)}
+.portal.lg{width:40px;height:40px}
+.dimrow .portal{opacity:.55;box-shadow:none}
+
 /* buttons: one prominent (tinted background) per view, the rest plain (buttons.md) */
 .pgactions{display:flex;gap:12px;margin:8px 0 0}
 .pbtn{flex:1;min-height:50px;border-radius:25px;border:0;background:rgba(120,120,128,.24);color:var(--label);
@@ -1327,20 +1354,30 @@ function comms(id, ev){
 function gatesHtml(){
   const s = Gates.state, a = s.active, nb = Gates.nextBoss();
   const open = { instant: true, red: s.defeated.includes("igris") };
-  return `<p class="row dim"><span>MANA <span class="n">${mana().crystals}</span> · GOLD <span class="n">${s.gold}</span></span><span>CLEARED <span class="n">${s.clears}</span></span></p>
-  <div class="scroll">
-  ${a ? `<div class="gcard" data-go style="--rk:${activeRgb().join(",")}"><span class="gate-ic"></span><div class="gt">
-         <div class="gn">Return to the ${esc(Gates.TYPES[a.type].name)}</div><div class="gd">${clock(Gates.remainingMs())} remain · ${esc(Gates.cast(a.boss).name)}</div></div>${badge(a.rank, activeRgb())}</div>` : ""}
-  ${Object.entries(Gates.TYPES).map(([k, t]) => {
-      const on = open[k] && !a, rgb = k === "red" || k === "penalty" ? Gates.RED : rk(k === "instant" ? G.rank : "C");
-      const why = open[k] ? (a ? "[One Gate at a time.]" : "") : `[Unlocks: ${esc(t.unlock)}]${k === "red" ? "" : " · not in the prototype yet"}`;
-      return `<div class="gcard ${on ? "" : "locked"}" ${on ? `data-type="${k}"` : ""} style="--rk:${rgb.join(",")}"><span class="gate-ic"></span>
-        <div class="gt"><div class="gn">${esc(t.name)} <span class="dim">· ${esc(t.canon)}</span></div><div class="gd">${esc(t.what)}</div>${why ? `<div class="gd r">${why}</div>` : ""}</div></div>`; }).join("")}
-  </div>
-  <p class="dim" style="margin-top:.5em;font-size:.72em">NEXT BOSS · ${esc(nb.name)} — ${esc(nb.represents)}</p>`;
+  // Short lines for the list (lists-and-tables.md: scannable rows); the full lore lives in the Codex.
+  const SHORT = { instant: "A focus session. Drain apps stay sealed.", red: "Hard lock. No retreat until the timer ends.",
+    sched: "Planned sessions, like the Sleep Seal.", penalty: "The harder task after a missed day.",
+    life: "A multi-week area of your life.", castle: "The Season: 100 floors.", raid: "A multi-week event with your Guild." };
+  const portal = (rgb, size = "") => `<span class="portal ${size}" style="--rk:${rgb.join(",")}"></span>`;
+  const rgbOf = k => k === "red" || k === "penalty" ? Gates.RED : rk(k === "instant" ? G.rank : "C");
+  const chev = `<svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg>`;
+  const lock = `<svg class="lockic" viewBox="0 0 14 16"><rect x="1.5" y="7" width="11" height="8" rx="2"/><path d="M4 7V5a3 3 0 0 1 6 0v2"/></svg>`;
+  const avail = Object.keys(Gates.TYPES).filter(k => open[k]), locked = Object.keys(Gates.TYPES).filter(k => !open[k]);
+  return `<div class="statgrid">
+      <div><b>${mana().crystals}</b><span>Mana</span></div><div><b>${s.gold}</b><span>Gold</span></div><div><b>${s.clears}</b><span>Cleared</span></div>
+    </div>
+    ${a ? `<p class="sechead">In progress</p><div class="group"><div class="lrow tap" data-go>${portal(activeRgb(), "lg")}
+        <div class="lt"><div class="ln">Return to the ${esc(Gates.TYPES[a.type].name)}</div><div class="ls">${clock(Gates.remainingMs())} left · ${esc(Gates.cast(a.boss).name)}</div></div>${chev}</div></div>` : ""}
+    <p class="sechead">Available</p>
+    <div class="group">${avail.map(k => `<div class="lrow ${a ? "" : "tap"}" ${a ? "" : `data-type="${k}"`}>${portal(rgbOf(k), "lg")}
+        <div class="lt"><div class="ln">${esc(Gates.TYPES[k].name)}</div><div class="ls">${a ? "One Gate at a time" : SHORT[k]}</div></div>${a ? "" : chev}</div>`).join("")}</div>
+    <p class="sechead">Locked</p>
+    <div class="group">${locked.map(k => `<div class="lrow dimrow">${portal(rgbOf(k))}
+        <div class="lt"><div class="ln">${esc(Gates.TYPES[k].name)}</div><div class="ls">Unlocks: ${esc(Gates.TYPES[k].unlock)}</div></div>${lock}</div>`).join("")}</div>
+    <p class="secfoot">Next boss: ${esc(nb.name)}, ${esc(nb.represents.toLowerCase())}.</p>`;
 }
 function bindGates(){
-  body.querySelectorAll("[data-type]").forEach(el => el.onclick = () => { fx("click"); G.type = el.dataset.type; close(() => show("brief")); });
+  body.querySelectorAll(".lrow[data-type],.gcard[data-type]").forEach(el => el.onclick = () => { fx("click"); G.type = el.dataset.type; close(() => show("brief")); });
   body.querySelector("[data-go]")?.addEventListener("click", () => { fx("click"); close(() => show("dungeon")); });
 }
 
