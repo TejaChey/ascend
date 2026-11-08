@@ -116,6 +116,60 @@ body{background:radial-gradient(120% 80% at 50% 35%,#0a1a36 0%,#040914 55%,#0102
 /* ---------- dock ---------- */
 .dock{position:fixed;left:0;right:0;bottom:0;height:var(--dock-h);padding:10px 12px calc(10px + env(safe-area-inset-bottom));
   background:linear-gradient(#0000,#000c 30%);display:flex;flex-direction:column;gap:8px;z-index:5}
+/* ---------- App pages (HIG basics): large title, glass cards, 44px rows, 8pt grid ---------- */
+#page{position:fixed;inset:0 0 var(--dock-h) 0;display:none;overflow:hidden;background:#05070d}
+body.paged #page{display:block}
+#page .bg{position:absolute;inset:-4%;background:#0a1222 center/cover no-repeat;transform-origin:50% 40%;
+  animation:drift 40s ease-in-out infinite alternate;filter:saturate(1.08)}
+@keyframes drift{from{transform:scale(1.02) translate3d(0,0,0)}to{transform:scale(1.1) translate3d(-1.5%,-1%,0)}}
+#page .shade{position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(3,6,14,.30) 0%,rgba(3,6,14,.55) 32%,rgba(3,6,14,.88) 70%,rgba(3,6,14,.96) 100%),
+             radial-gradient(120% 70% at 50% 0%,rgba(var(--acc),.10),transparent 60%)}
+.pg{position:absolute;inset:0;overflow-y:auto;padding:24px 20px 32px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.pg::-webkit-scrollbar{display:none}
+.pghead{padding:56px 4px 8px}
+.eyebrow{font:500 12px Jost,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:rgba(200,220,255,.7)}
+.pghead h1{font:600 34px/1.1 Jost,sans-serif;letter-spacing:.01em;color:#f4f8ff;margin-top:4px;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+#pgBody{font:400 16px/1.45 Jost,sans-serif;color:#eef3ff}
+#pgBody .scroll{max-height:none;overflow:visible;padding:0}
+/* a screen's main list (Status rows, the quest list) sits on one glass card */
+#pgBody>.scroll:has(>.row,>.stat,>p.row){background:rgba(12,18,32,.62);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
+  border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:8px 16px;margin:12px 0}
+#pgBody .f,#pgBody .pcard{background:rgba(12,18,32,.62);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
+  border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px;margin:12px 0}
+#pgBody .f>.k{font:500 12px Jost;letter-spacing:.12em;text-transform:uppercase;color:rgba(200,220,255,.62);margin-bottom:10px}
+#pgBody .row{min-height:44px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:16px}
+#pgBody .row:last-child{border-bottom:0}
+#pgBody .dim{opacity:1;color:rgba(225,233,255,.6);font-size:13px;letter-spacing:.04em}
+#pgBody .lvl{font-size:40px;font-weight:600;color:#fff;text-shadow:0 0 18px rgba(var(--acc),.7)}
+#pgBody .xpbar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+#pgBody .xpbar i{border-radius:3px}
+#pgBody .stat{min-height:44px;font-size:16px}
+#pgBody .plus{height:32px;width:32px;border-radius:10px;justify-self:end}
+#pgBody .opt{border-radius:12px;padding:10px 14px;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+#pgBody .in{border-radius:12px;padding:12px 14px;font-size:16px;background:rgba(0,0,0,.28);border-color:rgba(255,255,255,.14);text-shadow:none}
+#pgBody .gcard{border-radius:16px;padding:12px;background:rgba(12,18,32,.62);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-color:rgba(255,255,255,.09)}
+#pgBody .center{text-align:left}
+#pgBody p.center:first-child{font-size:13px;letter-spacing:.06em;color:rgba(225,233,255,.7)}
+#pgBody em{font-style:normal;font-weight:600;color:#fff}
+#pgBody .r{color:#ff7088}
+#pgBody .g{color:#58e3ac}
+#pgBody .impact{border-radius:14px}
+.pgactions{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+.pbtn{flex:1;min-height:50px;border-radius:25px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#f4f8ff;font:500 16px Jost,sans-serif;letter-spacing:.02em;cursor:pointer}
+.pbtn.primary{background:rgba(var(--acc),.88);border-color:rgba(var(--acc),1);color:#fff;box-shadow:0 6px 24px rgba(var(--acc),.35)}
+.pbtn:active{transform:scale(.98)}
+.pbtn.hold{position:relative;overflow:hidden}
+#pgBody.fade{animation:pgIn .28s ease-out}
+@keyframes pgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+body:not(.overlay) #stage{pointer-events:none}   /* over other apps the stage still catches tap-outside */
+/* When the System speaks over a page, the page dims and blurs behind it (and can't be tapped). */
+#stage{transition:background .3s,backdrop-filter .3s}
+body.paged.speaking #stage{background:rgba(2,4,10,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:auto}
+#win.on{pointer-events:auto}
+@media (prefers-reduced-motion:reduce){#page .bg{animation:none}#pgBody.fade{animation:none}}
+
 /* navigation: five line-art tabs, glowing like the window frame */
 .dock{flex-direction:row !important;justify-content:space-around;align-items:center;gap:0 !important}
 .nav{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;cursor:pointer;
@@ -222,6 +276,15 @@ body.overlay #stage{inset:0}
 <div id="gate"><div>Tap to awaken the System</div></div>
 <button id="lanternBtn" aria-label="I'm not okay: light the Lantern">I'm not okay</button>
 
+<!-- The app's own screens: a matte painting behind glass cards. System windows appear over this. -->
+<div id="page" aria-live="polite">
+  <div class="bg" id="pgBg"></div><div class="shade"></div>
+  <main class="pg" id="pgScroll">
+    <header class="pghead"><p class="eyebrow" id="pgEyebrow"></p><h1 id="pgTitle"></h1></header>
+    <div id="pgBody"></div>
+    <div class="pgactions" id="pgActions"></div>
+  </main>
+</div>
 <div id="stage">
   <div id="appbg"></div>
   <canvas id="fx"></canvas>
@@ -486,7 +549,7 @@ function wisps(G, now, a = 1){
 }
 
 function drawDust(now){
-  if (OVERLAY) return;   // no particles over someone else's app
+  if (OVERLAY || (pageKey && !state.visible)) return;   // no particles over someone else's app or over a page
   ctx.save(); ctx.globalCompositeOperation = "lighter";
   for (const d of dust){ d.y -= d.v * 16; if (d.y < -.02) { d.y = 1.02; d.x = Math.random(); }
     ctx.fillStyle = rgba(d.a * (.6 + .4*Math.sin(now/700 + d.x*40)));
@@ -717,8 +780,44 @@ const V = {
       : [["Open the System", openSystem]] },
 };
 
-const body = document.getElementById("body"), titleEl = document.getElementById("title"),
-      actions = document.getElementById("actions"), big = document.getElementById("bigcheck"), appbg = document.getElementById("appbg");
+// "body", "actions" and "titleEl" point at the System window or the app page, whichever is showing.
+const winBody = document.getElementById("body"), winTitle = document.getElementById("title"), winActions = document.getElementById("actions");
+const pgBody = document.getElementById("pgBody"), pgTitle = document.getElementById("pgTitle"), pgActions = document.getElementById("pgActions");
+let body = winBody, titleEl = winTitle, actions = winActions;
+const big = document.getElementById("bigcheck"), appbg = document.getElementById("appbg");
+/* The app's own screens render as pages (matte painting + glass cards). The System speaking (quest clears,
+   level ups, warnings, the story) and everything over other apps stays a System window. */
+const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", "codex", "settings", "ailink", "drainset", "fuel", "body"]);
+const TAB = k => ({ routine: "quest", forge: "quest", acquired: "quest", clear: "quest", returned: "quest", brief: "gates", entered: "gates",
+  dungeon: "gates", gclear: "gates", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
+let pageKey = null;
+const EYEBROW = { status: () => `Level ${Engine.levelInfo().level} · ${profile.name}`, quest: () => "Today's objectives",
+  gates: () => "Dungeons and the Season", codex: () => "Who's who in the System", settings: () => "Your Contract" };
+function showPage(key){
+  const v = V[key], val = x => typeof x === "function" ? x() : x;
+  cur = key; pageKey = key;
+  timers.forEach(clearTimeout); timers = [];
+  document.body.classList.add("paged");
+  document.querySelectorAll(".nav").forEach(c => c.classList.toggle("active", c.dataset.k === TAB(key)));
+  setAccent(val(v.accent)); portalRgb = null;
+  const bg = (window.SKIN_BG || {})[TAB(key)];
+  document.getElementById("pgBg").style.backgroundImage = bg ? `url(${bg})` : "";
+  body = pgBody; titleEl = pgTitle; actions = pgActions;
+  // Title Case for the large title ("DAILY QUEST" → "Daily Quest")
+  pgTitle.textContent = (val(v.title) || "").toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
+  document.getElementById("pgEyebrow").textContent = EYEBROW[key] ? EYEBROW[key]() : "";
+  pgBody.innerHTML = val(v.html);
+  pgBody.classList.remove("fade"); void pgBody.offsetWidth; pgBody.classList.add("fade");
+  document.getElementById("pgScroll").scrollTop = 0;
+  pgActions.innerHTML = "";
+  (val(v.buttons) || []).forEach(([label, fn, opt = {}], k) => {
+    const b = document.createElement("button"); b.className = "pbtn" + (k === 0 ? " primary" : "");
+    if (opt.hold) holdButton(b, label, typeof opt.hold === "function" ? opt.hold() : opt.hold, () => fn());
+    else { b.textContent = label; b.onclick = () => { fx("click"); fn && fn(); }; }
+    pgActions.appendChild(b);
+  });
+  v.after && v.after();
+}
 let cur = null, timers = [];
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
@@ -737,6 +836,9 @@ function charify(el){
 function setAccent(rgb){ acc = rgb; document.documentElement.style.setProperty("--acc", rgb.join(",")); }
 
 function show(key){
+  if (!OVERLAY && PAGES.has(key)) return state.visible ? close(() => showPage(key)) : showPage(key);
+  body = winBody; titleEl = winTitle; actions = winActions;
+  document.body.classList.add("speaking");
   const v = V[key]; cur = key;
   if (OVERLAY) console.log(`open ${key}`);   // with the phone's "show" log line, this times pop-up lag
   Engine.reload(); syncClear();
@@ -782,6 +884,7 @@ function show(key){
 
 /* Re-render the current window's content in place (no open animation). */
 function rerender(){
+  if (cur === pageKey && !state.visible) return showPage(cur);
   const v = V[cur]; const val = x => typeof x === "function" ? x() : x;
   titleEl.textContent = val(v.title); body.innerHTML = val(v.html);
   charify(body).forEach(c => c.classList.add("lit")); v.after && v.after();
@@ -1507,8 +1610,11 @@ function beginSystem(){
 window.systemResume = () => { if (cur === "setup") rerender(); else if (cur === "settings") rerender(); };
 /* Android Back: close the window back to Status; at Status, let the app go to the background. */
 window.systemBack = () => {
-  if (!state.visible || cur === "status" || cur === "setup" || cur === "secret" || cur === "player") return false;
-  close(() => show("status")); return true;
+  if (state.visible && !["setup", "secret", "player"].includes(cur)) { close(); return true; }
+  if (state.visible) return false;
+  if (pageKey && TAB(pageKey) !== pageKey) { show(TAB(pageKey)); return true; }
+  if (pageKey && pageKey !== "status") { show("status"); return true; }
+  return false;
 };
 
 /* ---------- The Lantern (PRD §5.13) ---------- */
@@ -1569,11 +1675,14 @@ function bridge(action){
 }
 
 function close(next){
+  if (!OVERLAY && !state.visible){ timers.forEach(clearTimeout); timers = []; if (typeof next === "function") next(); return; }
   timers.forEach(clearTimeout); timers = [];
   fx("close"); win.classList.remove("on"); win.classList.add("off");
   state.closing = true; state.closeT = performance.now();
   setTimeout(() => {
     state.visible = false; if (typeof next === "function") next();
+    if (!state.visible) document.body.classList.remove("speaking");
+    else if (!OVERLAY && pageKey && !state.visible){ cur = pageKey; body = pgBody; titleEl = pgTitle; actions = pgActions; }
     if (OVERLAY && !state.visible) bridge("close");   // nothing else to show: dismiss the native overlay
   }, 420);
 }
