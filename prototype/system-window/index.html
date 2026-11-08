@@ -233,6 +233,13 @@ body.paged #page{display:block}
 #pgBody .por.round{width:44px;clip-path:none;border-radius:50%;border:0;box-shadow:none;background:rgba(118,118,128,.24)}
 #pgBody .por.round.q b{color:var(--label2);text-shadow:none}
 
+#pgBody .army{cursor:pointer}
+#pgBody .armyrow{display:flex;gap:16px;padding:14px 16px 4px;overflow-x:auto;scrollbar-width:none}
+#pgBody .sol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+#pgBody .sol .por.round{width:56px;box-shadow:0 0 0 1.5px rgba(150,90,255,.85),0 0 14px rgba(140,80,255,.45)}
+#pgBody .sol span{font:400 13px/16px var(--sys);color:var(--label)}
+#pgBody .armyfoot{display:flex;justify-content:space-between;align-items:center;padding:8px 16px 12px;font:400 13px/18px var(--sys);color:var(--label2)}
+
 /* the gate icon: a round portal (dark core, glowing rim in the rank colour), not a stretched oval */
 .portal{flex:none;width:32px;height:32px;border-radius:50%;
   background:radial-gradient(circle at 50% 50%,#03050b 0 42%,rgba(var(--rk),.95) 56%,rgba(var(--rk),.35) 66%,transparent 72%),
@@ -377,11 +384,21 @@ textarea.in{resize:none;line-height:1.45}
   text-shadow:0 0 10px rgba(170,110,255,1),0 0 30px rgba(130,70,255,.9)}
 
 /* ---------- the Lantern (PRD §5.13): always reachable, and a calm, non-game screen ---------- */
-#lanternBtn{position:fixed;z-index:30;top:calc(env(safe-area-inset-top) + 12px);right:12px;font:600 13px -apple-system,"SF Pro Text",Roboto,system-ui,sans-serif;
-  color:#ffe2b0;background:rgba(40,24,6,.72);border:1px solid rgba(255,190,110,.55);border-radius:999px;padding:7px 13px;
-  letter-spacing:.03em;cursor:pointer;backdrop-filter:blur(6px)}
-#lanternBtn::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffb85c;margin-right:7px;
-  box-shadow:0 0 8px #ffb85c;vertical-align:1px}
+/* "I'm not okay": a small System chip (the window's frame, split edge and glow) holding the Lantern's flame */
+#lanternBtn{position:fixed;z-index:30;top:calc(env(safe-area-inset-top) + 12px);right:12px;display:flex;align-items:center;gap:8px;
+  font:500 13px/1 Jost,sans-serif;letter-spacing:.06em;color:#f2f9ff;padding:8px 13px 8px 10px;cursor:pointer;
+  background:linear-gradient(180deg,rgba(7,18,34,.82),rgba(3,10,22,.9));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border:1.2px solid rgba(226,238,255,.82);
+  box-shadow:-1.5px 0 0 rgba(255,70,110,.55),1.5px 0 0 rgba(60,220,255,.55),0 0 12px rgba(70,160,255,.3),inset 0 0 12px rgba(70,160,255,.12);
+  text-shadow:0 0 6px rgba(170,220,255,.9)}
+/* the flame: a warm point of light that breathes (the Lantern stays warm inside the System's blue) */
+#lanternBtn::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#ffd08a;
+  box-shadow:0 0 6px 1px #ffb85c,0 0 14px 3px rgba(255,150,60,.55);animation:ember 2.6s ease-in-out infinite}
+@keyframes ember{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.7;transform:scale(.8)}}
+/* the window's broken top highlight */
+#lanternBtn::after{content:"";position:absolute;left:12%;right:12%;top:-2px;height:1.5px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.85) 0 18px,transparent 18px 24px,rgba(255,255,255,.55) 24px 30px,transparent 30px 38px)}
+#lanternBtn:active{transform:scale(.96);box-shadow:0 0 18px rgba(70,160,255,.8),inset 0 0 14px rgba(70,160,255,.4)}
 body.calm #lanternBtn,body.calm #fx,body.calm #appbg{display:none}
 body.calm{background:#14100c}
 body.calm .panel{background:rgba(32,26,20,.96);border:1px solid rgba(255,214,160,.35);box-shadow:none}
@@ -1183,16 +1200,26 @@ function heroHtml(L){
       <div class="forms">${FORMS.map((x, k) => formPic(k, k > i ? "locked" : k === i ? "now" : "")).join('<i class="formline"></i>')}</div>
     </div>`;
 }
+/* Your Shadow Army: every shadow you've extracted, on Status where you see it daily. Tap for their Codex entries. */
+function armyHtml(){
+  const sh = Gates.CAST.filter(c => c.kind === "shadow" && known(c));
+  return `<p class="sechead">Shadow Army</p><div class="group army" data-army>${sh.length
+    ? `<div class="armyrow">${sh.map(c => `<div class="sol">${por(c, null, "round")}<span>${esc(c.name)}</span></div>`).join("")}</div>
+       <div class="armyfoot"><span>${sh.length} shadow${sh.length > 1 ? "s" : ""} · passives active</span><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`
+    : `<div class="lrow"><span class="por round q"><b>?</b></span><div class="lt"><div class="ln">No shadows yet</div>
+       <div class="ls">Defeat a boss, then extract its shadow</div></div></div>`}</div>`;
+}
 function statusHtml(){
   const st = Engine.state, L = Engine.levelInfo(), fp = st.player.freePoints;
   const cap = w => w.charAt(0) + w.slice(1).toLowerCase();   // Title Case labels on app pages (writing.md)
-  return `${heroHtml(L)}<div class="scroll">
+  return `${heroHtml(L)}${armyHtml()}<div class="scroll">
     ${Engine.STATS.map(s => `<p class="stat"><span>${cap(Engine.STAT_NAMES[s])}</span><span class="n">${Engine.displayStat(s)}</span>${fp ? `<span class="plus" data-stat="${s}">+</span>` : "<span></span>"}</p>`).join("")}
     <p class="row" style="margin-top:.7em"><span class="dim">Points to spend</span><span class="n">${fp}</span></p>
     <p class="row"><span class="dim">Mana crystals</span><span class="n">${(m => `${m.crystals} / ${m.allowance}${m.lantern ? " · Lantern lit" : m.penalty ? ' <span class="r">Penalty</span>' : ""}`)(mana())}</span></p>
     <p class="row"><span class="dim">Active quests</span><span class="n">${st.trackables.filter(t => t.lifecycle === "active").length}</span></p></div>`;
 }
 function bindStatus(){
+  body.querySelector("[data-army]")?.addEventListener("click", () => { fx("click"); CX.tab = "shadow"; CX.open = null; show("codex"); });
   body.querySelectorAll(".plus").forEach(p => p.onclick = () => { if (Engine.allocate(p.dataset.stat)){ fx("count"); rerender(); } });
 }
 

@@ -87,7 +87,8 @@ class ManaOrb(context: Context) : View(context) {
     override fun onAttachedToWindow() { super.onAttachedToWindow(); lastFrame = System.nanoTime(); Choreographer.getInstance().postFrameCallback(tick) }
     override fun onDetachedFromWindow() { Choreographer.getInstance().removeFrameCallback(tick); super.onDetachedFromWindow() }
 
-    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension((orbSize + 2 * pad).toInt(), (orbSize + headroom + dp(12f)).toInt())
+    // room below the orb for its System tag ("[ 87 ]"), and at the sides for the tag and the crackle
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension((orbSize + 2 * pad + dp(14f)).toInt(), (orbSize + headroom + dp(26f)).toInt())
 
     private fun a(c: Int, alpha: Float) = Color.argb((alpha.coerceIn(0f, 1f) * 255).toInt(), Color.red(c), Color.green(c), Color.blue(c))
     /* ---------- the Statue of God (the System's face; private canon art, liquid orb fallback) ---------- */
@@ -149,7 +150,7 @@ class ManaOrb(context: Context) : View(context) {
             floatArrayOf(0f, 0.62f, 0.8f, 1f), Shader.TileMode.CLAMP)
         c.drawCircle(cx, cy, r + dp(10f), glow)
 
-        if (face != null) drawFace(c, cx, cy, r, pulse)
+        if (face != null) { drawFace(c, cx, cy, r, pulse); systemSkin(c, cx, cy, r) }
         else {
             // dark glass sphere
             glass.shader = RadialGradient(cx - r * 0.3f, cy - r * 0.35f, r * 1.4f, Color.rgb(22, 30, 54), Color.rgb(2, 5, 12), Shader.TileMode.CLAMP)
@@ -221,13 +222,9 @@ class ManaOrb(context: Context) : View(context) {
             drawIcon(c, bx, by, h * 0.6f, pulse)
         } else drawIcon(c, cx, cy - (if (badge.isBlank()) 0f else dp(5f)), r * 0.42f, pulse)
 
-        // badge under the icon
-        if (badge.isNotBlank()) {
-            text.textSize = dp(10.5f); text.color = Color.WHITE
-            text.setShadowLayer(dp(3f), 0f, 0f, lighten(color, 0.3f))
-            c.drawText(badge, if (face != null) cx - dp(4f) else cx, cy + r * (if (face != null) 0.78f else 0.6f), text)
-            text.clearShadowLayer()
-        }
+        crackle(c, cx, cy, r + dp(8f))
+        // the counter, in a System tag under the orb (the window's notched frame, red/cyan edges, glowing text)
+        if (badge.isNotBlank()) tag(c, cx, cy + r + dp(15f), badge)
 
         // rising numbers
         val now = System.currentTimeMillis()
@@ -239,6 +236,60 @@ class ManaOrb(context: Context) : View(context) {
             c.drawText("[${f.text}]", cx, cy - r - dp(4f) - k * (headroom - dp(4f)), text)
             text.clearShadowLayer()
         }
+    }
+
+    /* ---------- the System window's skin, from the anime references ---------- */
+
+    /** Scan lines across the face, and the window's red/cyan split edge around it. */
+    private fun systemSkin(c: Canvas, cx: Float, cy: Float, r: Float) {
+        clip.reset(); clip.addCircle(cx, cy, r, Path.Direction.CW)
+        c.save(); c.clipPath(clip)
+        mote.shader = null; mote.color = a(Color.WHITE, 0.07f)
+        var y = cy - r; val step = dp(2.6f)
+        while (y < cy + r) { c.drawRect(cx - r, y, cx + r, y + dp(0.6f), mote); y += step }
+        // a slow bright band drifting down, like a refresh line
+        val band = cy - r + ((t * 0.35f) % 1f) * 2 * r
+        glass.shader = LinearGradient(0f, band - dp(6f), 0f, band + dp(6f), intArrayOf(a(color, 0f), a(lighten(color, 0.6f), 0.22f), a(color, 0f)),
+            null, Shader.TileMode.CLAMP)
+        c.drawRect(cx - r, band - dp(6f), cx + r, band + dp(6f), glass); glass.shader = null
+        c.restore()
+        rim.strokeWidth = dp(1.2f)
+        rim.color = Color.argb(150, 255, 70, 110); c.drawCircle(cx - dp(1.3f), cy, r, rim)
+        rim.color = Color.argb(150, 60, 220, 255); c.drawCircle(cx + dp(1.3f), cy, r, rim)
+        rim.color = a(Color.rgb(226, 238, 255), 0.9f); c.drawCircle(cx, cy, r, rim)
+        rim.strokeWidth = dp(1.4f)
+    }
+
+    private val rnd = java.util.Random()
+    /** Electric crackle along the top of the ring, like the lightning on the window's top and bottom edges. Re-strikes ~10×/s. */
+    private fun crackle(c: Canvas, cx: Float, cy: Float, rr: Float) {
+        rnd.setSeed((t * 10f).toLong())
+        val from = -150f + rnd.nextFloat() * 30f; val span = 50f + rnd.nextFloat() * 50f
+        path.reset()
+        val n = 14
+        for (i in 0..n) {
+            val ang = Math.toRadians((from + span * i / n).toDouble())
+            val j = if (i == 0 || i == n) 0f else (rnd.nextFloat() - 0.5f) * dp(5f)
+            val x = cx + (rr + j) * cos(ang).toFloat(); val y = cy + (rr + j) * sin(ang).toFloat()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        iconLine.strokeWidth = dp(3.2f); iconLine.color = a(color, 0.28f); c.drawPath(path, iconLine)
+        iconLine.strokeWidth = dp(1f); iconLine.color = a(lighten(color, 0.85f), 0.9f); c.drawPath(path, iconLine)
+    }
+
+    /** A small System frame (two cut corners) holding [s] in glowing Jost. */
+    private fun tag(c: Canvas, cx: Float, cy: Float, s: String) {
+        text.textSize = dp(10.5f)
+        val w = text.measureText(s) / 2 + dp(7f); val h = dp(8f); val k = dp(3f)
+        path.reset(); path.moveTo(cx - w + k, cy - h); path.lineTo(cx + w, cy - h); path.lineTo(cx + w, cy + h - k)
+        path.lineTo(cx + w - k, cy + h); path.lineTo(cx - w, cy + h); path.lineTo(cx - w, cy - h + k); path.close()
+        mote.shader = null; mote.color = Color.argb(225, 4, 12, 26); c.drawPath(path, mote)
+        rim.strokeWidth = dp(1f)
+        c.save(); c.translate(-dp(1f), 0f); rim.color = Color.argb(140, 255, 70, 110); c.drawPath(path, rim); c.restore()
+        c.save(); c.translate(dp(1f), 0f); rim.color = Color.argb(140, 60, 220, 255); c.drawPath(path, rim); c.restore()
+        rim.color = a(Color.rgb(226, 238, 255), 0.9f); c.drawPath(path, rim); rim.strokeWidth = dp(1.4f)
+        text.color = Color.WHITE; text.setShadowLayer(dp(3f), 0f, 0f, lighten(color, 0.3f))
+        c.drawText(s, cx, cy + dp(3.7f), text); text.clearShadowLayer()
     }
 
     /** Glowing line art: each stroke is drawn twice, a wide faint glow under a thin bright core. */
