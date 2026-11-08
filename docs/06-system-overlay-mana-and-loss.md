@@ -350,6 +350,13 @@ Running on an iQOO (Android 16), personal build:
 | **Penalty Zone** | A day that ends without a Daily Quest clear (the install day is free; days the phone wasn't touched count as missed) seals the Drain apps the next day until that day's Daily Quest is cleared. Always ends: the next reset re-judges | `pzone` window, `ManaLedger.rollover` |
 | **Windows don't follow you** | A System window closes when you move to a different app (Settings, the shade, a call) | `OverlayController.shownFor` |
 
-**Tests:** 11 unit tests over the ledger (`ManaLedgerTest.kt`): day reset at 04:00, weekly allowance, wall at 0, ×2 cost, earn cap, free install day, penalty and its lifting, days away count as missed.
+| **The Lantern** | "I'm not okay" on every System window. One tap pauses penalties, the wall, Gate Passes and pop-ups for up to 72 h or until put out; the day never counts as missed. Calm screen with Tele-MANAS 14416 (dialer), 112, a breathing guide | `lantern` window, `ManaLedger.lightLantern` |
+| **Re-entry** | After 3 missed days in a row the Penalty Zone becomes a Re-entry Quest: any progress on your easiest quest reopens everything and counts toward "One Who Returned" | `pzone` (reentry), `ManaLedger.reentryCleared` |
+| **Daily Quest arrival** | Pops up once a day at your time (Settings) over any app except calls, camera, maps; loggable right there | `quest` (arrival) |
+| **Accessibility (personal build)** | Instant detection; Back-then-Home closes Drain apps so videos can't float; browsers' instagram.com / youtube.com / x.com count as the apps; switches itself off for payment apps (UPI anti-fraud check), restored with the volume-key shortcut | `SystemAccessibility.kt` |
+| **Your Contract** | Drain apps and sites editable in Settings, ×1–×3; adding instant, removing after 72 h; calls, maps, camera, Settings, payment apps and Cheyme can never be added | `Drain.kt`, `drainset` window |
+| **AI forge (optional)** | Your own key (Gemini free tier works with the Lite model); "Describe it" in Forge drafts a quest you review before saving | `ai.js` |
 
-**Not yet:** Reels/Shorts at ×2 (needs screen-type detection), the Mana HUD at the screen edge, unspent Mana → Gold, the Loss Ladder rungs beyond the Penalty Zone, the Lantern, Re-entry after 3 missed days, the emergency exemption list for blocking windows (today only the three Drain apps are ever blocked).
+**Tests:** 22 unit tests (`ManaLedgerTest.kt`, `DrainTest.kt`); originally 11 over the ledger (`ManaLedgerTest.kt`): day reset at 04:00, weekly allowance, wall at 0, ×2 cost, earn cap, free install day, penalty and its lifting, days away count as missed.
+
+**Not yet:** Reels/Shorts at ×2 (needs screen-type detection), the Mana HUD at the screen edge, unspent Mana → Gold, the Loss Ladder rungs beyond the Penalty Zone, the Lantern's trusted contact and mood-check triggers, Re-entry notifications on days 3/7/30, a performance pass on the window animations.
