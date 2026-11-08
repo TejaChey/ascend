@@ -46,6 +46,7 @@ class WatcherService : Service(), OverlayController.Listener {
     private lateinit var usage: UsageStatsManager
     private var lastForeground: String? = null
     private lateinit var ledger: ManaLedger
+    private lateinit var companion: CompanionPill
     private lateinit var power: PowerManager
 
     /** A Gate Pass: the app stays open until [until], even if you step out and come back (docs/11 §5.1). */
@@ -55,6 +56,7 @@ class WatcherService : Service(), OverlayController.Listener {
     private val tick = object : Runnable {
         override fun run() {
             poll()
+            companionTick()
             handler.postDelayed(this, 1000)
         }
     }
@@ -66,6 +68,10 @@ class WatcherService : Service(), OverlayController.Listener {
         overlay = OverlayController(this).also { it.listener = this }
         usage = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         ledger = ManaLedger(ManaLedger.prefs(this))
+        companion = CompanionPill(this,
+            onTap = { if (!overlay.isShowing) overlay.show("quest") },
+            onLongPress = { startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_FULL, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
         power = getSystemService(PowerManager::class.java)
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "The System is watching", NotificationManager.IMPORTANCE_MIN))
@@ -172,6 +178,35 @@ class WatcherService : Service(), OverlayController.Listener {
         }
     }
 
+    /** What the companion pill says right now (once a second). */
+    private fun companionTick() {
+        val now = System.currentTimeMillis()
+        val app = lastApp
+        // Out of the way: screen off, a System window up, inside Cheyme, or over calls / camera / maps.
+        if (!power.isInteractive || overlay.isShowing || app == packageName || app in ARRIVAL_EXEMPT || inCall()) {
+            companion.render(null); return
+        }
+        if (ledger.lanternLit) { companion.render(CompanionPill.State("◆ Lantern lit", "Everything is paused", "lantern")); return }
+        val mana = ledger.crystals
+        val target = lastForeground?.takeIf { Drain.label(it) != null }
+            ?: visible.filterValues { it }.keys.firstOrNull { Drain.label(it) != null }
+        val pass = target?.let { passes[it] }
+        val state = if (pass != null && pass.until > now) {
+            val left = (pass.until - now) / 1000
+            CompanionPill.State("⏱ %d:%02d   ◆ %d".format(left / 60, left % 60, mana),
+                pass.intention.takeIf { it.isNotBlank() }?.let { "“$it”" }, if (mana <= 10) "low" else "normal")
+        } else {
+            val (done, total) = ledger.dailyProgress()
+            val daily = if (total > 0) (if (done >= total) "Daily cleared" else "Daily $done/$total") else null
+            when {
+                ledger.reentry -> CompanionPill.State("Re-entry Quest", "One small thing reopens everything", "penalty")
+                ledger.inPenalty -> CompanionPill.State("Penalty Zone", daily ?: "Clear today's Daily Quest", "penalty")
+                else -> CompanionPill.State("◆ $mana / ${ledger.allowance}", daily, if (mana <= 10) "low" else "normal")
+            }
+        }
+        companion.render(state)
+    }
+
     private fun inCall(): Boolean {
         val mode = getSystemService(android.media.AudioManager::class.java).mode
         return mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION
@@ -221,6 +256,7 @@ class WatcherService : Service(), OverlayController.Listener {
 
     override fun onDestroy() {
         instance = null
+        companion.hide()
         handler.removeCallbacksAndMessages(null)
         overlay.hide()
         super.onDestroy()

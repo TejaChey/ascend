@@ -24,6 +24,15 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
     @JavascriptInterface fun arrival(): Int = ledger.arrivalMinutes
     @JavascriptInterface fun setArrival(minutes: Int) { ledger.arrivalMinutes = minutes }
 
+    /** The quest engine reports today's progress, so the companion can show "Daily 2/4". */
+    @JavascriptInterface fun reportDaily(done: Int, total: Int) = ledger.reportDaily(done, total)
+
+    /** The companion pill on/off (Settings). */
+    @JavascriptInterface fun companionOn(): Boolean = context.getSharedPreferences("companion", Context.MODE_PRIVATE).getBoolean("on", true)
+    @JavascriptInterface fun setCompanion(on: Boolean) {
+        context.getSharedPreferences("companion", Context.MODE_PRIVATE).edit().putBoolean("on", on).apply()
+    }
+
     /* ---------- The Lantern and Re-entry ---------- */
 
     /** Light the Lantern. Returns how many times it's been lit in the last 30 days. */

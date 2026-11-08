@@ -1372,6 +1372,8 @@ function settingsHtml(){
    ${window.SKIN_ART ? `<div class="f"><div class="k">Portraits</div><div class="opts">${opt(profile.art !== "wiki", 'data-art="panels"', "Manhwa panels")}${opt(profile.art === "wiki", 'data-art="wiki"', "Wiki art")}</div></div>` : ""}
    ${window.System?.drainList ? `<div class="f"><div class="k">Drain apps and sites</div>
      <p class="row"><span>${(d => d.apps.length + d.sites.length)(JSON.parse(System.drainList()))} on your list</span>${opt(false, 'id="sDrain"', "Edit")}</p></div>` : ""}
+   ${window.System?.companionOn ? `<div class="f"><div class="k">Companion</div><div class="opts">${opt(System.companionOn(), 'data-comp="1"', "On")}${opt(!System.companionOn(), 'data-comp="0"', "Off")}</div>
+     <p class="dim msg">[The small pill that stays on screen: pass timer, Mana, Daily Quest. Drag it anywhere; tap for the Daily Quest.]</p></div>` : ""}
    <div class="f"><div class="k">Feedback</div><div class="opts">${opt(A.on, 'data-t="sound"', "Sound")}${opt(H.on, 'data-t="vib"', "Vibration")}</div></div>
    <div class="f"><div class="k">Your data</div><div class="opts">${opt(false, 'id="sExp"', "Export")}<label class="opt">Import<input type="file" id="sImp" accept="application/json,.json" hidden></label></div>
      <p class="dim msg">Quests, food, Gates and settings live only on this device. Export saves them as a file you own. The API key is never included.</p></div>
@@ -1381,6 +1383,7 @@ function bindSettings(){
   const n = $("sName"); n.onchange = () => { profile.name = n.value.trim().slice(0, 24) || "Player"; saveProfile(); };
   $("sArr")?.addEventListener("change", e => { const [h, m] = e.target.value.split(":").map(Number);
     if (!isNaN(h)) { System.setArrival(h * 60 + m); sMsg = `[The Daily Quest will arrive at ${e.target.value}.]`; fx("check"); rerender(); } });
+  body.querySelectorAll("[data-comp]").forEach(el => el.onclick = () => { System.setCompanion(el.dataset.comp === "1"); fx("click"); rerender(); });
   $("sDrain")?.addEventListener("click", () => { fx("click"); close(() => show("drainset")); });
   $("sAi").onclick = () => { fx("click"); aiBack = "settings"; close(() => show("ailink")); };
   $("sForget")?.addEventListener("click", () => { AI.forget(); sMsg = "[Key removed from this device.]"; fx("check"); rerender(); });
@@ -1430,7 +1433,15 @@ function mana(){
 function openSystem(){ if (window.System) System.openSystem(); else show("quest"); }
 /** Tell the phone the Daily Quest is cleared. Safe to repeat (the ledger counts it once a day), so it's
     sent on every window open and every log, not only on the clear event, and can't be missed. */
-function syncClear(){ try { if (window.System && Engine.clearedToday()) System.dailyCleared(); } catch {} }
+function syncClear(){
+  try {
+    if (!window.System) return;
+    if (Engine.clearedToday()) System.dailyCleared();
+    // today's progress for the companion pill ("Daily 2/4")
+    const objs = Engine.todaysObjectives();
+    System.reportDaily?.(objs.filter(t => Engine.credit(t, Engine.value(t.id)) >= 1).length, objs.length);
+  } catch {}
+}
 /* ---------- The Lantern (PRD §5.13) ---------- */
 // In a browser there is no phone ledger, so the prototype keeps its own flag.
 const lanternLocal = { get lit(){ try { return +localStorage.getItem("cheyme.lantern") > Date.now(); } catch { return false; } },

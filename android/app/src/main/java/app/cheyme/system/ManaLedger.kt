@@ -140,6 +140,16 @@ class ManaLedger(
     /** Can this Drain app be opened right now? */
     fun sealed(): Boolean = !lanternLit && (inPenalty || crystals <= 0)
 
+    /* ---------- Daily Quest progress, reported by the quest engine (for the companion) ---------- */
+
+    fun reportDaily(done: Int, total: Int) {
+        store.putString("dailyDay", today().toString()); store.putLong("dailyDone", done.toLong()); store.putLong("dailyTotal", total.toLong())
+    }
+    /** (done, total) today, or (0, 0) if nothing has been reported today. */
+    fun dailyProgress(): Pair<Int, Int> =
+        if (store.string("dailyDay") == today().toString()) store.long("dailyDone", 0).toInt() to store.long("dailyTotal", 0).toInt()
+        else 0 to 0
+
     /* ---------- The Lantern (PRD §5.13): one tap, everything suspended, never counted against you ---------- */
 
     val lanternLit: Boolean get() = clock() < store.long("lanternUntil", 0)
