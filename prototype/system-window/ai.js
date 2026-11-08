@@ -103,7 +103,10 @@ Include cooking oil you can reasonably infer. Only list foods. No advice, no com
 {"name":string(max 40),"measurement":{"type":"boolean"|"count"|"duration"|"atMost"|"checklist","target":number?,"unit":string?,
 "items":[{"name":string,"target":number}]?},"schedule":{"type":"daily"}|{"type":"weekdays","days":[0-6]},
 "statMap":{"STR"|"VIT"|"AGI"|"INT"|"SEN":number},"difficulty":"easy"|"normal"|"hard","effortMinutes":number}
-Rules: workouts are "checklist" with 3–8 exercises and per-session targets; limits (screen time, junk food) are "atMost";
+Rules: workouts are "checklist" with 3–8 exercises. Each exercise "target" is the TOTAL for one session in reps
+(3 sets of 10 = 30, never the number of sets) or seconds for holds like planks (name them "Plank (sec)").
+If no numbers are given, pick beginner totals (e.g. push-ups 30, pull-ups 15, squats 40, plank 60 sec).
+Limits (screen time, junk food) are "atMost";
 statMap uses at most 2 stats summing to 1; days use 0=Sunday. Never give medical or injury advice.`;
 
   /** "Push pull legs 3 days a week" → a validated trackable spec, ready for the Forge preview. */
