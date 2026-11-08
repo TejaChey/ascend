@@ -116,68 +116,105 @@ body{background:radial-gradient(120% 80% at 50% 35%,#0a1a36 0%,#040914 55%,#0102
 /* ---------- dock ---------- */
 .dock{position:fixed;left:0;right:0;bottom:0;height:var(--dock-h);padding:10px 12px calc(10px + env(safe-area-inset-bottom));
   background:linear-gradient(#0000,#000c 30%);display:flex;flex-direction:column;gap:8px;z-index:5}
-/* ---------- App pages (HIG basics): large title, glass cards, 44px rows, 8pt grid ---------- */
-#page{position:fixed;inset:0 0 var(--dock-h) 0;display:none;overflow:hidden;background:#05070d}
+/* ---------- App pages, following Apple's HIG (via dickwu/apple-design-skill) ----------
+   Two layers (liquid-glass.md › The two layers): the CONTENT layer is the matte painting plus solid
+   standard-material cards; Liquid Glass is used only on the floating FUNCTIONAL layer (the tab bar).
+   Type follows the iOS text styles (typography.md); colours are Apple's dark semantic values (color.md). */
+:root{
+  --label:#F5F7FA; --label2:rgba(235,235,245,.62); --label3:rgba(235,235,245,.32);
+  --sep:rgba(84,84,88,.6); --material:rgba(24,27,36,.86); --material-hi:rgba(34,38,50,.9);
+  --tint:10,132,255; --red:255,69,58; --green:48,209,88;
+  --sys:-apple-system,system-ui,"Roboto","Segoe UI",sans-serif; --display:Jost,var(--sys);
+  --m:16px; --ease:cubic-bezier(.2,.8,.2,1);
+}
+#page{position:fixed;inset:0;display:none;overflow:hidden;background:#05070d}
 body.paged #page{display:block}
 #page .bg{position:absolute;inset:-4%;background:#0a1222 center/cover no-repeat;transform-origin:50% 40%;
-  animation:drift 40s ease-in-out infinite alternate;filter:saturate(1.08)}
-@keyframes drift{from{transform:scale(1.02) translate3d(0,0,0)}to{transform:scale(1.1) translate3d(-1.5%,-1%,0)}}
+  animation:drift 60s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1.02)}to{transform:scale(1.08) translate3d(-1%,-.6%,0)}}
 #page .shade{position:absolute;inset:0;
-  background:linear-gradient(180deg,rgba(3,6,14,.30) 0%,rgba(3,6,14,.55) 32%,rgba(3,6,14,.88) 70%,rgba(3,6,14,.96) 100%),
-             radial-gradient(120% 70% at 50% 0%,rgba(var(--acc),.10),transparent 60%)}
-.pg{position:absolute;inset:0;overflow-y:auto;padding:24px 20px 32px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  background:linear-gradient(180deg,rgba(5,7,13,.25) 0%,rgba(5,7,13,.5) 28%,rgba(5,7,13,.82) 62%,rgba(5,7,13,.95) 100%)}
+/* scroll edge effects: content fades where it meets the top and the floating tab bar (checklist 6) */
+#page::before,#page::after{content:"";position:absolute;left:0;right:0;z-index:2;pointer-events:none}
+#page::before{top:0;height:96px;background:linear-gradient(rgba(5,7,13,.9),rgba(5,7,13,0))}
+#page::after{bottom:0;height:140px;background:linear-gradient(rgba(5,7,13,0),rgba(5,7,13,.92))}
+.pg{position:absolute;inset:0;overflow-y:auto;padding:0 max(var(--m),calc((100% - 640px) / 2)) 128px;-webkit-overflow-scrolling:touch;scrollbar-width:none;z-index:1}
 .pg::-webkit-scrollbar{display:none}
-.pghead{padding:56px 4px 8px}
-.eyebrow{font:500 12px Jost,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:rgba(200,220,255,.7)}
-.pghead h1{font:600 34px/1.1 Jost,sans-serif;letter-spacing:.01em;color:#f4f8ff;margin-top:4px;text-shadow:0 2px 18px rgba(0,0,0,.6)}
-#pgBody{font:400 16px/1.45 Jost,sans-serif;color:#eef3ff}
+/* large title that collapses into a small bar title on scroll */
+.pghead{padding:72px 4px 12px}
+.eyebrow{font:600 13px/18px var(--sys);color:var(--label2);letter-spacing:0}
+.pghead h1{font:700 34px/41px var(--display);letter-spacing:.005em;color:var(--label);margin-top:2px}
+#navTitle{position:absolute;top:0;left:0;right:0;z-index:3;height:52px;display:flex;align-items:center;justify-content:center;
+  font:600 17px/22px var(--sys);color:var(--label);opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s;pointer-events:none}
+#page.collapsed #navTitle{opacity:1;transform:none}
+/* body text and lists: Body 17, Subheadline 15, Footnote 13 */
+#pgBody{font:400 17px/22px var(--sys);color:var(--label)}
 #pgBody .scroll{max-height:none;overflow:visible;padding:0}
-/* a screen's main list (Status rows, the quest list) sits on one glass card */
-#pgBody>.scroll:has(>.row,>.stat,>p.row){background:rgba(12,18,32,.62);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
-  border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:8px 16px;margin:12px 0}
-#pgBody .f,#pgBody .pcard{background:rgba(12,18,32,.62);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
-  border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px;margin:12px 0}
-#pgBody .f>.k{font:500 12px Jost;letter-spacing:.12em;text-transform:uppercase;color:rgba(200,220,255,.62);margin-bottom:10px}
-#pgBody .row{min-height:44px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:16px}
+#pgBody .f,#pgBody .pcard,#pgBody>.scroll:has(>.row,>.stat,>p.row){background:var(--material);border:0;border-radius:16px;
+  padding:4px 16px;margin:0 0 24px;-webkit-backdrop-filter:none;backdrop-filter:none}
+#pgBody .f{padding:12px 16px 16px}
+#pgBody .f>.k{font:400 13px/18px var(--sys);letter-spacing:0;text-transform:none;color:var(--label2);margin:0 0 8px}
+#pgBody .row{min-height:44px;padding:11px 0;border-bottom:.5px solid var(--sep);font-size:17px;line-height:22px}
 #pgBody .row:last-child{border-bottom:0}
-#pgBody .dim{opacity:1;color:rgba(225,233,255,.6);font-size:13px;letter-spacing:.04em}
-#pgBody .lvl{font-size:40px;font-weight:600;color:#fff;text-shadow:0 0 18px rgba(var(--acc),.7)}
-#pgBody .xpbar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
-#pgBody .xpbar i{border-radius:3px}
-#pgBody .stat{min-height:44px;font-size:16px}
-#pgBody .plus{height:32px;width:32px;border-radius:10px;justify-self:end}
-#pgBody .opt{border-radius:12px;padding:10px 14px;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
-#pgBody .in{border-radius:12px;padding:12px 14px;font-size:16px;background:rgba(0,0,0,.28);border-color:rgba(255,255,255,.14);text-shadow:none}
-#pgBody .gcard{border-radius:16px;padding:12px;background:rgba(12,18,32,.62);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-color:rgba(255,255,255,.09)}
+#pgBody .row .dim,#pgBody .dim{opacity:1;color:var(--label2);font-size:15px;letter-spacing:0;text-transform:none}
+#pgBody .lvl{font:600 34px/1 var(--display);color:var(--label)}
+#pgBody .xpbar{height:4px;border-radius:2px;background:rgba(120,120,128,.32);overflow:hidden;margin:8px 0 4px}
+#pgBody .xpbar i{border-radius:2px;background:rgb(var(--tint));box-shadow:none}
+#pgBody .stat{min-height:44px;font-size:17px;border-bottom:.5px solid var(--sep);padding:6px 0;margin:0}
+#pgBody .stat:last-of-type{border-bottom:0}
+#pgBody .plus{height:30px;width:30px;border-radius:15px;border:0;background:rgba(var(--tint),.2);color:rgb(var(--tint));text-shadow:none;font:600 17px var(--sys)}
+#pgBody .opt{border-radius:10px;padding:0 14px;font:500 15px/20px var(--sys);min-height:36px;display:inline-flex;align-items:center;
+  background:rgba(120,120,128,.24);border:0;color:var(--label);text-shadow:none;box-shadow:none}
+#pgBody .opt.on{background:rgb(var(--tint));color:#fff;box-shadow:none}
+#pgBody .in{border-radius:10px;padding:11px 12px;font:400 17px/22px var(--sys);background:rgba(118,118,128,.24);border:0;color:var(--label);text-shadow:none}
+#pgBody .in:focus{box-shadow:0 0 0 2px rgba(var(--tint),.8)}
+#pgBody .gcard{border-radius:16px;padding:12px 16px;background:var(--material);border:0;margin:0 0 12px;-webkit-backdrop-filter:none;backdrop-filter:none}
+#pgBody .gcard.locked{opacity:.55}
+#pgBody .gn{font:600 17px/22px var(--sys)} #pgBody .gd{font:400 13px/18px var(--sys);color:var(--label2);opacity:1}
 #pgBody .center{text-align:left}
-#pgBody p.center:first-child{font-size:13px;letter-spacing:.06em;color:rgba(225,233,255,.7)}
-#pgBody em{font-style:normal;font-weight:600;color:#fff}
-#pgBody .r{color:#ff7088}
-#pgBody .g{color:#58e3ac}
-#pgBody .impact{border-radius:14px}
-.pgactions{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
-.pbtn{flex:1;min-height:50px;border-radius:25px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#f4f8ff;font:500 16px Jost,sans-serif;letter-spacing:.02em;cursor:pointer}
-.pbtn.primary{background:rgba(var(--acc),.88);border-color:rgba(var(--acc),1);color:#fff;box-shadow:0 6px 24px rgba(var(--acc),.35)}
-.pbtn:active{transform:scale(.98)}
+#pgBody p.center:first-child{font:400 15px/20px var(--sys);color:var(--label2);margin-bottom:12px}
+#pgBody em{font-style:normal;font-weight:600;color:var(--label);text-shadow:none}
+#pgBody .r{color:rgb(var(--red));text-shadow:none} #pgBody .g{color:rgb(var(--green));text-shadow:none}
+#pgBody .tag{color:rgb(var(--tint));border-color:rgba(var(--tint),.6);font:600 11px var(--sys)}
+#pgBody .impact{border-radius:12px;background:rgba(120,120,128,.16);border:0}
+#pgBody .msg{font:400 13px/18px var(--sys);color:var(--label2)}
+#pgBody .fl{font-size:15px}
+/* buttons: one prominent (tinted background) per view, the rest plain (buttons.md) */
+.pgactions{display:flex;gap:12px;margin:8px 0 0}
+.pbtn{flex:1;min-height:50px;border-radius:25px;border:0;background:rgba(120,120,128,.24);color:var(--label);
+  font:600 17px/22px var(--sys);cursor:pointer;transition:transform .12s var(--ease),opacity .12s}
+.pbtn.primary{background:rgb(var(--tint));color:#fff}
+.pbtn:active,#pgBody .row[data-id]:active,#pgBody .gcard[data-type]:active{transform:scale(.97);opacity:.85}
 .pbtn.hold{position:relative;overflow:hidden}
-#pgBody.fade{animation:pgIn .28s ease-out}
-@keyframes pgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* transitions: tabs swap almost instantly; sub-screens push in from the right and back out (motion.md) */
+#pgBody.tabin,.pghead.tabin{animation:tabIn .16s ease-out}
+@keyframes tabIn{from{opacity:0}to{opacity:1}}
+#pgBody.push,.pghead.push{animation:pushIn .34s var(--ease)}
+@keyframes pushIn{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+#pgBody.pop,.pghead.pop{animation:popIn .3s var(--ease)}
+@keyframes popIn{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
 body:not(.overlay) #stage{pointer-events:none}   /* over other apps the stage still catches tap-outside */
 /* When the System speaks over a page, the page dims and blurs behind it (and can't be tapped). */
 #stage{transition:background .3s,backdrop-filter .3s}
 body.paged.speaking #stage{background:rgba(2,4,10,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:auto}
 #win.on{pointer-events:auto}
-@media (prefers-reduced-motion:reduce){#page .bg{animation:none}#pgBody.fade{animation:none}}
+@media (prefers-reduced-motion:reduce){#page .bg{animation:none}#pgBody,.pghead{animation:none !important}}
+@media (prefers-contrast:more){#pgBody .f,#pgBody .gcard,#pgBody>.scroll{border:1px solid rgba(255,255,255,.35)}}
 
-/* navigation: five line-art tabs, glowing like the window frame */
+/* tab bar: the one Liquid Glass surface (regular variant over rich content); the painting runs beneath it.
+   Selected tab: tinted icon, labels stay monochrome, no glow (tab-bars.md, liquid-glass.md › Color on glass). */
+body.paged .dock,body.app .dock{left:50%;right:auto;transform:translateX(-50%);width:min(calc(100% - 2 * var(--m)),440px);
+  bottom:calc(10px + env(safe-area-inset-bottom));height:64px;padding:0 6px;
+  border-radius:32px;background:rgba(36,38,48,.48);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);
+  border:.5px solid rgba(255,255,255,.14);box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:6}
 .dock{flex-direction:row !important;justify-content:space-around;align-items:center;gap:0 !important}
-.nav{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;cursor:pointer;
-  color:rgba(170,205,240,.55);font:500 10px Jost,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:6px 0}
-.nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
-.nav.active{color:#eaf6ff;text-shadow:0 0 8px rgba(var(--acc),.9)}
-.nav.active svg{filter:drop-shadow(0 0 4px rgba(var(--acc),1)) drop-shadow(0 0 10px rgba(var(--acc),.6))}
-.nav.active::after{content:"";width:22px;height:2px;background:rgb(var(--acc));box-shadow:0 0 8px rgb(var(--acc));margin-top:2px}
+.nav{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;background:none;border:0;cursor:pointer;
+  color:rgba(235,235,245,.6);font:500 10px/12px var(--sys);letter-spacing:.01em;border-radius:24px;transition:background .15s}
+.nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.nav.active{color:var(--label);background:rgba(255,255,255,.08)}
+.nav.active svg{color:rgb(var(--tint));stroke:rgb(var(--tint))}
+@media (prefers-reduced-transparency:reduce){body.paged .dock,body.app .dock{background:#1c1e26;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-contrast:more){body.paged .dock,body.app .dock{border-color:rgba(255,255,255,.5)}}
 body.app #gate{display:none}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .chips::-webkit-scrollbar{display:none}
@@ -278,7 +315,7 @@ body.overlay #stage{inset:0}
 
 <!-- The app's own screens: a matte painting behind glass cards. System windows appear over this. -->
 <div id="page" aria-live="polite">
-  <div class="bg" id="pgBg"></div><div class="shade"></div>
+  <div class="bg" id="pgBg"></div><div class="shade"></div><div id="navTitle"></div>
   <main class="pg" id="pgScroll">
     <header class="pghead"><p class="eyebrow" id="pgEyebrow"></p><h1 id="pgTitle"></h1></header>
     <div id="pgBody"></div>
@@ -790,7 +827,11 @@ const big = document.getElementById("bigcheck"), appbg = document.getElementById
 const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", "codex", "settings", "ailink", "drainset", "fuel", "body"]);
 const TAB = k => ({ routine: "quest", forge: "quest", acquired: "quest", clear: "quest", returned: "quest", brief: "gates", entered: "gates",
   dungeon: "gates", gclear: "gates", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
-let pageKey = null;
+let pageKey = null, lastPage = null;
+// The large title collapses into a small bar title once it scrolls under the top edge.
+document.getElementById("pgScroll").addEventListener("scroll", e => {
+  document.getElementById("page").classList.toggle("collapsed", e.target.scrollTop > 56);
+}, { passive: true });
 const EYEBROW = { status: () => `Level ${Engine.levelInfo().level} · ${profile.name}`, quest: () => "Today's objectives",
   gates: () => "Dungeons and the Season", codex: () => "Who's who in the System", settings: () => "Your Contract" };
 function showPage(key){
@@ -804,11 +845,21 @@ function showPage(key){
   document.getElementById("pgBg").style.backgroundImage = bg ? `url(${bg})` : "";
   body = pgBody; titleEl = pgTitle; actions = pgActions;
   // Title Case for the large title ("DAILY QUEST" → "Daily Quest")
-  pgTitle.textContent = (val(v.title) || "").toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
+  // Apple's title-style capitalization: small words stay lowercase unless first ("Forge a Quest")
+  pgTitle.textContent = (val(v.title) || "").toLowerCase().split(" ")
+    .map((w, i) => i && /^(a|an|the|of|to|in|on|for|and|or|at|by)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
   document.getElementById("pgEyebrow").textContent = EYEBROW[key] ? EYEBROW[key]() : "";
   pgBody.innerHTML = val(v.html);
-  pgBody.classList.remove("fade"); void pgBody.offsetWidth; pgBody.classList.add("fade");
-  document.getElementById("pgScroll").scrollTop = 0;
+  document.getElementById("navTitle").textContent = pgTitle.textContent;
+  // Transitions (motion.md): tabs swap almost instantly; a sub-screen pushes in from the right;
+  // going back to its tab slides the other way.
+  const prev = lastPage; lastPage = key;
+  const kind = !prev || prev === key ? "tabin" : TAB(key) !== key && TAB(key) === TAB(prev) && TAB(prev) === prev ? "push"
+             : TAB(prev) !== prev && TAB(prev) === key ? "pop" : "tabin";
+  const head = document.querySelector(".pghead");
+  for (const el of [pgBody, head]) { el.classList.remove("tabin", "push", "pop"); void el.offsetWidth; el.classList.add(kind); }
+  const sc = document.getElementById("pgScroll"); sc.scrollTop = 0;
+  document.getElementById("page").classList.remove("collapsed");
   pgActions.innerHTML = "";
   (val(v.buttons) || []).forEach(([label, fn, opt = {}], k) => {
     const b = document.createElement("button"); b.className = "pbtn" + (k === 0 ? " primary" : "");
@@ -935,14 +986,15 @@ function seed(){
 
 function statusHtml(){
   const st = Engine.state, L = Engine.levelInfo(), fp = st.player.freePoints;
+  const cap = w => w.charAt(0) + w.slice(1).toLowerCase();   // Title Case labels on app pages (writing.md)
   return `<div class="scroll">
-    <p class="row"><span><span class="dim">NAME</span>&nbsp; ${esc(profile.name)}</span><span><span class="dim">LEVEL</span>&nbsp; <span class="lvl">${L.level}</span></span></p>
+    <p class="row"><span><span class="dim">Name</span>&nbsp; ${esc(profile.name)}</span><span><span class="dim">Level</span>&nbsp; <span class="lvl">${L.level}</span></span></p>
     <div class="xpbar"><i style="width:${(L.into / L.need * 100).toFixed(1)}%"></i></div>
-    <p class="row dim" style="margin-bottom:.7em"><span>EXPERIENCE</span><span class="n">[${L.into}/${L.need}]</span></p>
-    ${Engine.STATS.map(s => `<p class="stat"><span>${Engine.STAT_NAMES[s]}</span><span class="n">${Engine.displayStat(s)}</span>${fp ? `<span class="plus" data-stat="${s}">+</span>` : "<span></span>"}</p>`).join("")}
-    <p class="row" style="margin-top:.7em"><span class="dim">REMAINING POINTS</span><span class="n">${fp}</span></p>
-    <p class="row"><span class="dim">MANA CRYSTALS</span><span class="n">${(m => `${m.crystals}/${m.allowance}${m.lantern ? " · LANTERN LIT" : m.penalty ? ' <span class="r">PENALTY</span>' : ""}`)(mana())}</span></p>
-    <p class="row"><span class="dim">ACTIVE QUESTS</span><span class="n">${st.trackables.filter(t => t.lifecycle === "active").length}</span></p></div>`;
+    <p class="row dim" style="margin-bottom:.7em"><span>Experience</span><span class="n">${L.into} / ${L.need}</span></p>
+    ${Engine.STATS.map(s => `<p class="stat"><span>${cap(Engine.STAT_NAMES[s])}</span><span class="n">${Engine.displayStat(s)}</span>${fp ? `<span class="plus" data-stat="${s}">+</span>` : "<span></span>"}</p>`).join("")}
+    <p class="row" style="margin-top:.7em"><span class="dim">Points to spend</span><span class="n">${fp}</span></p>
+    <p class="row"><span class="dim">Mana crystals</span><span class="n">${(m => `${m.crystals} / ${m.allowance}${m.lantern ? " · Lantern lit" : m.penalty ? ' <span class="r">Penalty</span>' : ""}`)(mana())}</span></p>
+    <p class="row"><span class="dim">Active quests</span><span class="n">${st.trackables.filter(t => t.lifecycle === "active").length}</span></p></div>`;
 }
 function bindStatus(){
   body.querySelectorAll(".plus").forEach(p => p.onclick = () => { if (Engine.allocate(p.dataset.stat)){ fx("count"); rerender(); } });
