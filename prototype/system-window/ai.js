@@ -39,13 +39,14 @@ const AI = (() => {
   function configure(c) { cfg = { ...cfg, ...c }; if (!c.model && c.provider) cfg.model = PRESETS[c.provider]?.model || ""; save(); }
 
   /** Model names get retired (a 404). Ask the provider what this key can use and take its newest Flash/text model. */
-  async function pickModel(p){
+  async function pickModel(p, lite = false){
     try {
       const r = await fetch(p.base + "/models", { headers: { Authorization: "Bearer " + cfg.key } });
       if (!r.ok) return false;
       const ids = ((await r.json()).data || []).map(m => String(m.id).replace(/^models\//, ""))
         .filter(id => !/tts|image|audio|live|embed|vision|guard|whisper/i.test(id));
-      const pick = ids.filter(id => /flash/i.test(id) && !/lite/i.test(id)).sort().pop()
+      const pick = (lite ? ids.filter(id => /lite/i.test(id) && id !== cfg.model).sort().pop() : null)
+                || ids.filter(id => /flash/i.test(id) && !/lite/i.test(id)).sort().pop()
                 || ids.filter(id => /flash|mini|instant|8b|versatile/i.test(id)).sort().pop() || ids[0];
       if (!pick || pick === cfg.model) return false;
       cfg.model = pick; save(); return true;
@@ -67,7 +68,14 @@ const AI = (() => {
                                ...(json ? { response_format: { type: "json_object" } } : {}) }),
       });
       if (res.status === 404 && !retried && await pickModel(p)) return chat(messages, { json, timeoutMs, retried: true });
-      if (!res.ok) throw new Error(`${p.label} ${res.status}`);
+      if (!res.ok){
+        // Say why, in the provider's words (quota, bad key, model), not just a number.
+        let why = ""; try { const e = await res.json(); why = (Array.isArray(e) ? e[0] : e)?.error?.message || ""; } catch {}
+        // Free tier with no quota for this model ("limit: 0"): fall back to a lighter model once.
+        if (res.status === 429 && !retried && /limit:\s*0|free.?tier/i.test(why) && await pickModel(p, true))
+          return chat(messages, { json, timeoutMs, retried: true });
+        throw new Error(`${p.label} ${res.status}${why ? ": " + why.split(/[.\n]/)[0].slice(0, 140) : ""}`);
+      }
       const data = await res.json();
       const text = data.choices?.[0]?.message?.content || "";
       return json ? JSON.parse(text.replace(/^```(json)?|```$/g, "").trim()) : text;
