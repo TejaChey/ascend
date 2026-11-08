@@ -347,8 +347,37 @@ textarea.in{resize:none;line-height:1.45}
 .comms .por{width:2.3em}
 .btn:disabled{cursor:default}
 .btn.show:disabled{opacity:.35}
+/* ---------- bursts behind the window: level ups (light), new forms (gold), Arise (shadow smoke) ---------- */
+#sysburst{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#sysburst>div{position:absolute;inset:0}
+.b-rays{left:50%!important;top:46%!important;width:200vmax;height:200vmax;margin:-100vmax 0 0 -100vmax;
+  background:repeating-conic-gradient(from 0deg,rgba(var(--b),0) 0 5deg,rgba(var(--b),.28) 7deg,rgba(var(--b),0) 10deg);
+  -webkit-mask:radial-gradient(circle,#000 0,transparent 42%);mask:radial-gradient(circle,#000 0,transparent 42%);animation:bRays 2.8s ease-out forwards}
+@keyframes bRays{0%{opacity:0;transform:scale(.2) rotate(0)}18%{opacity:1}100%{opacity:0;transform:scale(1.15) rotate(35deg)}}
+.b-flash{background:radial-gradient(circle at 50% 46%,rgba(var(--b),.6),transparent 55%);animation:bFlash 1.1s ease-out forwards}
+@keyframes bFlash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+#sysburst i{position:absolute;bottom:-12px;width:3px;height:3px;border-radius:50%;background:rgb(var(--b));box-shadow:0 0 6px 2px rgba(var(--b),.85);
+  opacity:0;animation:bRise var(--d) cubic-bezier(.2,.6,.3,1) var(--w) forwards}
+@keyframes bRise{0%{opacity:0;transform:translate(0,0)}12%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(-1 * var(--h)))}}
+#sysburst.k-arise i{width:70px;height:70px;margin-left:-35px;background:rgba(var(--b),.55);box-shadow:none;filter:blur(18px)}
+#sysburst.k-arise .b-flash{background:radial-gradient(ellipse at 50% 100%,rgba(var(--b),.55),transparent 65%);animation-duration:3s}
+/* the level number pops in once it has been typed */
+.body .lvto{display:inline-block;animation:lvPop .7s cubic-bezier(.2,1.6,.4,1) 1.1s both}
+@keyframes lvPop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+/* a new form or a new shadow: a silhouette that floods with light */
+.formup .form.big,.arisepor{animation:reveal 2.6s ease-out both}
+@keyframes reveal{0%,45%{filter:brightness(0) contrast(1.4)}62%{filter:brightness(3) saturate(0)}100%{filter:none}}
+.arisepor{width:8em;height:8em;border-radius:50%;overflow:hidden;margin:.2em auto .7em;display:grid;place-items:center;
+  background:radial-gradient(circle,rgba(150,90,255,.35),rgba(10,4,24,.9) 70%);box-shadow:0 0 0 1.5px rgba(170,120,255,.9),0 0 30px rgba(140,80,255,.7)}
+.por.arisepor{clip-path:none;border:0;aspect-ratio:auto}
+.arisepor img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.arisepor img+b{display:none}
+.arisepor b{font:600 2.4em Jost;color:#fff;text-shadow:0 0 14px rgb(150,90,255)}
+.arise-word{font:600 2.1em/1 Jost;letter-spacing:.35em;text-align:center;color:#efe4ff;margin:.1em 0 .25em;
+  text-shadow:0 0 10px rgba(170,110,255,1),0 0 30px rgba(130,70,255,.9)}
+
 /* ---------- the Lantern (PRD §5.13): always reachable, and a calm, non-game screen ---------- */
-#lanternBtn{position:fixed;z-index:30;top:calc(env(safe-area-inset-top) + 12px);right:12px;font:500 13px Jost,sans-serif;
+#lanternBtn{position:fixed;z-index:30;top:calc(env(safe-area-inset-top) + 12px);right:12px;font:600 13px -apple-system,"SF Pro Text",Roboto,system-ui,sans-serif;
   color:#ffe2b0;background:rgba(40,24,6,.72);border:1px solid rgba(255,190,110,.55);border-radius:999px;padding:7px 13px;
   letter-spacing:.03em;cursor:pointer;backdrop-filter:blur(6px)}
 #lanternBtn::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffb85c;margin-right:7px;
@@ -361,6 +390,29 @@ body.calm .title,body.calm .icon{border-color:rgba(255,214,160,.35);box-shadow:n
 body.calm .body{text-shadow:none;color:#f3e6d3;font-size:clamp(15px,3.6vw,19px);line-height:1.6}
 body.calm .btn{text-shadow:none;box-shadow:none;border-color:rgba(255,214,160,.5);background:rgba(60,46,32,.6);color:#ffe9cc}
 .calmlist p{margin:.35em 0}
+/* the Lantern page: the other pages' layout in warm amber, no painting behind it */
+body.lanternpage{--tint:255,176,72}
+body.lanternpage #lanternBtn{display:none}
+body.lanternpage #pgBg{background:radial-gradient(120% 60% at 50% 0%,rgba(255,160,70,.22),transparent 60%),#100b07!important}
+body.lanternpage #page .shade{opacity:.3}
+#pgBody .lhero{background:var(--material);border-radius:16px;padding:22px 20px 20px;margin:0 0 24px;text-align:center}
+#pgBody .lhero .ln{font:600 20px/25px var(--sys);color:var(--label);margin-top:12px;white-space:normal}
+#pgBody .lhero .ls{white-space:normal;margin-top:4px}
+.flame{display:block;width:54px;height:54px;margin:0 auto;border-radius:50%;
+  background:radial-gradient(circle at 50% 60%,#fff6dc 0 14%,#ffc46b 30%,rgba(255,140,40,.55) 55%,transparent 72%);animation:flicker 3.2s ease-in-out infinite}
+@keyframes flicker{0%,100%{transform:scale(1);opacity:1}30%{transform:scale(1.06);opacity:.92}55%{transform:scale(.97);opacity:1}80%{transform:scale(1.04);opacity:.95}}
+#pgBody .lic{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgb(48,209,88)}
+#pgBody .lic.red{background:rgb(255,69,58)}
+#pgBody .lic svg{width:17px;height:17px;fill:#fff}
+#pgBody .ck{flex:none;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--label3);display:grid;place-items:center;transition:background .2s}
+#pgBody .ck svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+#pgBody .ck.on{background:rgb(var(--tint));box-shadow:none} #pgBody .ck.on svg{opacity:1}
+#pgBody .breathbox{display:flex;flex-direction:column;align-items:center;padding:22px 16px 18px;cursor:pointer;gap:6px}
+#pgBody .breathbox .breath{font:600 17px/22px var(--sys);color:var(--label);min-height:22px;margin-top:10px;text-shadow:none;animation:none}
+.borb{width:110px;height:110px;border-radius:50%;transform:scale(.55);
+  background:radial-gradient(circle,rgba(255,200,120,.95) 0 20%,rgba(255,160,70,.45) 50%,rgba(255,140,40,0) 70%)}
+.breathing .borb{animation:box 16s infinite}
+@keyframes box{0%{transform:scale(.55);animation-timing-function:ease-in-out}25%{transform:scale(1)}50%{transform:scale(1);animation-timing-function:ease-in-out}75%{transform:scale(.55)}100%{transform:scale(.55)}}
 .calmlink{display:block;width:100%;text-align:left;font:500 1em Jost,sans-serif;color:#ffe9cc;background:rgba(70,52,34,.55);
   border:1px solid rgba(255,214,160,.35);border-radius:10px;padding:.55em .8em;margin:.4em 0;cursor:pointer}
 .calmlink small{display:block;opacity:.7;font-weight:400}
@@ -387,6 +439,7 @@ body.overlay #stage{inset:0}
 <div id="stage">
   <div id="appbg"></div>
   <canvas id="fx"></canvas>
+  <div id="sysburst"></div>
   <div id="win" role="dialog" aria-live="polite">
     <div class="panel">
       <div class="hdr">
@@ -485,9 +538,43 @@ const A = (() => {
       [1046.5,1318.5,1567.98,2093].forEach(f=>tone(f,"sine",t+.5,2.2,.12,.8)); tone(130,"sine",t+.5,.4,.7,0,60); },
     count(){ const t = now(); tone(1046.5,"sine",t,.12,.12,.3); },
     complete(){ const t = now(); [783.99,987.77,1174.66,1567.98].forEach((f,i)=>tone(f,"sine",t+i*.09,1.1,.18,.7)); },
+    // a new form: a rising, brighter version of the level-up chord
+    ascend(){ const t = now(); noise(t,1.2,.35,"bandpass",200,9000,1.1,.5); tone(65,"sine",t,1.4,.8,.3,130);
+      [392,493.88,587.33,783.99,987.77,1174.66,1567.98].forEach((f,i)=>tone(f,"triangle",t+.3+i*.06,1.6,.12,.8)); },
+    // ARISE: a dark swell from below, a sub drop, then a minor chord hanging in the reverb
+    arise(){ const t = now(); noise(t,1.4,.5,"bandpass",90,2400,1.6,.7); tone(36,"sine",t+1.2,2.4,1,.3,28);
+      [146.83,174.61,220,293.66].forEach((f,i)=>tone(f,"sawtooth",t+1.2+i*.02,2.6,.035,.9)); dist(t+1.2,73.4,.6,.08); },
+  };
+  // A vibrato voice (howls, buzzing): an oscillator whose pitch wobbles at [rate] Hz by [depth] Hz.
+  function vib(f, type, t, dur, vol, rate, depth, f2, send = .5){
+    const o = ac.createOscillator(), l = ac.createOscillator(), ld = g(depth), e = g(0);
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur * .6);
+    l.frequency.value = rate; l.connect(ld); ld.connect(o.frequency);
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(vol, t + dur * .25); e.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(e); out(e, send); o.start(t); l.start(t); o.stop(t + dur + .05); l.stop(t + dur + .05);
+  }
+  // Metal: inharmonic partials that ring (swords, armour).
+  const metal = (t, base, dur, vol) => [1, 2.76, 5.4, 8.93].forEach((m, i) => tone(base * m, "sine", t, dur / (i + 1), vol / (i + 1), .7));
+  /* Every boss and shadow has its own voice, played when it appears, falls, or rises as your shadow.
+     Synthesized like the rest: placeholders that describe the sound the final asset should have. */
+  const VO = {
+    raikan(){ const t = now(); vib(330,"sine",t,1.8,.22,5,10,640); vib(165,"triangle",t+.1,1.6,.08,5,6,320); noise(t,.5,.25,"lowpass",260,null,.8,.2); },   // a wolf's howl
+    rasaka(){ const t = now(); noise(t,1.3,.35,"highpass",3800,7000,.7,.3); tone(220,"sine",t,1.2,.12,.3,80); },                                       // a serpent's hiss
+    cerberus(){ const t = now(); [55,62,49].forEach((f,i)=>{ dist(t+i*.22,f,.5,.12); noise(t+i*.22,.45,.3,"lowpass",320,null,.9,.2); }); },            // three growls
+    igris(){ const t = now(); noise(t,.08,.6,"highpass",3000,null,.7,.2); metal(t,620,1.6,.18); metal(t+.32,540,1.2,.12); },                          // a sword clash
+    baruka(){ const t = now(); noise(t,.9,.25,"highpass",6000,2500,.7,.6); for (let i=0;i<9;i++) tone(2800+Math.random()*3400,"sine",t+i*.07,.5,.05,.8); }, // ice
+    kargalgan(){ const t = now(); [0,.55].forEach(d=>{ vib(98,"sawtooth",t+d,.5,.06,6,3); vib(147,"sawtooth",t+d,.5,.04,6,3); }); noise(t,1,.12,"bandpass",500,null,3,.4); }, // an orc chant
+    vulcan(){ const t = now(); noise(t,1.8,.6,"lowpass",180,1400,.8,.4); tone(48,"sine",t,1.6,.7,.2,36); },                                            // a roar of fire
+    baran(){ const t = now(); noise(t,.12,.8,"highpass",2000,null,.7,.3); noise(t+.05,2.4,.7,"lowpass",900,60,.7,.6); tone(40,"sine",t+.05,2,.8,.2,28); }, // thunder
+    antking(){ const t = now(); vib(180,"sawtooth",t,1.2,.06,32,40); vib(1800,"square",t+.4,.6,.025,18,300,3200); },                                   // an insect king
+    "s-igris"(){ const t = now(); metal(t,880,2.6,.2); tone(1760,"sine",t+.05,2.2,.05,.9); },                                                          // a blade drawn and ringing
+    "s-iron"(){ const t = now(); tone(70,"sine",t,.5,.9,.2,40); metal(t,180,1.4,.22); metal(t+.25,150,1,.14); },                                       // heavy armour landing
+    "s-tusk"(){ const t = now(); [0,.28,.56,.7].forEach((d,i)=>{ tone(i===3?70:90,"sine",t+d,.4,.8,.2,45); noise(t+d,.12,.25,"lowpass",400,null,.7,.2); }); }, // war drums
+    "s-beru"(){ const t = now(); vib(240,"sawtooth",t,.9,.05,45,60); vib(2400,"square",t+.15,.5,.03,22,600,4200); noise(t,.4,.2,"highpass",5000,null,.7,.4); }, // wings and a screech
   };
   return {
     init, sfx: n => { if (on && ac) { if (ac.state === "suspended") ac.resume(); S[n] && S[n](); } },
+    voice: id => { if (on && ac) { if (ac.state === "suspended") ac.resume(); VO[id] && VO[id](); } },
     set on(v){ on = v; }, get on(){ return on; }
   };
 })();
@@ -502,7 +589,7 @@ const H = (() => {
   const P = {
     open:[12,40,22,60,70], close:[18], check:[28], click:[12], tick:[4], glitch:[8,22,8,22,8,22,30],
     alarm:[120,70,120,70,320], heartbeat:[45,110,70], boom:[700], levelup:[18,45,18,45,26,45,34,60,180],
-    count:[15], complete:[30,60,30,60,140]
+    count:[15], complete:[30,60,30,60,140], ascend:[20,40,20,40,30,40,40,60,260], arise:[0,600,40,900,500]
   };
   return { buzz: n => {
       if (!on || !P[n]) return;
@@ -824,13 +911,22 @@ const V = {
       if (Gates.TYPES[a.type].retreat) b.push(["Retreat", doRetreat, { hold: 3000 }]);
       return b; } },
   encounter: { label: "Encounter (over app)", title: "ALERT", accent: [255,60,80], sfx: "alarm", overApp: true,
+    voice: () => (Gates.DRAIN.find(x => x.app === param("app")) || Gates.DRAIN[0]).feeds, voiceAt: 1500,
     html: encounterHtml,
     buttons: () => { const a = Gates.state.active, b = [["Return to the Gate", () => OVERLAY ? bridge("leave") : show(a ? "dungeon" : "gates")]];
       if (a && Gates.TYPES[a.type].retreat) b.push(["Retreat", doRetreat, { hold: 3000 }]);
       return b; } },
   gclear: { hidden: true, title: "NOTIFICATION", accent: () => rk(lastLoot?.rank || "D"), sfx: () => lastLoot?.cleared ? "complete" : "close",
     bigcheck: () => !!lastLoot?.cleared, html: gclearHtml,
-    buttons: () => [["Gates", () => show("gates")], ["Codex", () => show("codex")]] },
+    voice: () => lastLoot?.defeated ? lastLoot.boss : null, voiceAt: 1900,   // the boss's voice as it falls
+    buttons: () => shadowOf(lastLoot) ? [["Extract the shadow", () => show("arise")]] : [["Gates", () => show("gates")], ["Codex", () => show("codex")]] },
+  arise: { label: "Arise (new shadow)", title: "NOTIFICATION", accent: [150,90,255], sfx: "arise", burst: "arise",
+    voice: () => (shadowOf(lastLoot) || Gates.cast("s-igris")).id, voiceAt: 3000,
+    html: () => { const c = shadowOf(lastLoot) || Gates.cast("s-igris");
+      return `<p class="arise-word">ARISE</p>${por(c, null, "arisepor")}
+        <p class="center">[Extraction <em>successful</em>.]</p><p class="center">[${esc(c.name)} has joined your army.]</p>
+        <p class="center dim">[${esc(c.represents)}]</p><p class="center">[Passive: ${esc(c.passive)}]</p>`; },
+    buttons: () => [["Codex", () => { CX.tab = "shadow"; CX.open = (shadowOf(lastLoot) || Gates.cast("s-igris")).id; show("codex"); }]] },
   codex: { label: "Codex", title: "CODEX", accent: [70,160,255], noType: true,
     html: codexHtml, after: bindCodex, buttons: () => [] },   // the tab bar already goes there
   drainset: { hidden: true, title: "DRAIN APPS", accent: [70,160,255], noType: true,
@@ -841,13 +937,15 @@ const V = {
   penalty: { label: "Penalty", title: "WARNING", accent: [255,60,80], sfx: "alarm",
     html: `<p>[You have not completed the Daily Quest.]</p><p>[You will be moved to the <span class="r">Penalty Zone</span> in <span class="r" id="cd">10</span> seconds.]</p>`,
     after: countdown },
-  levelup: { label: "Level up", title: "NOTIFICATION", accent: [70,160,255], sfx: "levelup",
+  levelup: { label: "Level up", title: "NOTIFICATION", accent: [70,160,255],
+    // a new form gets the brighter "ascend" chord and gold light; a plain level up gets blue
+    sfx: () => newForm() ? "ascend" : "levelup", burst: () => newForm() ? "form" : "level",
     html: () => {
-      const e = pendingLevel || { from: 14, to: 15, points: 3, gains: { INT: 2, STR: 1 } }; pendingLevel = null;
+      const e = shownLevel = pendingLevel || LV_DEMO; pendingLevel = null;
       const g = Object.entries(e.gains || {}).map(([s, n]) => `${s} <span class="g">+${n}</span>`).join(" &nbsp;·&nbsp; ");
       const fNew = formIndex(e.to), changed = fNew > formIndex(e.from);
       const form = changed ? `<div class="formup">${formPic(fNew, "big")}</div><p class="center">[Your form has changed: <em>${esc(FORMS[fNew].title)}</em>.]</p>` : "";
-      return `${form}<p class="center">[You have <em>leveled up</em>!]</p><p class="center" style="opacity:.9">Lv. ${e.from} → ${e.to}</p>${g ? `<p class="center" style="opacity:.9">${g}</p>` : ""}
+      return `${form}<p class="center">[You have <em>leveled up</em>!]</p><p class="center" style="opacity:.9">Lv. ${e.from} → <span class="lvto">${e.to}</span></p>${g ? `<p class="center" style="opacity:.9">${g}</p>` : ""}
               <p class="center dim">[+${e.points} stat points to allocate.]</p>`; },
     buttons: () => [[OVERLAY ? "Close" : "Status", () => OVERLAY ? null : show("status")]] },
   mana: { label: "Mana depleted (over app)", title: "ALERT", accent: [70,160,255], overApp: true, sfx: () => param("quiet") ? null : "alarm", noType: () => !!param("quiet"),
@@ -859,8 +957,8 @@ const V = {
     html: setupHtml, after: bindSetup,
     buttons: () => setupReady() ? [["Begin", beginSystem]] : [] },
   lantern: { label: "Lantern", title: "THE LANTERN", accent: [255,190,110], noType: true, calm: true,
-    html: lanternHtml, after: bindLantern,
-    buttons: () => [["Close", () => OVERLAY ? null : show("status")]] },
+    html: () => OVERLAY ? lanternHtml() : lanternPageHtml(), after: bindLantern,
+    buttons: () => OVERLAY ? [["Close", () => null]] : [] },   // a page needs no Close: the tab bar is right there
   returned: { hidden: true, title: "NOTIFICATION", accent: [70,160,255], sfx: "complete", bigcheck: true,
     html: () => `<p class="center">[Re-entry Quest: <em>complete</em>.]</p><p class="center">[The door reopens.]</p>
       <p class="center dim">[Title progress: <em>One Who Returned</em> · ${mana().returned || 1}]</p>`,
@@ -888,7 +986,7 @@ let body = winBody, titleEl = winTitle, actions = winActions;
 const big = document.getElementById("bigcheck"), appbg = document.getElementById("appbg");
 /* The app's own screens render as pages (matte painting + glass cards). The System speaking (quest clears,
    level ups, warnings, the story) and everything over other apps stays a System window. */
-const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", "codex", "settings", "ailink", "drainset", "fuel", "body"]);
+const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", "codex", "settings", "ailink", "drainset", "fuel", "body", "lantern"]);
 const TAB = k => ({ routine: "quest", forge: "quest", acquired: "quest", clear: "quest", returned: "quest", brief: "gates", entered: "gates",
   dungeon: "gates", gclear: "gates", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
 let pageKey = null, lastPage = null;
@@ -897,12 +995,14 @@ document.getElementById("pgScroll").addEventListener("scroll", e => {
   document.getElementById("page").classList.toggle("collapsed", e.target.scrollTop > 56);
 }, { passive: true });
 const EYEBROW = { status: () => `Level ${Engine.levelInfo().level} · ${profile.name}`, quest: () => "Today's objectives",
-  gates: () => "Dungeons and the Season", codex: () => "Who's who in the System", settings: () => "Your Contract" };
+  gates: () => "Dungeons and the Season", codex: () => "Who's who in the System", settings: () => "Your Contract",
+  lantern: () => mana().lantern || lanternLocal.lit ? "Everything is paused" : "Always here" };
 function showPage(key){
   const v = V[key], val = x => typeof x === "function" ? x() : x;
   cur = key; pageKey = key;
   timers.forEach(clearTimeout); timers = [];
   document.body.classList.add("paged");
+  document.body.classList.toggle("lanternpage", key === "lantern");   // warm, quiet, no game art
   document.querySelectorAll(".nav").forEach(c => c.classList.toggle("active", c.dataset.k === TAB(key)));
   setAccent(val(v.accent)); portalRgb = null;
   const bg = (window.SKIN_BG || {})[TAB(key)];
@@ -948,6 +1048,16 @@ function charify(el){
   walk(el); return [...el.querySelectorAll(".c")];
 }
 
+/* Light rays, a flash and rising sparks (or smoke for Arise) behind the window. */
+function burst(kind = "level"){
+  const el = document.getElementById("sysburst"), rgb = { level: "120,190,255", form: "255,205,110", arise: "150,90,255" }[kind];
+  if (!rgb || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  el.className = "k-" + kind; el.style.setProperty("--b", rgb);
+  const n = kind === "arise" ? 18 : 34;
+  el.innerHTML = (kind === "arise" ? "" : '<div class="b-rays"></div>') + '<div class="b-flash"></div>' +
+    Array.from({ length: n }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;--x:${(Math.random() * 60 - 30).toFixed(0)}px;--h:${(40 + Math.random() * 55).toFixed(0)}vh;--d:${(1.6 + Math.random() * 1.6).toFixed(2)}s;--w:${(Math.random() * .9).toFixed(2)}s"></i>`).join("");
+  clearTimeout(burst.t); burst.t = setTimeout(() => { el.innerHTML = ""; el.className = ""; }, 4200);
+}
 function setAccent(rgb){ acc = rgb; document.documentElement.style.setProperty("--acc", rgb.join(",")); }
 
 function show(key){
@@ -973,6 +1083,8 @@ function show(key){
   const chars = charify(body);
   state = { t0: performance.now(), closing: false, visible: true };
   if (!param("quiet") && !v.calm) fx("open"); const sfx = val(v.sfx); if (sfx && !v.calm) later(() => fx(sfx), 450);
+  const bk = val(v.burst); if (bk) later(() => burst(bk), 430);
+  const vo = val(v.voice); if (vo && !param("quiet")) later(() => A.voice(vo), val(v.voiceAt) || 1500);
   later(() => win.classList.add("on"), 430);
   if (val(v.noType)){ later(() => { chars.forEach(c => c.classList.add("lit")); done(); }, 620); }
   else {  // typewriter
@@ -1029,6 +1141,9 @@ function holdButton(b, label, ms, onDone){
 /* =========================================================
    ENGINE-DRIVEN WINDOWS
    ========================================================= */
+const LV_DEMO = { from: 14, to: 15, points: 3, gains: { INT: 2, STR: 1 } };
+let shownLevel = LV_DEMO;   // the level up on screen; its sound and light are read after its text is built
+const newForm = () => formIndex(shownLevel.to) > formIndex(shownLevel.from);
 let pendingLevel = null, lastCreated = "", routineId = null;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const fromTemplate = t => { const { key, label, ...spec } = JSON.parse(JSON.stringify(t)); return spec; };
@@ -1499,6 +1614,8 @@ function encounterHtml(){
     <p class="center dim">“${esc(boss.lines.encounter)}”</p>`;
 }
 
+// The shadow a defeated boss leaves behind (Igris → Igris, Kargalgan → Tusk, the Ant King → Beru).
+const shadowOf = L => L?.defeated ? Gates.CAST.find(c => c.kind === "shadow" && c.from === L.boss) : null;
 function gclearHtml(){
   const L = lastLoot || { cleared: true, mins: 25, mana: 0, gold: 15, damage: 25, boss: "raikan" }, b = Gates.cast(L.boss);
   const row = (k, v) => `<p class="row"><span class="dim">${k}</span><span class="n">${v}</span></p>`;
@@ -1597,12 +1714,13 @@ function codexHtml(){
       <div class="lt"><div class="ln">Unknown</div><div class="ls">${c.kind === "shadow" ? esc(c.unlock) : "Appears later in the story"}</div></div></div>`)]);
   }
   return `${seg}${groups.filter(g => g[1].length).map(([h, r]) => `${h ? `<p class="sechead">${h}</p>` : ""}<div class="group">${r.join("")}</div>`).join("")}
-    ${CX.tab === "gate" ? "" : `<button class="plainbtn" data-all>${CX.all ? "Hide the ones you haven't met" : "Reveal everyone (spoilers)"}</button>`}`;
+`;   // no "reveal everyone": who's next is the surprise of levelling up
 }
 function bindCodex(){
   body.querySelectorAll("[data-tab]").forEach(el => el.onclick = () => { fx("click"); CX.tab = el.dataset.tab; CX.open = null; rerender(); });
-  body.querySelectorAll("[data-open]").forEach(el => el.onclick = () => { fx("click"); CX.open = CX.open === el.dataset.open ? null : el.dataset.open; rerender(); });
-  body.querySelector("[data-all]")?.addEventListener("click", () => { fx("click"); CX.all = !CX.all; rerender(); });
+  body.querySelectorAll("[data-open]").forEach(el => el.onclick = () => { const id = el.dataset.open, opening = CX.open !== id;
+    CX.open = opening ? id : null; rerender();
+    const c = Gates.cast(id); if (opening && c && (c.kind === "boss" || c.kind === "shadow")) { A.init(); A.voice(id); } else fx("click"); });
 }
 
 /* Drain apps and sites: your Contract. Adding is instant; removing takes 72 hours (the Ratchet). */
@@ -1797,10 +1915,37 @@ function lanternHtml(){
     ${lit ? `<button class="calmlink" id="lanternOut" style="margin-top:1em">Put the Lantern out<small>When you're ready. The System will wait.</small></button>` : ""}
   </div>`;
 }
+/* The Lantern as an app page: the same calm content, in the HIG layout of the other pages. */
+const LT = { done: new Set() };
+function lanternPageHtml(){
+  const lit = mana().lantern || lanternLocal.lit;
+  const phone = `<svg viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4-1.9 1.3a11 11 0 0 0 6.5 6.5l1.3-1.9 4 1.4v2.6a2 2 0 0 1-2 2A16.5 16.5 0 0 1 4.6 5.5a2 2 0 0 1 2-2z"/></svg>`;
+  const check = on => `<span class="ck ${on ? "on" : ""}"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span>`;
+  const small = ["Drink a glass of water", "Eat something", "Step outside for a few minutes", "Message one person you trust"];
+  return `<div class="lhero"><span class="flame"></span>
+      <div class="ln">${lit ? "The Lantern is lit" : "The Lantern is out"}</div>
+      <div class="ls">${lit ? "No penalties, no locks, no pop-ups for up to 3 days, or until you put it out. This never counts against you."
+        : "Welcome back. The System picks up where you left it. Light it again any time from the top corner."}</div></div>
+    <p class="sechead">Talk to someone</p>
+    <div class="group">
+      <div class="lrow tap" data-dial="14416"><span class="lic">${phone}</span><div class="lt"><div class="ln">Tele-MANAS 14416</div><div class="ls">Free, 24×7, in many languages</div></div></div>
+      <div class="lrow tap" data-dial="112"><span class="lic red">${phone}</span><div class="lt"><div class="ln">Emergency 112</div><div class="ls">Police, ambulance, fire</div></div></div>
+    </div>
+    <p class="sechead">Breathe</p>
+    <div class="group breathbox" id="breathe"><span class="borb"></span><div class="breath" id="breathT">Tap to breathe with me</div>
+      <div class="ls">In for 4, hold for 4, out for 4, hold for 4.</div></div>
+    <p class="sechead">If you can, one small thing</p>
+    <div class="group">${small.map((x, i) => `<div class="lrow tap" data-small="${i}">${check(LT.done.has(i))}<div class="lt"><div class="ln">${x}</div></div></div>`).join("")}</div>
+    ${lanternUses >= 3 ? `<p class="secfoot" style="margin-top:-16px">You've needed the Lantern several times this month. Talking to a doctor or counsellor could help.</p>` : ""}
+    ${lit ? `<button class="plainbtn" id="lanternOut">Put the Lantern out</button><p class="secfoot" style="text-align:center;margin-top:-18px">When you're ready. The System will wait.</p>` : ""}`;
+}
 function bindLantern(){
+  body.querySelectorAll("[data-small]").forEach(r => r.onclick = () => { const i = +r.dataset.small; LT.done.has(i) ? LT.done.delete(i) : LT.done.add(i); rerender(); });
   body.querySelectorAll("[data-dial]").forEach(b => b.onclick = () => { if (window.System?.dial) System.dial(b.dataset.dial); else location.href = "tel:" + b.dataset.dial; });
   $("breathe").onclick = () => { const steps = ["Breathe in…", "Hold…", "Breathe out…", "Hold…"]; let i = 0;
-    const t = () => { const el = $("breathT"); if (!el || cur !== "lantern" || i >= 16) { if (el) el.textContent = ""; return; } el.textContent = steps[i++ % 4]; later(t, 4000); }; t(); };
+    $("breathe").classList.add("breathing");
+    const t = () => { const el = $("breathT"); if (!el || cur !== "lantern" || i >= 16) { if (el) { el.textContent = OVERLAY ? "" : "Tap to breathe again"; $("breathe")?.classList.remove("breathing"); } return; }
+      el.textContent = steps[i++ % 4]; later(t, 4000); }; t(); };
   $("lanternOut")?.addEventListener("click", () => { if (window.System?.putOutLantern) System.putOutLantern(); else lanternLocal.out(); rerender(); });
 }
 function lightLantern(){
@@ -1866,7 +2011,7 @@ document.querySelectorAll(".nav").forEach(b => b.onclick = () => {
   state.visible ? close(() => show(k)) : show(k);
 });
 // Developer previews (Settings): every window, including the ones that appear over other apps.
-const PREVIEW = ["drain", "encounter", "passend", "pzone", "mana", "secret", "player", "arrived", "penalty", "levelup", "forge", "fuel", "body", "lantern"];
+const PREVIEW = ["arise", "drain", "encounter", "passend", "pzone", "mana", "secret", "player", "arrived", "penalty", "levelup", "forge", "fuel", "body", "lantern"];
 const setupDone = () => { try { return localStorage.getItem("cheyme.setup") === "1"; } catch { return false; } };
 
 const OVERLAY = param("overlay") === "1";
