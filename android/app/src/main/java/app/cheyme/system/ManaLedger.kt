@@ -150,6 +150,24 @@ class ManaLedger(
         if (store.string("dailyDay") == today().toString()) store.long("dailyDone", 0).toInt() to store.long("dailyTotal", 0).toInt()
         else 0 to 0
 
+    /* ---------- A Gate (focus session) in progress, reported by the app, for the companion ---------- */
+
+    data class Gate(val until: Long, val boss: String, val hpPct: Int)
+    fun reportGate(until: Long, boss: String, hpPct: Int) {
+        store.putLong("gateUntil", until); store.putString("gateBoss", boss); store.putLong("gateHp", hpPct.toLong())
+    }
+    fun gate(): Gate? = store.long("gateUntil", 0).takeIf { it > clock() }
+        ?.let { Gate(it, store.string("gateBoss") ?: "Gate", store.long("gateHp", -1).toInt()) }
+
+    /** Minutes until today's Daily Quest arrives, or -1 if it has arrived, is cleared, or the Lantern is lit. */
+    fun minutesToArrival(): Int {
+        rollover()
+        if (lanternLit || clearedToday || store.string("arrivedDay") == today().toString()) return -1
+        val t = Instant.ofEpochMilli(clock()).atZone(zone)
+        val m = if (t.hour < RESET_HOUR) t.hour * 60 + t.minute + 24 * 60 else t.hour * 60 + t.minute
+        return (arrivalMinutes - m).takeIf { it > 0 } ?: -1
+    }
+
     /* ---------- The Lantern (PRD §5.13): one tap, everything suspended, never counted against you ---------- */
 
     val lanternLit: Boolean get() = clock() < store.long("lanternUntil", 0)

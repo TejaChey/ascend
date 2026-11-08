@@ -886,6 +886,7 @@ function react(ev, quiet){
     if (e.type === "objective-complete" && !quiet) fx("check");
     if (e.type === "progress" && !quiet) fx("count");
     if (e.type === "level-up"){
+      try { window.System?.flash?.(`Level ${e.to}`, "Level up"); } catch {}
       if (!pendingLevel) pendingLevel = { ...e, gains: { ...e.gains } };
       else { pendingLevel.to = e.to; pendingLevel.points += e.points;
              for (const [s, n] of Object.entries(e.gains || {})) pendingLevel.gains[s] = (pendingLevel.gains[s] || 0) + n; }
@@ -1194,7 +1195,15 @@ function bindBrief(){
   body.querySelectorAll("[data-rank]").forEach(el => el.onclick = () => { fx("click"); G.rank = el.dataset.rank; setAccent(briefRgb()); portalRgb = briefRgb(); rerender(); });
   body.querySelectorAll("[data-speed]").forEach(el => el.onclick = () => { fx("click"); G.speed = +el.dataset.speed; rerender(); });
 }
-function enterGate(){ Gates.enter(G.type, G.rank, G.speed); show("entered"); }
+function enterGate(){ Gates.enter(G.type, G.rank, G.speed); reportGate(); show("entered"); }
+/** Tell the phone about the Gate in progress, so the companion can show its timer and the boss's HP. */
+function reportGate(){
+  if (!window.System?.reportGate) return;
+  const a = Gates.state.active;
+  if (!a) { System.reportGate("0", "", -1); return; }
+  const b = Gates.cast(a.boss);
+  System.reportGate(String(a.start + a.min * 60000 / a.speed), b.name, b.hp ? Math.round(Gates.bossHp(b) / b.hp * 100) : -1);
+}
 
 function dungeonHtml(){
   const a = Gates.state.active; if (!a) return `<p class="center">[No active Gate.]</p>`;
@@ -1215,7 +1224,7 @@ function bindDungeon(){
     if (loot){ lastLoot = bank(loot); close(() => show("gclear")); return; }
     const a = Gates.state.active, b = Gates.cast(a.boss), hp = Gates.bossHp(b);
     $("dT").textContent = clock(Gates.remainingMs()); $("dP").style.width = (Gates.elapsedMin() / a.min * 100) + "%";
-    if (lastHp !== null && hp < lastHp) fx("count");
+    if (lastHp !== null && hp < lastHp){ fx("count"); reportGate(); }
     lastHp = hp; $("dH").style.width = (hp / b.hp * 100) + "%"; $("dHt").textContent = `HP ${hp}/${b.hp}`;
     later(loop, 250);
   };
@@ -1492,7 +1501,8 @@ function reentryCheck(t){
 }
 
 /** Gate loot goes into the phone's ledger when there is one. */
-function bank(loot){ if (loot?.mana && window.System) loot.mana = System.earn(loot.mana); return loot; }
+// The Gate is over: clear the companion's timer, then bank the Mana.
+function bank(loot){ reportGate(); if (loot?.mana && window.System) loot.mana = System.earn(loot.mana); return loot; }
 
 function bridge(action){
   if (window.Android && Android[action]) Android[action]();

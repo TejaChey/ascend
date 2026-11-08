@@ -15,7 +15,9 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
     @JavascriptInterface fun state(): String = ledger.toJson()
 
     /** The Daily Quest was cleared in the app. Returns true the first time each day. */
-    @JavascriptInterface fun dailyCleared(): Boolean = ledger.dailyCleared()
+    @JavascriptInterface fun dailyCleared(): Boolean = ledger.dailyCleared().also {
+        if (it) WatcherService.instance?.flash("+15 ◆", "Daily Quest cleared")
+    }
 
     /** Mana loot from a Gate. Returns how much was actually added after the daily cap. */
     @JavascriptInterface fun earn(amount: Int): Int = ledger.earn(amount)
@@ -26,6 +28,13 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
 
     /** The quest engine reports today's progress, so the companion can show "Daily 2/4". */
     @JavascriptInterface fun reportDaily(done: Int, total: Int) = ledger.reportDaily(done, total)
+
+    /** A Gate (focus session) started or ended. [until] is epoch ms as a string ("0" when it ends). */
+    @JavascriptInterface fun reportGate(until: String, boss: String, hpPct: Int) =
+        ledger.reportGate(until.toDoubleOrNull()?.toLong() ?: 0L, boss, hpPct)
+
+    /** A brief reward on the companion: "Level 4", "+30 Gold"… */
+    @JavascriptInterface fun flash(text: String, sub: String) { WatcherService.instance?.flash(text, sub.ifBlank { null }) }
 
     /** The companion pill on/off (Settings). */
     @JavascriptInterface fun companionOn(): Boolean = context.getSharedPreferences("companion", Context.MODE_PRIVATE).getBoolean("on", true)
@@ -38,7 +47,9 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
     /** Light the Lantern. Returns how many times it's been lit in the last 30 days. */
     @JavascriptInterface fun lightLantern(): Int = ledger.lightLantern()
     @JavascriptInterface fun putOutLantern() = ledger.putOutLantern()
-    @JavascriptInterface fun reentryCleared(): Boolean = ledger.reentryCleared()
+    @JavascriptInterface fun reentryCleared(): Boolean = ledger.reentryCleared().also {
+        if (it) WatcherService.instance?.flash("The door reopens", "One Who Returned")
+    }
 
     /** Opens the dialer with the number filled in; you press call (no call permission needed). */
     @JavascriptInterface fun dial(number: String) {

@@ -178,6 +178,9 @@ class WatcherService : Service(), OverlayController.Listener {
         }
     }
 
+    /** Mana band on the last tick (2 = over half, 1 = under half, 0 = under a fifth), to pulse once on the way down. */
+    private var manaBand = 2
+
     /** What the companion pill says right now (once a second). */
     private fun companionTick() {
         val now = System.currentTimeMillis()
@@ -188,24 +191,54 @@ class WatcherService : Service(), OverlayController.Listener {
         }
         if (ledger.lanternLit) { companion.render(CompanionPill.State("◆ Lantern lit", "Everything is paused", "lantern")); return }
         val mana = ledger.crystals
+        val allowance = ledger.allowance.coerceAtLeast(1)
+
+        // Quiet warnings: crossing half, then a fifth, of the day's Mana pulses the pill (a buzz at a fifth),
+        // instead of a pop-up interrupting whatever you're doing.
+        val band = when { mana * 5 <= allowance -> 0; mana * 2 <= allowance -> 1; else -> 2 }
+        if (band < manaBand) { companion.pulse(); if (band == 0) buzz() }
+        manaBand = band
+        val manaTone = when (band) { 0 -> "low"; 1 -> "warn"; else -> "normal" }
+
         val target = lastForeground?.takeIf { Drain.label(it) != null }
             ?: visible.filterValues { it }.keys.firstOrNull { Drain.label(it) != null }
         val pass = target?.let { passes[it] }
-        val state = if (pass != null && pass.until > now) {
-            val left = (pass.until - now) / 1000
-            CompanionPill.State("⏱ %d:%02d   ◆ %d".format(left / 60, left % 60, mana),
-                pass.intention.takeIf { it.isNotBlank() }?.let { "“$it”" }, if (mana <= 10) "low" else "normal")
-        } else {
-            val (done, total) = ledger.dailyProgress()
-            val daily = if (total > 0) (if (done >= total) "Daily cleared" else "Daily $done/$total") else null
-            when {
-                ledger.reentry -> CompanionPill.State("Re-entry Quest", "One small thing reopens everything", "penalty")
-                ledger.inPenalty -> CompanionPill.State("Penalty Zone", daily ?: "Clear today's Daily Quest", "penalty")
-                else -> CompanionPill.State("◆ $mana / ${ledger.allowance}", daily, if (mana <= 10) "low" else "normal")
+        val gate = ledger.gate()
+        val state = when {
+            pass != null && pass.until > now -> {
+                val left = (pass.until - now) / 1000
+                CompanionPill.State("⏱ %d:%02d   ◆ %d".format(left / 60, left % 60, mana),
+                    pass.intention.takeIf { it.isNotBlank() }?.let { "“$it”" }, manaTone)
+            }
+            gate != null && gate.until > now -> {
+                val left = (gate.until - now) / 1000
+                CompanionPill.State("⚔ %d:%02d".format(left / 60, left % 60),
+                    "${gate.boss}${if (gate.hpPct in 0..100) " · ${gate.hpPct}% HP" else ""}", "normal")
+            }
+            ledger.reentry -> CompanionPill.State("Re-entry Quest", "One small thing reopens everything", "penalty")
+            else -> {
+                val (done, total) = ledger.dailyProgress()
+                val daily = when {
+                    total > 0 && done >= total -> "Daily cleared"
+                    ledger.minutesToArrival() in 1..120 -> "Quest in ${ledger.minutesToArrival()} min"
+                    total > 0 -> "Daily $done/$total"
+                    else -> null
+                }
+                if (ledger.inPenalty) CompanionPill.State("Penalty Zone", daily ?: "Clear today's Daily Quest", "penalty")
+                else CompanionPill.State("◆ $mana / ${ledger.allowance}", daily, manaTone)
             }
         }
-        companion.render(state)
+        companion.render(companion.withFlash(state))
     }
+
+    private fun buzz() {
+        val vib = if (Build.VERSION.SDK_INT >= 31) getSystemService(android.os.VibratorManager::class.java).defaultVibrator
+            else @Suppress("DEPRECATION") getSystemService(android.os.Vibrator::class.java)
+        vib.vibrate(android.os.VibrationEffect.createOneShot(40, 120))
+    }
+
+    /** A reward flash on the companion (from the quest engine or the ledger). */
+    fun flash(text: String, sub: String?) = handler.post { companion.flash(text, sub) }
 
     private fun inCall(): Boolean {
         val mode = getSystemService(android.media.AudioManager::class.java).mode

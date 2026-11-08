@@ -24,7 +24,7 @@ import kotlin.math.abs
  */
 class CompanionPill(private val context: Context, private val onTap: () -> Unit, private val onLongPress: () -> Unit) {
 
-    /** What the pill shows. [tone]: normal, low (Mana running out), penalty, lantern. */
+    /** What the pill shows. [tone]: normal, warn (Mana under half), low (under a fifth), penalty, lantern, reward. */
     data class State(val main: String, val sub: String?, val tone: String)
 
     private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -108,6 +108,8 @@ class CompanionPill(private val context: Context, private val onTap: () -> Unit,
             subText.text = state.sub ?: ""; subText.visibility = if (state.sub.isNullOrBlank()) View.GONE else View.VISIBLE
             val (fill, stroke) = when (state.tone) {
                 "low" -> Color.argb(225, 60, 14, 26) to Color.argb(220, 255, 70, 110)
+                "warn" -> Color.argb(225, 44, 32, 6) to Color.argb(220, 255, 200, 70)
+                "reward" -> Color.argb(225, 6, 36, 26) to Color.argb(230, 63, 224, 160)
                 "penalty" -> Color.argb(225, 50, 8, 16) to Color.argb(230, 255, 60, 80)
                 "lantern" -> Color.argb(225, 40, 26, 8) to Color.argb(200, 255, 190, 110)
                 else -> Color.argb(215, 6, 16, 32) to Color.argb(210, 110, 180, 255)
@@ -116,6 +118,26 @@ class CompanionPill(private val context: Context, private val onTap: () -> Unit,
             shown = state
         }
         if (v.parent == null) runCatching { wm.addView(v, params) }
+    }
+
+    /** A brief reward ("+15 ◆ Daily cleared", "Level 4") that replaces the pill's text for a few seconds. */
+    @Volatile private var flashUntil = 0L
+    private var flashState: State? = null
+    fun flash(text: String, sub: String? = null, ms: Long = 4_000) {
+        flashState = State(text, sub, "reward"); flashUntil = System.currentTimeMillis() + ms
+        pulse()
+    }
+    /** What to draw: a running flash wins over the normal state. */
+    fun withFlash(state: State?): State? =
+        if (state != null && System.currentTimeMillis() < flashUntil) flashState else state
+
+    /** One gentle pulse to catch the eye, without a sound or a pop-up. */
+    fun pulse() {
+        val v = root ?: return
+        v.animate().cancel()
+        v.animate().scaleX(1.12f).scaleY(1.12f).setDuration(160).withEndAction {
+            v.animate().scaleX(1f).scaleY(1f).setDuration(260).start()
+        }.start()
     }
 
     fun hide() {
