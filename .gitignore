@@ -16,3 +16,4 @@ android/app/build/
 server/node_modules/
 server/.wrangler/
 server/.dev.vars
+server/test/.friends.json

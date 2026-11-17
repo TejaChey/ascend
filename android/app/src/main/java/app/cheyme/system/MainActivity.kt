@@ -103,8 +103,17 @@ class MainActivity : Activity() {
         refresh()
     }
 
+    /** The Guild cache changed (a sync finished, an action was queued): let the page redraw from it. */
+    private val guildListener: () -> Unit = { web?.evaluateJavascript("window.guildChanged && window.guildChanged()", null) }
+
+    override fun onDestroy() {
+        app.cheyme.system.guild.GuildSync.get(this).removeListener(guildListener)
+        super.onDestroy()
+    }
+
     override fun onResume() {
         super.onResume()
+        app.cheyme.system.guild.GuildSync.get(this).kick()
         if (::status.isInitialized) refresh()
         // back from a settings screen: let the System re-check what's been granted
         web?.evaluateJavascript("window.systemResume && window.systemResume()", null)
@@ -145,12 +154,14 @@ class MainActivity : Activity() {
             isHapticFeedbackEnabled = false
             addJavascriptInterface(Vault(this@MainActivity), "Vault")   // the user's API key, Keystore-encrypted
             addJavascriptInterface(SystemBridge(this@MainActivity), "System")   // Mana, Daily Quest clears
+            addJavascriptInterface(app.cheyme.system.guild.GuildBridge(this@MainActivity), "Guild")   // friends, boards, duels (doc 12)
             addJavascriptInterface(SetupBridge(this@MainActivity) {
                 startActivity(Intent(this@MainActivity, MainActivity::class.java).putExtra(EXTRA_DEV, true))
             }, "Setup")   // first-run setup and Settings
             loadUrl("file:///android_asset/system-window/index.html?app=1")
         }
         this.web = web
+        app.cheyme.system.guild.GuildSync.get(this).addListener(guildListener)
         web.setBackgroundColor(Color.rgb(2, 4, 10))
         // Edge to edge on Android 15+: a WebView ignores its own padding, so a container keeps the page
         // clear of the status and navigation bars.

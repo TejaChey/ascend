@@ -57,6 +57,7 @@ class WatcherService : Service(), OverlayController.Listener {
         override fun run() {
             poll()
             companionTick()
+            guildTick()
             handler.postDelayed(this, 1000)
         }
     }
@@ -242,6 +243,22 @@ class WatcherService : Service(), OverlayController.Listener {
             }
         }
         companion.render(state)
+    }
+
+    /* ---------- Guilds (doc 12 §10): poll when due, and show alerts over other apps ---------- */
+    private val guild by lazy { app.cheyme.system.guild.GuildSync.get(this) }
+    private var lastGuildAlert = 0L
+    private fun guildTick() {
+        val interactive = power.isInteractive
+        guild.tick(interactive)
+        if (!guild.enabled || !interactive || overlay.isShowing || ledger.lanternLit) return
+        val app = lastApp
+        // Inside Cheyme the page shows them itself; never over calls, the camera or maps; one every 20 s at most.
+        if (app == packageName || app in ARRIVAL_EXEMPT || inCall() || System.currentTimeMillis() - lastGuildAlert < 20_000) return
+        val (kind, text) = guild.takeAlert() ?: return
+        lastGuildAlert = System.currentTimeMillis()
+        companion.flash(when (kind) { "overtaken" -> "▼"; "overtook", "firstblood" -> "▲"; "salute" -> "+1"; else -> "!" }, if (kind == "overtaken") "warn" else "reward")
+        overlay.show("guildnote", mapOf("text" to text, "kind" to kind))
     }
 
     private fun buzz() {

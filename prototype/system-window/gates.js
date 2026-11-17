@@ -97,7 +97,9 @@ const Gates = (() => {
   let st = load();
   function load(){ try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return blank(); } }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} }
-  const today = () => new Date().toISOString().slice(0, 10);
+  // The game day: local time, 04:00 to 04:00, the same day the Daily Quest and the Guild use (doc 12 §3.1).
+  const today = () => { const d = new Date(Date.now() - 4 * 3_600_000), p = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 
   /* Instant Dungeons follow the manhwa's order: Raikan → Cerberus → Igris → Baruka.
      Bosses tied to a real metric (Kasaka, Kargalgan, Vulcan, Baran) come after. Focus minutes
@@ -136,7 +138,7 @@ const Gates = (() => {
     if (cleared && b.hp && bossHp(b) <= 0 && !st.defeated.includes(b.id)){ st.defeated.push(b.id); loot.drop = b.drop; loot.defeated = true; }
     st.mana += loot.mana; st.gold += loot.gold;
     cleared ? st.clears++ : st.retreats++;
-    st.log.unshift({ day: today(), type: a.type, rank: a.rank, mins, cleared }); st.log.length = Math.min(st.log.length, 30);
+    st.log.unshift({ day: today(), type: a.type, rank: a.rank, mins, cleared }); st.log.length = Math.min(st.log.length, 100);
     st.active = null; save(); return loot;
   }
   const retreat = () => TYPES[st.active?.type]?.retreat ? finish(false) : null;

@@ -156,4 +156,48 @@ class ManaLedgerTest {
         assertFalse(ledger.sealed())
         assertEquals(0, ledger.missedStreak)
     }
+
+    /* ---------- the day log, rest days and the Guild view (doc 12) ---------- */
+
+    @Test fun `a clear is logged with its time and shows in the Guild days`() {
+        ledger.rollover()
+        now = at(2026, 11, 3, 7, 12)
+        ledger.dailyCleared()
+        val today = ledger.guildDays(3).last()
+        assertEquals('c', today.status)
+        assertEquals(now, today.clearedAt)
+    }
+
+    @Test fun `a Lantern day is off, never missed, and never a penalty`() {
+        ledger.rollover()
+        ledger.lightLantern()
+        now = at(2026, 11, 4, 10, 0)
+        ledger.rollover()
+        assertFalse(ledger.inPenalty)
+        assertEquals('o', ledger.guildDays(2).first().status)
+    }
+
+    @Test fun `rest days are declared ahead, one a week, and are not misses`() {
+        ledger.rollover()
+        val tomorrow = java.time.LocalDate.of(2026, 11, 4)
+        assertFalse("not today", ledger.declareRest(java.time.LocalDate.of(2026, 11, 3)))
+        assertTrue(ledger.declareRest(tomorrow))
+        assertFalse("one a week", ledger.declareRest(java.time.LocalDate.of(2026, 11, 6)))
+        assertTrue("next week is fine", ledger.declareRest(java.time.LocalDate.of(2026, 11, 10)))
+        ledger.dailyCleared()
+        now = at(2026, 11, 5, 10, 0)            // the rest day passed untouched
+        ledger.rollover()
+        assertFalse(ledger.inPenalty)
+        assertEquals(listOf<Char?>('c', 'o', null), ledger.guildDays(3).map { it.status })
+    }
+
+    @Test fun `streaks count clears, skip off days, and break on a miss`() {
+        ledger.rollover()
+        for (d in 3..6) { now = at(2026, 11, d, 9, 0); ledger.dailyCleared() }      // 4 clears
+        now = at(2026, 11, 7, 9, 0); ledger.lightLantern(); ledger.putOutLantern()  // an off day
+        now = at(2026, 11, 8, 9, 0); ledger.dailyCleared()                          // 5
+        assertEquals(5 to 5, ledger.streaks())
+        now = at(2026, 11, 10, 9, 0); ledger.rollover()                            // the 9th was missed
+        assertEquals(0 to 5, ledger.streaks())
+    }
 }

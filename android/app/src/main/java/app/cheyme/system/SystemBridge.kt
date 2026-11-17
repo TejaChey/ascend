@@ -16,6 +16,7 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
 
     /** The Daily Quest was cleared in the app. Returns true the first time each day. */
     @JavascriptInterface fun dailyCleared(): Boolean = ledger.dailyCleared().also {
+        if (it) app.cheyme.system.guild.GuildSync.get(context).kick(1_500)   // the live race: tell the Guild now
         if (it) WatcherService.instance?.flash("+15", null)
     }
 

@@ -245,6 +245,62 @@ body.paged #page{display:block}
 #pgBody .warnbtn.ghost{background:rgba(255,69,58,.14);color:rgb(255,138,128)}
 #pgBody .warnbtn:active{opacity:.75}
 
+/* ---------- Guilds (doc 12) ---------- */
+#pgBody .gico{flex:none;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:rgba(var(--g,10,132,255),.18)}
+#pgBody .gico svg{width:18px;height:18px;fill:none;stroke:rgb(var(--g,10,132,255));stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pgBody .gico.big{width:56px;height:56px;border-radius:16px;margin:0 auto 10px}
+#pgBody .gico.big svg{width:30px;height:30px}
+#pgBody .gico.duel{--g:150,90,255}
+#pgBody .crown{font:600 11px/16px var(--sys);color:#1a1200;background:linear-gradient(180deg,#ffe08a,#f5b83d);border-radius:6px;padding:1px 6px;vertical-align:2px}
+#pgBody .fb{font:600 11px/16px var(--sys);color:rgb(255,105,97);background:rgba(255,69,58,.16);border-radius:6px;padding:1px 6px;vertical-align:2px}
+#pgBody .syncline{display:flex;align-items:center;gap:8px;font:400 13px/18px var(--sys);color:var(--label2);margin:-4px 4px 14px}
+#pgBody .syncline.warn{color:rgb(255,159,10)}
+#pgBody .dotlive{width:8px;height:8px;border-radius:50%;background:rgba(235,235,245,.3);flex:none}
+#pgBody .dotlive.on{background:rgb(48,209,88);box-shadow:0 0 8px rgba(48,209,88,.8)}
+#pgBody .spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(235,235,245,.25);border-top-color:rgb(var(--tint));animation:spin 1s linear infinite;flex:none;margin:0 8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+#pgBody .ghero{background:var(--material);border-radius:16px;padding:22px 20px;margin:0 0 20px;text-align:center}
+#pgBody .ghero .ln{font:600 20px/25px var(--sys);color:var(--label)} #pgBody .ghero .ls{white-space:normal;margin-top:6px}
+#pgBody .swatch{all:unset;width:30px;height:30px;border-radius:50%;background:rgb(var(--g));cursor:pointer;margin-right:10px;box-shadow:0 0 0 2px transparent}
+#pgBody .swatch.on{box-shadow:0 0 0 2px #000,0 0 0 4px rgb(var(--g))}
+#pgBody .pbtn.wide{display:block;width:100%;margin:0 0 16px}
+#pgBody .in.code{font:600 22px/28px ui-monospace,Menlo,monospace;letter-spacing:.3em;text-transform:uppercase;text-align:center}
+#pgBody .ghead{display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(135deg,rgba(var(--g),.28),rgba(var(--g),.06) 60%),var(--material);
+  border-radius:16px;padding:16px;margin:0 0 14px}
+#pgBody .ghead .ln{font:700 22px/28px var(--display);color:var(--label)} #pgBody .ghead .ls{white-space:normal}
+#pgBody .gcrown{text-align:right;flex:none;max-width:45%}
+#pgBody .brow{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 16px;position:relative}
+#pgBody .brow+.brow::before,#pgBody .hcard+.brow::before{content:"";position:absolute;top:0;right:0;left:56px;border-top:.5px solid var(--sep)}
+#pgBody .brow.tap{cursor:pointer} #pgBody .brow.tap:active{background:rgba(255,255,255,.06)}
+#pgBody .brow.me{background:rgba(var(--tint),.12)}
+#pgBody .bplace{width:22px;text-align:center;font:700 17px/22px var(--display);color:var(--label2);flex:none}
+#pgBody .brow.p1 .bplace{color:#f5c84a} #pgBody .brow.p2 .bplace{color:#c8d0dc} #pgBody .brow.p3 .bplace{color:#d39a6a}
+#pgBody .bscore{flex:none;text-align:right;min-width:64px}
+#pgBody .bscore b{font:600 17px/22px var(--sys);color:var(--label);font-variant-numeric:tabular-nums}
+#pgBody .bbar{height:4px;border-radius:2px;background:rgba(118,118,128,.3);margin-top:5px;overflow:hidden}
+#pgBody .bbar i{display:block;height:100%;background:rgb(var(--tint));border-radius:2px}
+#pgBody .brow.p1 .bbar i{background:#f5c84a}
+#pgBody .hcard{padding:4px 16px 16px 56px}
+#pgBody .hcard-top{display:flex;align-items:center;gap:14px}
+#pgBody .hcard .form.big{width:60px;height:60px}
+#pgBody .hstats{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0 4px;text-align:center}
+#pgBody .hstats b{display:block;font:600 17px/22px var(--sys);color:var(--label)} #pgBody .hstats span{font:400 12px/16px var(--sys);color:var(--label2)}
+#pgBody .hrow{display:flex;gap:12px;overflow-x:auto;padding:8px 0}
+#pgBody .hrow .por.round{width:44px}
+#pgBody .htitles{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#pgBody .htitles .pill{color:rgb(255,196,70);background:rgba(255,196,70,.14)}
+#pgBody .hact{display:flex;gap:10px;margin-top:10px} #pgBody .hact .pbtn{min-height:40px;font-size:15px}
+#pgBody .mini{all:unset;flex:none;font:600 14px/20px var(--sys);color:#fff;background:rgb(var(--tint));border-radius:14px;padding:5px 12px;margin-left:6px;cursor:pointer}
+#pgBody .mini.ghost{background:rgba(120,120,128,.24);color:var(--label)}
+#pgBody .mini[disabled]{opacity:.4}
+#pgBody .invite{font:700 26px/32px ui-monospace,Menlo,monospace;letter-spacing:.25em;color:var(--label)}
+#pgBody .when{flex:none;font:400 12px/16px var(--sys);color:var(--label3)}
+#pgBody .lrow .ls{white-space:normal}
+#pgBody .gfoot{display:flex;flex-direction:column;gap:14px;margin:8px 0 24px}
+#pgBody .gfoot .plainbtn{margin:0 auto}
+#pgBody .plainbtn.danger{color:rgb(255,69,58)}
+#pgBody .msg.center{text-align:center;margin:-8px 0 16px}
+
 #pgBody .army{cursor:pointer}
 #pgBody .armyrow{display:flex;gap:16px;padding:14px 16px 4px;overflow-x:auto;scrollbar-width:none}
 #pgBody .sol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
@@ -903,6 +959,16 @@ const V = {
     html: `<p class="li"><span class="dot">•</span><span class="t">[You’ve become a Player.]</span><span class="box" data-tick></span></p>
            <p class="li"><span class="dot">•</span><span class="t">[Daily Quest: <em>Preparation of the Bearer has arrived.</em>]</span><span class="box" data-tick></span></p>`,
     after: () => { ticks(); later(() => close(() => show("status")), 3400); } },
+  guild: { label: "Guild", title: "GUILD", accent: [70,160,255], noType: true,
+    html: guildHtml, after: bindGuild, buttons: () => [] },
+  /* A Guild alert: an overtake, First Blood, a salute, a duel, a weekly result (doc 12 §10). Over other apps it
+     closes itself; in the app it offers the Guild page. */
+  guildnote: { label: "Guild alert", title: "GUILD", overApp: () => OVERLAY,
+    accent: () => ({ overtaken: [255,60,80], overtook: [255,196,70], firstblood: [255,196,70], week: [255,196,70], duel: [150,90,255], error: [255,60,80] }[param("kind")] || [70,160,255]),
+    sfx: () => ({ overtaken: "glitch", overtook: "complete", firstblood: "complete", week: "levelup", salute: "check", duel: "open" }[param("kind")] || "check"),
+    burst: () => ({ firstblood: "form", week: "form" }[param("kind")] || null),
+    html: () => `<p class="center">${esc(param("text") || "[Your Guild has news.]")}</p>`,
+    buttons: () => OVERLAY ? [] : [["Guild", () => show("guild")], ["Close", () => null]] },
   status: { label: "Status", title: "STATUS", accent: [70,160,255], noType: true,
     html: statusHtml, after: bindStatus,
     buttons: () => [["Daily Quest", () => show("quest")], ["Forge", () => show("forge")]] },
@@ -1034,8 +1100,8 @@ let body = winBody, titleEl = winTitle, actions = winActions;
 const big = document.getElementById("bigcheck"), appbg = document.getElementById("appbg");
 /* The app's own screens render as pages (matte painting + glass cards). The System speaking (quest clears,
    level ups, warnings, the story) and everything over other apps stays a System window. */
-const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", "codex", "settings", "ailink", "drainset", "fuel", "body", "lantern"]);
-const TAB = k => ({ routine: "quest", forge: "quest", acquired: "quest", clear: "quest", returned: "quest", brief: "gates", entered: "gates",
+const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", "codex", "settings", "ailink", "drainset", "fuel", "body", "lantern", "guild"]);
+const TAB = k => ({ guild: "status", routine: "quest", forge: "quest", acquired: "quest", clear: "quest", returned: "quest", brief: "gates", entered: "gates",
   dungeon: "gates", gclear: "gates", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
 let pageKey = null, lastPage = null;
 // The large title collapses into a small bar title once it scrolls under the top edge.
@@ -1044,7 +1110,8 @@ document.getElementById("pgScroll").addEventListener("scroll", e => {
 }, { passive: true });
 const EYEBROW = { status: () => `Level ${Engine.levelInfo().level} · ${profile.name}`, quest: () => "Today's objectives",
   gates: () => "Dungeons and the Season", codex: () => "Who's who in the System", settings: () => "Your Contract",
-  lantern: () => mana().lantern || lanternLocal.lit ? "Everything is paused" : "Always here" };
+  lantern: () => mana().lantern || lanternLocal.lit ? "Everything is paused" : "Always here",
+  guild: () => { const g = guildPick(); return g ? `Season ${g.season?.number || 1} · Week ${g.season?.week || 1} of ${g.season?.of || 4}` : "Compete with your friends"; } };
 function showPage(key){
   const v = V[key], val = x => typeof x === "function" ? x() : x;
   cur = key; pageKey = key;
@@ -1123,7 +1190,7 @@ function show(key){
   win.classList.remove("on", "off"); void win.offsetWidth;
   const val = x => typeof x === "function" ? x() : x;
   setAccent(val(v.accent)); portalRgb = val(v.portal) || null;
-  appbg.classList.toggle("on", !!v.overApp);
+  appbg.classList.toggle("on", !!val(v.overApp));
   const bc = val(v.bigcheck);
   titleEl.textContent = val(v.title); body.innerHTML = val(v.html); actions.innerHTML = ""; big.className = bc ? "bigcheck slot" : "bigcheck";
   const btns = val(v.buttons) || [];
@@ -1258,6 +1325,218 @@ function bindWatcher(){
   body.querySelector("[data-wtry]")?.addEventListener("click", () => { fx("click"); Setup.start();
     later(() => { WCH.down = !watcherRunning(); rerender(); }, 1200); });
 }
+/* =========================================================
+   GUILDS (doc 12): friends, the weekly board, duels.
+   Everything here reads the phone's Guild cache (window.Guild) so it draws instantly and offline;
+   actions are queued on the phone and confirmed in the background.
+   ========================================================= */
+const GD = { gid: null, tab: "board", open: null, form: null, msg: "" };
+const guildState = () => { try { return window.Guild ? JSON.parse(Guild.state()) : null; } catch { return null; } };
+const guildPick = (st = guildState()) => { const gs = st?.guilds || []; return gs.find(g => g.id === GD.gid) || gs[0] || null; };
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+const ago = ms => { if (!ms) return "never"; const m = Math.round((Date.now() - ms) / 60000);
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+const GCOL = { blue: "10,132,255", violet: "150,90,255", red: "255,69,58", gold: "255,196,70", green: "48,209,88", cyan: "100,210,255" };
+
+/** Your Hunter Card (doc 12 §2.1): built from the game, handed to the phone, which sends it when it changes. */
+function publishCard(){
+  if (!window.Guild || OVERLAY) return;
+  try {
+    const L = Engine.levelInfo(), i = formIndex(L.level), defeated = Gates.state.defeated || [];
+    const titles = defeated.map(id => Gates.cast(id)?.drop || "").filter(d => /Title:/.test(d)).map(d => d.replace(/.*Title:\s*/, "").split("·")[0].trim()).slice(0, 16);
+    const shadows = Gates.CAST.filter(c => c.kind === "shadow" && known(c)).map(c => c.id);
+    const focus = {};
+    for (const e of Gates.state.log || []) if (e.mins > 0) focus[e.day] = (focus[e.day] || 0) + e.mins;
+    let since; try { since = localStorage.getItem("cheyme.since") || (localStorage.setItem("cheyme.since", Engine.dayKey ? Engine.dayKey() : new Date().toISOString().slice(0, 10)), localStorage.getItem("cheyme.since")); } catch {}
+    const duels = (guildState()?.duels || []).filter(d => d.status === "done");
+    const me = guildState()?.pid;
+    Guild.setCard(JSON.stringify({
+      name: profile.name, form: i, level: L.level, title: FORMS[i].title, shadows, bosses: defeated.filter(id => /^[a-z0-9-]{1,24}$/.test(id)).slice(0, 16),
+      titles, showcase: [...titles, ...shadows.map(id => Gates.cast(id)?.name || id)].slice(0, 3),
+      objectives: Engine.todaysObjectives().length || null, since, focus,
+      duels: { w: duels.filter(d => d.winner === me).length, l: duels.filter(d => d.winner && d.winner !== me && d.winner !== "draw").length },
+    }));
+  } catch (e) { console.warn("card", e); }
+}
+
+/* ---------- the Status card ---------- */
+function guildCardHtml(){
+  const st = guildState();
+  if (!st || st.settings?.muteBoard) return "";
+  const g = guildPick(st);
+  if (!g) return `<p class="sechead">Guild</p><div class="group" data-guild><div class="lrow tap"><span class="gico"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></span>
+    <div class="lt"><div class="ln">Join a Guild</div><div class="ls">Race your friends: who shows up most this week</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div></div>`;
+  const row = (g.board || []).find(r => r.pid === st.pid);
+  const crown = (g.crown || []).includes(st.pid);
+  return `<p class="sechead">Guild</p><div class="group" data-guild><div class="lrow tap"><span class="gico" style="--g:${GCOL[g.colour] || GCOL.blue}"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></span>
+    <div class="lt"><div class="ln">${row?.place ? `${ordinal(row.place)} in ` : ""}${esc(g.name)}${crown ? ' <span class="crown">Monarch</span>' : ""}</div>
+      <div class="ls">${row ? `${row.cleared}/${row.counted || 0} this week · ${row.todayTime ? `cleared today ${row.todayTime}` : "not cleared today"}` : g.pending ? "Waiting for the server…" : `${(g.members || []).length} Hunters`}</div></div>
+    <svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div></div>`;
+}
+
+/* ---------- the Guild page ---------- */
+function guildSyncLine(st){
+  const pend = st.pending || [];
+  const net = !st.online ? "Offline · showing the last board" : st.syncing ? "Syncing…" : st.lastError && st.lastError !== "offline" ? `Couldn't reach the server · ${esc(st.lastError)}` : `Updated ${ago(st.lastSync)}`;
+  return `<p class="syncline ${!st.online || (st.lastError && !st.syncing) ? "warn" : ""}"><span class="dotlive ${st.online && !st.lastError ? "on" : ""}"></span>${net}${pend.length ? ` · ${pend.length} waiting to send` : ""}</p>
+    ${pend.length ? `<div class="group pend">${pend.map(p => `<div class="lrow"><span class="spin"></span><div class="lt"><div class="ln">${esc(p.label || p.kind)}</div><div class="ls">${p.attempts ? `Retrying (${p.attempts}) · ${esc(p.error || "")}` : st.online ? "Sending…" : "Will send when you're back online"}</div></div></div>`).join("")}</div>` : ""}`;
+}
+
+function guildStartHtml(st){
+  const f = GD.form;
+  const create = `<div class="f"><div class="k">Name your Guild</div><input class="in" id="gName" maxlength="24" placeholder="Night Shift" autocomplete="off">
+      <div class="opts" style="margin-top:10px">${Object.keys(GCOL).map(c => `<button class="swatch ${c === (GD.colour || "blue") ? "on" : ""}" data-col="${c}" style="--g:${GCOL[c]}" aria-label="${c}"></button>`).join("")}</div></div>
+    <button class="pbtn primary wide" id="gCreate">Create the Guild</button>`;
+  const join = `<div class="f"><div class="k">Invite code</div><input class="in code" id="gCode" maxlength="7" placeholder="K7PQM2" autocomplete="off" autocapitalize="characters"></div>
+    <button class="pbtn primary wide" id="gJoin">Join</button>`;
+  const recover = `<div class="f"><div class="k">Recovery code from your old phone</div><input class="in code" id="gRec" maxlength="24" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off"></div>
+    <button class="pbtn primary wide" id="gRecover">Restore my profile</button>`;
+  return `${f ? "" : `<div class="ghero"><span class="gico big"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></span>
+      <div class="ln">Compete with your friends</div>
+      <div class="ls">A Guild is 2 to 12 friends. Every week, whoever clears the most days wins the crown. Only what you did is shared: never what you missed, your quests, your apps or the Lantern.</div></div>`}
+    ${f === "create" ? create : f === "join" ? join : f === "recover" ? recover : `<div class="group">
+      <div class="lrow tap" data-gf="create"><span class="gico"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="lt"><div class="ln">Create a Guild</div><div class="ls">You get a code to share with friends</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>
+      <div class="lrow tap" data-gf="join"><span class="gico"><svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6"/></svg></span><div class="lt"><div class="ln">Join with a code</div><div class="ls">A friend shares a 6-letter code</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div></div>
+      ${st.registered ? "" : `<button class="plainbtn" data-gf="recover">Restore from another phone</button>`}`}
+    ${f ? `<button class="plainbtn" data-gf="">Back</button>` : ""}
+    <div class="msg center" id="gMsg">${esc(GD.msg)}</div>`;
+}
+
+function hunterCardHtml(m, g, st){
+  const c = m.card || {}, me = m.id === st.pid, crown = (g.crown || []).includes(m.id);
+  const shadows = (c.shadows || []).map(id => Gates.cast(id)).filter(Boolean);
+  const saluted = (() => { try { return localStorage.getItem(`cheyme.salute.${m.id}`) === st.today; } catch { return false; } })();
+  const duel = (st.duels || []).find(d => (d.status === "pending" || d.status === "active") && (d.a === m.id || d.b === m.id));
+  return `<div class="hcard">
+    <div class="hcard-top">${formPic(c.form || 0, "big")}<div class="hero-id"><div class="hero-name">${esc(m.name)}${crown ? ' <span class="crown">Monarch</span>' : ""}</div>
+      <div class="hero-title">${esc(c.title || "")}</div><div class="hero-lv">Level ${c.level || 1} · ${esc(m.rank || "E")}-rank${c.objectives ? ` · ${c.objectives} objectives a day` : ""}</div></div></div>
+    <div class="hstats"><div><b>${c.streak || 0}</b><span>Streak</span></div><div><b>${c.best || 0}</b><span>Best</span></div><div><b>${(c.duels?.w || 0)}–${(c.duels?.l || 0)}</b><span>Duels</span></div></div>
+    ${shadows.length ? `<div class="hrow">${shadows.map(sh => `<div class="sol">${por(sh, null, "round")}<span>${esc(sh.name)}</span></div>`).join("")}</div>` : ""}
+    ${(c.titles || []).length ? `<div class="htitles">${c.titles.map(t => `<span class="pill">${esc(t)}</span>`).join("")}</div>` : ""}
+    ${me ? "" : `<div class="hact">
+      <button class="pbtn ${saluted ? "" : "primary"}" data-salute="${m.id}" ${saluted ? "disabled" : ""}>${saluted ? "Saluted today" : "Salute"}</button>
+      <button class="pbtn" data-duel="${m.id}" ${duel ? "disabled" : ""}>${duel ? (duel.status === "pending" ? "Duel pending" : "In a duel") : "Challenge to a duel"}</button></div>
+      ${g.founder === st.pid ? `<button class="plainbtn danger" data-remove="${m.id}">Remove from the Guild</button>` : ""}`}
+  </div>`;
+}
+
+function guildBoardHtml(g, st){
+  const names = Object.fromEntries((g.members || []).map(m => [m.id, m]));
+  const ranked = (g.board || []).filter(r => r.place), unranked = (g.board || []).filter(r => !r.place);
+  const row = r => { const m = names[r.pid] || { name: "?" }, me = r.pid === st.pid, open = GD.open === r.pid;
+    return `<div class="brow tap ${me ? "me" : ""} ${r.place && r.place <= 3 ? "p" + r.place : ""}" data-open="${r.pid}">
+      <span class="bplace">${r.place || ""}</span>${formPic(m.card?.form || 0)}
+      <div class="lt"><div class="ln">${esc(m.name)}${me ? " (you)" : ""}${(g.crown || []).includes(r.pid) ? ' <span class="crown">Monarch</span>' : ""}</div>
+        <div class="ls">${g.firstBlood === r.pid ? '<span class="fb">First Blood</span> ' : ""}${r.todayTime ? `cleared ${r.todayTime}` : "not yet today"} · ${esc(m.rank || "E")} · ${r.streak || 0}-day streak</div></div>
+      <div class="bscore"><b>${r.cleared}/${r.counted}</b><div class="bbar"><i style="width:${r.counted ? Math.round(r.cleared / r.counted * 100) : 0}%"></i></div></div></div>
+      ${open ? hunterCardHtml(m, g, st) : ""}`; };
+  return `<div class="group board">${ranked.map(row).join("") || `<div class="lrow"><div class="lt"><div class="ls">Nobody has cleared a day yet this week. Be first.</div></div></div>`}</div>
+    ${unranked.length ? `<p class="sechead">Not ranked yet</p><div class="group board">${unranked.map(row).join("")}</div>` : ""}
+    <p class="secfoot">Ranked by days cleared out of days counted. Today counts once you clear it. Rest days and the Lantern are never counted.</p>`;
+}
+
+function guildFocusHtml(g, st){
+  const names = Object.fromEntries((g.members || []).map(m => [m.id, m.name]));
+  const top = (g.focus || [])[0]?.focus || 1;
+  return (g.focus || []).length ? `<div class="group board">${g.focus.map(r => `<div class="brow ${r.pid === st.pid ? "me" : ""}"><span class="bplace">${r.place}</span>
+      <div class="lt"><div class="ln">${esc(names[r.pid] || r.name)}</div></div><div class="bscore"><b>${Math.floor(r.focus / 60)}h ${r.focus % 60}m</b><div class="bbar"><i style="width:${Math.round(r.focus / top * 100)}%"></i></div></div></div>`).join("")}</div>
+    <p class="secfoot">Minutes in Instant Dungeons and Red Gates this week, timed by the app. Up to 3 hours a day count.</p>`
+    : `<div class="group"><div class="lrow"><div class="lt"><div class="ls">No Gate time yet this week. Enter a Gate to get on this board.</div></div></div></div>`;
+}
+
+function guildSeasonHtml(g, st){
+  const names = Object.fromEntries((g.members || []).map(m => [m.id, m.name]));
+  const pts = Object.entries(g.season?.points || {}).sort((a, b) => b[1] - a[1]);
+  const lw = g.lastWeek;
+  return `<div class="group board">${pts.length ? pts.map(([pid, p], i) => `<div class="brow ${pid === st.pid ? "me" : ""}"><span class="bplace">${i + 1}</span><div class="lt"><div class="ln">${esc(names[pid] || "A Hunter")}</div></div><div class="bscore"><b>${p} pts</b></div></div>`).join("")
+      : `<div class="lrow"><div class="lt"><div class="ls">Points arrive when the first week of the Season ends.</div></div></div>`}</div>
+    <p class="secfoot">Season ${g.season?.number || 1}, week ${g.season?.week || 1} of ${g.season?.of || 4}. Each week: 1st 10 points, 2nd 7, 3rd 5, anyone else ranked 2. The Season's winner keeps a title.</p>
+    ${lw ? `<p class="sechead">Last week</p><div class="group board">${(lw.standings || []).filter(e => e.place).map(e => `<div class="brow ${e.pid === st.pid ? "me" : ""}"><span class="bplace">${e.place}</span><div class="lt"><div class="ln">${esc(names[e.pid] || e.name)}</div></div><div class="bscore"><b>${e.cleared}/${e.counted}</b></div></div>`).join("")}</div>` : ""}`;
+}
+
+function guildDuelsHtml(st){
+  const ds = (st.duels || []).filter(d => d.status !== "cancelled" && d.status !== "declined");
+  if (!ds.length) return "";
+  const other = d => d.a === st.pid ? d.b : d.a;
+  return `<p class="sechead">Duels</p><div class="group">${ds.map(d => {
+    const o = other(d), on = d.names?.[o] || "A Hunter", mine = d.sides?.[st.pid], theirs = d.sides?.[o];
+    const sub = d.status === "pending" ? (d.b === st.pid ? "challenged you · 7 days" : "hasn't answered yet")
+      : d.status === "active" ? `you ${mine?.cleared ?? 0}/${mine?.counted ?? 0} · them ${theirs?.cleared ?? 0}/${theirs?.counted ?? 0} · ends ${new Date(Date.parse(d.start + "T00:00:00Z") + 6 * 864e5).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}`
+      : d.winner === st.pid ? "you won" : d.winner === "draw" ? "a draw" : "they won";
+    return `<div class="lrow"><span class="gico duel"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M15 5h4v4M19 19L5 5M5 9V5h4"/></svg></span>
+      <div class="lt"><div class="ln">${esc(on)}</div><div class="ls">${sub}</div></div>
+      ${d.status === "pending" && d.b === st.pid ? `<button class="mini" data-accept="${d.id}">Accept</button><button class="mini ghost" data-decline="${d.id}">No</button>` : ""}</div>`; }).join("")}</div>`;
+}
+
+function guildHtml(){
+  const st = guildState();
+  if (!st) return `<div class="group"><div class="lrow"><div class="lt"><div class="ln">Guilds live on the phone</div><div class="ls">Open Cheyme on Android to join one.</div></div></div></div>`;
+  const gs = st.guilds || [];
+  if (!gs.length || GD.form) return `${st.enabled ? guildSyncLine(st) : ""}${guildStartHtml(st)}`;
+  const g = guildPick(st);
+  GD.gid = g.id;
+  const inv = g.invite && g.invite.expires > Date.now() ? g.invite : null;
+  return `${guildSyncLine(st)}
+    ${gs.length > 1 ? `<div class="segc">${gs.map(x => `<button class="${x.id === g.id ? "on" : ""}" data-gsel="${x.id}">${esc(x.name)}</button>`).join("")}</div>` : ""}
+    <div class="ghead" style="--g:${GCOL[g.colour] || GCOL.blue}"><div><div class="ln">${esc(g.name)}${g.pending ? ' <span class="pill">pending</span>' : ""}</div>
+      <div class="ls">${(g.members || []).length} Hunters · week of ${new Date((g.week || st.today) + "T00:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" })} · resets Monday 04:00</div></div>
+      ${(g.crown || []).length ? `<div class="gcrown"><span class="crown">Monarch</span><div class="ls">${esc((g.members || []).filter(m => g.crown.includes(m.id)).map(m => m.name).join(", "))}</div></div>` : ""}</div>
+    <div class="segc"><button class="${GD.tab === "board" ? "on" : ""}" data-gtab="board">This week</button><button class="${GD.tab === "focus" ? "on" : ""}" data-gtab="focus">Focus</button><button class="${GD.tab === "season" ? "on" : ""}" data-gtab="season">Season</button></div>
+    ${GD.tab === "focus" ? guildFocusHtml(g, st) : GD.tab === "season" ? guildSeasonHtml(g, st) : guildBoardHtml(g, st)}
+    ${guildDuelsHtml(st)}
+    <p class="sechead">Invite friends</p><div class="group"><div class="lrow">${inv
+      ? `<div class="lt"><div class="ln invite">${esc(inv.code)}</div><div class="ls">Share this code. It works for ${Math.max(1, Math.round((inv.expires - Date.now()) / 3_600_000))} more hours.</div></div><button class="mini" data-newinv>New code</button>`
+      : `<div class="lt"><div class="ln">Get an invite code</div><div class="ls">Codes last 48 hours. Up to 12 Hunters per Guild.</div></div><button class="mini" data-newinv ${g.pending ? "disabled" : ""}>Get code</button>`}</div></div>
+    ${(st.alerts || []).length ? `<p class="sechead">Recent</p><div class="group">${st.alerts.slice(0, 5).map(a => `<div class="lrow"><div class="lt"><div class="ls">${esc(a.text)}</div></div><span class="when">${ago(a.created)}</span></div>`).join("")}</div>` : ""}
+    <div class="gfoot"><button class="plainbtn" data-gf="join">Join another Guild</button>${gs.length < 3 ? `<button class="plainbtn" data-gf="create">Create another</button>` : ""}<button class="plainbtn danger" data-gleave="${g.id}">Leave ${esc(g.name)}</button></div>
+    <div class="msg center" id="gMsg">${esc(GD.msg)}</div>`;
+}
+
+function bindGuild(){
+  const st = guildState(), say = m => { GD.msg = m; rerender(); };
+  if (!st) return;
+  GD.msg = "";
+  body.querySelectorAll("[data-gf]").forEach(el => el.onclick = () => { fx("click"); GD.form = el.dataset.gf || null; rerender(); });
+  body.querySelectorAll("[data-col]").forEach(el => el.onclick = () => { fx("click"); GD.colour = el.dataset.col; body.querySelectorAll("[data-col]").forEach(x => x.classList.toggle("on", x === el)); });
+  $("gCreate")?.addEventListener("click", () => { const n = $("gName").value.trim(); if (!n) return say("Give your Guild a name.");
+    fx("check"); GD.gid = Guild.create(n, GD.colour || "blue"); GD.form = null; publishCard(); rerender(); });
+  $("gJoin")?.addEventListener("click", () => { const c = $("gCode").value.trim(); if (c.replace(/[^A-Za-z0-9]/g, "").length !== 6) return say("Codes are 6 letters and numbers.");
+    fx("check"); publishCard(); Guild.join(c); GD.form = null; rerender(); });
+  $("gRecover")?.addEventListener("click", () => { const c = $("gRec").value.trim(); if (c.length < 16) return say("That code is too short.");
+    fx("click"); Guild.recover(c); say("Restoring…"); });
+  body.querySelectorAll("[data-gsel]").forEach(el => el.onclick = () => { fx("click"); GD.gid = el.dataset.gsel; GD.open = null; rerender(); });
+  body.querySelectorAll("[data-gtab]").forEach(el => el.onclick = () => { fx("click"); GD.tab = el.dataset.gtab; rerender(); });
+  body.querySelectorAll("[data-open]").forEach(el => el.onclick = () => { fx("click"); GD.open = GD.open === el.dataset.open ? null : el.dataset.open; rerender(); });
+  body.querySelectorAll("[data-salute]").forEach(el => el.onclick = e => { e.stopPropagation(); fx("check"); Guild.salute(el.dataset.salute);
+    try { localStorage.setItem(`cheyme.salute.${el.dataset.salute}`, st.today); } catch {} rerender(); });
+  body.querySelectorAll("[data-duel]").forEach(el => el.onclick = e => { e.stopPropagation(); fx("click"); Guild.duel(GD.gid, el.dataset.duel); say("Challenge sent. They have 48 hours to accept."); });
+  body.querySelectorAll("[data-remove]").forEach(el => el.onclick = e => { e.stopPropagation(); fx("click"); Guild.remove(GD.gid, el.dataset.remove); GD.open = null; rerender(); });
+  body.querySelectorAll("[data-accept]").forEach(el => el.onclick = () => { fx("check"); Guild.answerDuel(el.dataset.accept, true); rerender(); });
+  body.querySelectorAll("[data-decline]").forEach(el => el.onclick = () => { fx("click"); Guild.answerDuel(el.dataset.decline, false); rerender(); });
+  body.querySelector("[data-newinv]")?.addEventListener("click", () => { fx("click"); Guild.invite(GD.gid); });
+  body.querySelector("[data-gleave]")?.addEventListener("click", ev => { const el = ev.currentTarget;
+    if (el.dataset.sure !== "1") { el.dataset.sure = "1"; el.textContent = "Tap again to leave"; return; }
+    fx("click"); Guild.leave(el.dataset.gleave); GD.gid = null; rerender(); });
+}
+
+/* The phone's Guild cache changed: redraw what shows it, and surface any alert. */
+window.guildChanged = () => {
+  if (OVERLAY) return;
+  try { const r = Guild.lastResult(); if (r) { const o = JSON.parse(r); GD.msg = o.ok ? "" : (o.message || "That didn't work."); if (o.ok) GD.form = null; } } catch {}
+  if (cur === "guild" && !state.visible) rerender();
+  else if (cur === "status" && !state.visible) rerender();
+  guildAlert();
+};
+/** In the app, Guild alerts appear as System windows (over other apps the Watcher shows them). */
+function guildAlert(){
+  if (OVERLAY || !window.Guild || state.visible || cur === "setup" || cur === "lantern") return;
+  if (mana().lantern) return;
+  let a; try { a = Guild.takeAlert(); } catch {}
+  if (!a) return;
+  const o = JSON.parse(a); params.set("text", o.text); params.set("kind", o.kind);
+  show("guildnote");
+}
+
 /* Your Shadow Army: every shadow you've extracted, on Status where you see it daily. Tap for their Codex entries. */
 function armyHtml(){
   const sh = Gates.CAST.filter(c => c.kind === "shadow" && known(c));
@@ -1270,7 +1549,7 @@ function armyHtml(){
 function statusHtml(){
   const st = Engine.state, L = Engine.levelInfo(), fp = st.player.freePoints;
   const cap = w => w.charAt(0) + w.slice(1).toLowerCase();   // Title Case labels on app pages (writing.md)
-  return `${heroHtml(L)}${watcherBanner()}${armyHtml()}<div class="scroll">
+  return `${heroHtml(L)}${watcherBanner()}${guildCardHtml()}${armyHtml()}<div class="scroll">
     ${Engine.STATS.map(s => `<p class="stat"><span>${cap(Engine.STAT_NAMES[s])}</span><span class="n">${Engine.displayStat(s)}</span>${fp ? `<span class="plus" data-stat="${s}">+</span>` : "<span></span>"}</p>`).join("")}
     <p class="row" style="margin-top:.7em"><span class="dim">Points to spend</span><span class="n">${fp}</span></p>
     <p class="row"><span class="dim">Mana crystals</span><span class="n">${(m => `${m.crystals} / ${m.allowance}${m.lantern ? " · Lantern lit" : m.penalty ? ' <span class="r">Penalty</span>' : ""}`)(mana())}</span></p>
@@ -1278,6 +1557,7 @@ function statusHtml(){
 }
 function bindStatus(){
   bindWatcher();
+  body.querySelector("[data-guild]")?.addEventListener("click", () => { fx("click"); show("guild"); });
   checkWatcher();
   body.querySelector("[data-army]")?.addEventListener("click", () => { fx("click"); CX.tab = "shadow"; CX.open = null; show("codex"); });
   body.querySelectorAll(".plus").forEach(p => p.onclick = () => { if (Engine.allocate(p.dataset.stat)){ fx("count"); rerender(); } });
@@ -1863,6 +2143,7 @@ function settingsHtml(){
      <p class="row"><span>${(d => d.apps.length + d.sites.length)(JSON.parse(System.drainList()))} on your list</span>${opt(false, 'id="sDrain"', "Edit")}</p></div>` : ""}
    ${window.System?.companionOn ? `<div class="f"><div class="k">Companion</div><div class="opts">${opt(System.companionOn(), 'data-comp="1"', "On")}${opt(!System.companionOn(), 'data-comp="0"', "Off")}</div>
      <p class="dim msg">[The small pill that stays on screen: pass timer, Mana, Daily Quest. Drag it anywhere; tap for the Daily Quest.]</p></div>` : ""}
+   ${window.Guild ? guildSettingsHtml() : ""}
    <div class="f"><div class="k">Feedback</div><div class="opts">${opt(A.on, 'data-t="sound"', "Sound")}${opt(H.on, 'data-t="vib"', "Vibration")}</div></div>
    <div class="f"><div class="k">Your data</div><div class="opts">${opt(false, 'id="sExp"', "Export")}<label class="opt">Import<input type="file" id="sImp" accept="application/json,.json" hidden></label></div>
      <p class="dim msg">Quests, food, Gates and settings live only on this device. Export saves them as a file you own. The API key is never included.</p></div>
@@ -1876,7 +2157,52 @@ function settingsHtml(){
    </div>
    <div class="msg" id="sMsg">${esc(sMsg)}</div></div>`;
 }
+/* Settings → Guild (doc 12 §7): alerts, privacy, rest days, recovery, server. */
+function guildSettingsHtml(){
+  const st = guildState(); if (!st) return "";
+  const set = st.settings || {}, hide = set.hide || [];
+  const tog = (key, on, label) => `<p class="row"><span>${label}</span>${opt(on, `data-gset="${key}"`, on ? "On" : "Off")}</p>`;
+  const days = [...Array(14)].map((_, i) => { const d = new Date(Date.parse(st.today + "T00:00:00Z") + (i + 1) * 864e5); return d.toISOString().slice(0, 10); });
+  const label = d => new Date(d + "T00:00:00Z").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const rest = st.restDays || [];
+  return `<div class="f"><div class="k">Guild</div>
+     ${tog("alerts", set.alerts !== false, "Overtake alerts")}
+     ${tog("salutes", set.salutes !== false, "Salutes")}
+     ${tog("showObjectives", !!set.showObjectives, "Show my Daily Quest size")}
+     ${tog("hideLevel", hide.includes("level"), "Hide my level and form")}
+     ${tog("hideShadows", hide.includes("shadows"), "Hide my shadows")}
+     ${tog("muteBoard", !!set.muteBoard, "Hide the Guild on Status")}
+     <p class="dim msg">[Friends only ever see what you did: days cleared, streaks, shadows, titles. Never missed days, quests, apps, Mana or the Lantern.]</p></div>
+   <div class="f"><div class="k">Rest day</div>
+     <p class="dim msg">[One a week, chosen ahead. It isn't counted on the board and isn't a miss.]</p>
+     <div class="opts">${days.map(d => opt(rest.includes(d), `data-rest="${d}"`, label(d))).join("")}</div></div>
+   ${st.registered ? `<div class="f"><div class="k">Recovery code</div>
+     <p class="row"><span class="dim">Moves your Guild profile to a new phone</span>${opt(false, 'id="gShowRec"', "Show")}</p>
+     <p class="center" id="gRecCode" style="display:none;font:600 20px ui-monospace,Menlo,monospace;letter-spacing:.15em"></p></div>` : ""}
+   <div class="f"><div class="k">Guild server</div><input class="in" id="gServer" value="${esc(st.server)}" autocomplete="off">
+     <p class="dim msg">[${st.online ? "Online" : "Offline"} · last synced ${ago(st.lastSync)}${st.lastError ? " · " + esc(st.lastError) : ""}]</p>
+     ${st.registered ? `<div class="opts" style="margin-top:8px">${opt(false, 'id="gDelete"', "Delete my Guild profile")}</div>` : ""}</div>`;
+}
+function bindGuildSettings(){
+  if (!window.Guild) return;
+  body.querySelectorAll("[data-gset]").forEach(el => el.onclick = () => {
+    fx("click"); const s = JSON.parse(Guild.settings()), k = el.dataset.gset, hide = new Set(s.hide || []);
+    if (k === "hideLevel") hide.has("level") ? hide.delete("level") : hide.add("level");
+    else if (k === "hideShadows") hide.has("shadows") ? hide.delete("shadows") : hide.add("shadows");
+    else s[k] = !(k === "alerts" || k === "salutes" ? s[k] !== false : !!s[k]);
+    s.hide = [...hide]; Guild.setSettings(JSON.stringify(s)); rerender(); });
+  body.querySelectorAll("[data-rest]").forEach(el => el.onclick = () => {
+    fx("click"); const d = el.dataset.rest, st = guildState();
+    const ok = (st.restDays || []).includes(d) ? Guild.cancelRest(d) : Guild.declareRest(d);
+    sMsg = ok ? "" : "[One rest day per week (Monday to Sunday). Take the other one back first.]"; rerender(); });
+  $("gShowRec")?.addEventListener("click", () => { const el = $("gRecCode"); el.textContent = Guild.recoveryCode(); el.style.display = ""; });
+  $("gServer")?.addEventListener("change", e => { Guild.setServer(e.target.value.trim()); });
+  $("gDelete")?.addEventListener("click", ev => { const el = ev.currentTarget;
+    if (el.dataset.sure !== "1") { el.dataset.sure = "1"; el.textContent = "Tap again: erase it from the server"; return; }
+    fx("click"); Guild.deleteProfile(); sMsg = "[Erasing your Guild profile…]"; rerender(); });
+}
 function bindSettings(){
+  bindGuildSettings();
   const n = $("sName"); n.onchange = () => { profile.name = n.value.trim().slice(0, 24) || "Player"; saveProfile(); };
   $("sArr")?.addEventListener("change", e => { const [h, m] = e.target.value.split(":").map(Number);
     if (!isNaN(h)) { System.setArrival(h * 60 + m); sMsg = `[The Daily Quest will arrive at ${e.target.value}.]`; fx("check"); rerender(); } });
@@ -1935,6 +2261,7 @@ function openSystem(){ if (window.System) System.openSystem(); else show("quest"
 /** Tell the phone the Daily Quest is cleared. Safe to repeat (the ledger counts it once a day), so it's
     sent on every window open and every log, not only on the clear event, and can't be missed. */
 function syncClear(){
+  publishCard();
   try {
     if (!window.System) return;
     if (Engine.clearedToday()) System.dailyCleared();
@@ -1971,7 +2298,7 @@ function beginSystem(){
   show("arrived");
 }
 /* The app came back to the front (e.g. from a settings screen): refresh the setup ticks. */
-window.systemResume = () => { if (cur === "setup") rerender(); else if (cur === "settings") rerender(); };
+window.systemResume = () => { publishCard(); if (cur === "setup" || cur === "settings" || cur === "guild") rerender(); guildAlert(); };
 /* Android Back: close the window back to Status; at Status, let the app go to the background. */
 window.systemBack = () => {
   if (state.visible && !["setup", "secret", "player"].includes(cur)) { close(); return true; }

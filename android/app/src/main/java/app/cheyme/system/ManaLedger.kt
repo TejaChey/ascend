@@ -102,9 +102,16 @@ class ManaLedger(
         // Judge the day(s) that ended. The first day after install is a free trial day, and a day
         // the Lantern was lit is never counted against you (PRD §5.13).
         val gap = ChronoUnit.DAYS.between(last, now).toInt()
-        val lanternThatDay = store.long("lanternUntil", 0) > last.atTime(RESET_HOUR.toInt(), 0).atZone(zone).toInstant().toEpochMilli()
-        val missedLast = !clearedToday && last != firstDay() && !lanternThatDay
-        val missed = (if (missedLast) 1 else 0) + (gap - 1)   // days with the phone untouched count as missed
+        val lanternThatDay = lanternOn(last)
+        val missedLast = !clearedToday && last != firstDay() && !lanternThatDay && !isRest(last)
+        if (!clearedToday && (lanternThatDay || isRest(last))) record(last, 'o', null)
+        // Days with the phone untouched count as missed, unless the Lantern was lit or it was a declared rest day.
+        var untouched = 0
+        for (i in 1 until gap) {
+            val d = last.plusDays(i.toLong())
+            if (lanternOn(d) || isRest(d)) record(d, 'o', null) else untouched++
+        }
+        val missed = (if (missedLast) 1 else 0) + untouched
         store.putLong("missedStreak", if (missed > 0) (streak + missed).toLong() else 0)
         penalty = missed > 0
         spentSeconds = 0; earned = 0; clearedToday = false
@@ -133,6 +140,7 @@ class ManaLedger(
         clearedToday = true
         penalty = false
         store.putLong("missedStreak", 0)
+        record(today(), 'c', clock())
         earn(CLEAR_BONUS)
         return true
     }
@@ -175,8 +183,10 @@ class ManaLedger(
 
     /** Light it: all penalties, walls and pop-ups pause for up to 72 hours. Returns uses in the last 30 days. */
     fun lightLantern(): Int {
+        rollover()
         val now = clock()
         store.putLong("lanternUntil", now + 72 * 3_600_000L)
+        if (!clearedToday) record(today(), 'o', null)
         val uses = (store.string("lanternUses") ?: "").split(',').mapNotNull { it.toLongOrNull() }
             .filter { now - it < 30 * 86_400_000L } + now
         store.putString("lanternUses", uses.joinToString(","))
@@ -221,6 +231,88 @@ class ManaLedger(
     fun debugSetCrystals(n: Int) { rollover(); spentSeconds = (allowance + earned - n).coerceAtLeast(0) * 60L }
     fun debugPenalty() { rollover(); penalty = true; clearedToday = false }
     fun debugResetToday() { rollover(); spentSeconds = 0; earned = 0; penalty = false; clearedToday = false }
+
+    /* ---------- the day log (doc 12): what each past day was, for the Guild board ---------- */
+
+    private fun dayStartMs(d: LocalDate) = d.atTime(RESET_HOUR.toInt(), 0).atZone(zone).toInstant().toEpochMilli()
+    /** Was the Lantern lit at any point during game day [d]? (Only the most recent lighting is known.) */
+    private fun lanternOn(d: LocalDate) = store.long("lanternUntil", 0) > dayStartMs(d) &&
+        (store.string("lanternUses") ?: "").split(',').mapNotNull { it.toLongOrNull() }.any { it < dayStartMs(d) + 86_400_000L }
+
+    /** date → (status, cleared time). Status 'c' cleared or 'o' off (Lantern / rest). Kept for 70 days. */
+    private fun history(): MutableMap<LocalDate, Pair<Char, Long?>> = (store.string("hist") ?: "").split(';')
+        .mapNotNull { e -> e.split(':').takeIf { it.size >= 2 }?.let { runCatching { LocalDate.parse(it[0]) to (it[1][0] to it.getOrNull(2)?.toLongOrNull()) }.getOrNull() } }
+        .toMap(sortedMapOf())
+
+    private fun record(d: LocalDate, status: Char, at: Long?) {
+        val h = history()
+        if (h[d]?.first == 'c' && status != 'c') return          // a clear is never downgraded
+        h[d] = status to at
+        val keep = today().minusDays(70)
+        store.putString("hist", h.filterKeys { it >= keep }.entries.joinToString(";") { (k, v) -> "$k:${v.first}" + (v.second?.let { ":$it" } ?: "") })
+    }
+
+    private fun rests(): Set<LocalDate> = (store.string("rest") ?: "").split(',').mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
+    private fun isRest(d: LocalDate) = d in rests()
+    private fun monday(d: LocalDate) = d.minusDays((d.dayOfWeek.value - 1).toLong())
+
+    /** Upcoming rest days you've declared. */
+    fun restDays(): List<LocalDate> = rests().filter { it >= today() }.sorted()
+
+    /**
+     * Declare a rest day (doc 12 §3.1): a future day, within two weeks, one per Monday-to-Sunday week. A rest day
+     * is an off day on the Guild board and isn't a miss for the Penalty Zone. Declaring after the fact isn't allowed.
+     */
+    fun declareRest(d: LocalDate): Boolean {
+        rollover()
+        if (d <= today() || d > today().plusDays(14)) return false
+        val r = rests().filter { it >= today().minusDays(14) }
+        if (r.any { monday(it) == monday(d) && it != d }) return false
+        store.putString("rest", (r + d).sorted().joinToString(","))
+        return true
+    }
+
+    /** Take a rest day back, while it's still in the future. */
+    fun cancelRest(d: LocalDate): Boolean {
+        if (d <= today() || !isRest(d)) return false
+        store.putString("rest", rests().filter { it != d }.sorted().joinToString(","))
+        return true
+    }
+
+    data class Day(val date: LocalDate, val status: Char?, val clearedAt: Long?)
+
+    /** The last [n] game days, today included, as the Guild sees them: cleared, off, or nothing (null). */
+    fun guildDays(n: Int = 14): List<Day> {
+        rollover()
+        val h = history(); val t = today()
+        return (n - 1 downTo 0).map { t.minusDays(it.toLong()) }.map { d ->
+            val e = h[d]
+            when {
+                e?.first == 'c' -> Day(d, 'c', e.second)
+                e?.first == 'o' || isRest(d) || (d == t && lanternLit) -> Day(d, 'o', null)
+                else -> Day(d, null, null)
+            }
+        }
+    }
+
+    /** Your own current streak of cleared days (off days don't break it), and your best in the last 70 days. */
+    fun streaks(): Pair<Int, Int> {
+        val h = history(); val t = today()
+        val start = h.keys.minOrNull() ?: return 0 to 0
+        var run = 0; var best = 0
+        var d = start
+        while (d <= t) {
+            val s = h[d]?.first
+            when {
+                s == 'c' -> { run++; best = maxOf(best, run) }
+                s == 'o' || isRest(d) -> {}
+                d == t -> {}                                   // today isn't over yet: it doesn't break the run
+                else -> run = 0
+            }
+            d = d.plusDays(1)
+        }
+        return run to best
+    }
 
     fun toJson(): String {
         rollover()
