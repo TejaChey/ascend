@@ -233,6 +233,18 @@ body.paged #page{display:block}
 #pgBody .por.round{width:44px;clip-path:none;border-radius:50%;border:0;box-shadow:none;background:rgba(118,118,128,.24)}
 #pgBody .por.round.q b{color:var(--label2);text-shadow:none}
 
+/* a card for when the Watcher has quietly stopped: the Penalty red, but a question to answer, not a wall */
+#pgBody .warncard{display:flex;gap:12px;background:rgba(255,69,58,.12);border:1px solid rgba(255,69,58,.4);
+  border-radius:16px;padding:14px 16px;margin:0 0 12px}
+#pgBody .warnic{flex:none;width:26px;height:26px;margin-top:1px}
+#pgBody .warnic svg{width:100%;height:100%;fill:none;stroke:rgb(255,69,58);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#pgBody .warncard .ln{color:rgb(255,138,128)}
+#pgBody .warnrow{display:flex;gap:10px;margin:-2px 0 24px}
+#pgBody .warnbtn{all:unset;flex:1;text-align:center;font:600 14px/20px var(--sys);color:#fff;background:rgb(255,69,58);
+  border-radius:12px;padding:9px 0;cursor:pointer}
+#pgBody .warnbtn.ghost{background:rgba(255,69,58,.14);color:rgb(255,138,128)}
+#pgBody .warnbtn:active{opacity:.75}
+
 #pgBody .army{cursor:pointer}
 #pgBody .armyrow{display:flex;gap:16px;padding:14px 16px 4px;overflow-x:auto;scrollbar-width:none}
 #pgBody .sol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
@@ -1200,6 +1212,33 @@ function heroHtml(L){
       <div class="forms">${FORMS.map((x, k) => formPic(k, k > i ? "locked" : k === i ? "now" : "")).join('<i class="formline"></i>')}</div>
     </div>`;
 }
+/* Is the Watcher (the background service) actually running, not just permitted? A phone's own battery
+   manager can kill it behind a permission's back (docs/06 §10 decision 1), so Status checks this itself
+   instead of trusting that "set up once" still holds. Checked a beat after the page settles, so a normal
+   cold start (the service is still spinning up) doesn't flash the banner. */
+const WCH = { down: false };
+function watcherRunning(){ try { return !!JSON.parse(Setup.status()).running; } catch { return true; } }
+function checkWatcher(){
+  if (!window.Setup || cur !== "status") return;
+  later(() => {
+    if (cur !== "status") return;                 // moved on while we waited
+    const down = !watcherRunning();
+    if (down !== WCH.down){ WCH.down = down; rerender(); }
+    else if (down) checkWatcher();                // still down: keep quietly checking while they're looking
+  }, WCH.down ? 4000 : 2500);
+}
+function watcherBanner(){
+  if (!window.Setup || !WCH.down) return "";
+  return `<div class="warncard"><span class="warnic"><svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5"/><circle cx="12" cy="18" r="1"/></svg></span>
+    <div class="lt"><div class="ln">The System isn't watching</div>
+      <div class="ls">A permission it needs may have been turned off, often by the phone's own battery manager. Your other settings are safe.</div></div></div>
+    <div class="warnrow"><button class="warnbtn" data-wfix>Check permissions</button><button class="warnbtn ghost" data-wtry>Try restarting it</button></div>`;
+}
+function bindWatcher(){
+  body.querySelector("[data-wfix]")?.addEventListener("click", () => { fx("click"); show("setup"); });
+  body.querySelector("[data-wtry]")?.addEventListener("click", () => { fx("click"); Setup.start();
+    later(() => { WCH.down = !watcherRunning(); rerender(); }, 1200); });
+}
 /* Your Shadow Army: every shadow you've extracted, on Status where you see it daily. Tap for their Codex entries. */
 function armyHtml(){
   const sh = Gates.CAST.filter(c => c.kind === "shadow" && known(c));
@@ -1212,13 +1251,15 @@ function armyHtml(){
 function statusHtml(){
   const st = Engine.state, L = Engine.levelInfo(), fp = st.player.freePoints;
   const cap = w => w.charAt(0) + w.slice(1).toLowerCase();   // Title Case labels on app pages (writing.md)
-  return `${heroHtml(L)}${armyHtml()}<div class="scroll">
+  return `${heroHtml(L)}${watcherBanner()}${armyHtml()}<div class="scroll">
     ${Engine.STATS.map(s => `<p class="stat"><span>${cap(Engine.STAT_NAMES[s])}</span><span class="n">${Engine.displayStat(s)}</span>${fp ? `<span class="plus" data-stat="${s}">+</span>` : "<span></span>"}</p>`).join("")}
     <p class="row" style="margin-top:.7em"><span class="dim">Points to spend</span><span class="n">${fp}</span></p>
     <p class="row"><span class="dim">Mana crystals</span><span class="n">${(m => `${m.crystals} / ${m.allowance}${m.lantern ? " · Lantern lit" : m.penalty ? ' <span class="r">Penalty</span>' : ""}`)(mana())}</span></p>
     <p class="row"><span class="dim">Active quests</span><span class="n">${st.trackables.filter(t => t.lifecycle === "active").length}</span></p></div>`;
 }
 function bindStatus(){
+  bindWatcher();
+  checkWatcher();
   body.querySelector("[data-army]")?.addEventListener("click", () => { fx("click"); CX.tab = "shadow"; CX.open = null; show("codex"); });
   body.querySelectorAll(".plus").forEach(p => p.onclick = () => { if (Engine.allocate(p.dataset.stat)){ fx("count"); rerender(); } });
 }
