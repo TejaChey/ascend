@@ -118,7 +118,8 @@ class CompanionPill(
             // Never takes focus or the keyboard; touches outside it go to the app underneath.
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
-        ).apply { gravity = Gravity.TOP or Gravity.START; x = prefs.getInt("x", 0); y = prefs.getInt("y", dp(140f).toInt()) }
+        ).apply { gravity = Gravity.TOP or Gravity.START }
+        place()
 
         var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var moved = false
         orb.setOnTouchListener { _, e ->
@@ -133,7 +134,7 @@ class CompanionPill(
                     // Dropped at the bottom centre: hide for an hour.
                     moved && e.rawY > metrics.heightPixels * 0.86f && abs(e.rawX - metrics.widthPixels / 2f) < metrics.widthPixels * 0.25f -> {
                         prefs.edit().putLong("snoozeUntil", System.currentTimeMillis() + 3_600_000L).apply()
-                        params.x = startX; params.y = startY; prefs.edit().putInt("x", startX).putInt("y", startY).apply(); hide()
+                        params.x = startX; params.y = startY; remember(); hide()
                     }
                     moved -> spring(row)
                     else -> if (fan.visibility == View.VISIBLE) collapse() else expand()
@@ -145,7 +146,32 @@ class CompanionPill(
         root = row
     }
 
-    private val onRight get() = params.x + orb.width / 2 > metrics.widthPixels / 2
+    private val onRight get() = params.x + orbW / 2 > metrics.widthPixels / 2
+    /** The orb's width before it has been laid out (matches ManaOrb.onMeasure). */
+    private val orbW get() = if (orb.width > 0) orb.width else (dp(58f) + 2 * dp(4f) + dp(14f)).toInt()
+
+    /*
+     * Where it sits is saved as a side (left / right) and how far down the screen (0–1), not as pixels:
+     * a spot saved while the phone was sideways (2800 px wide) put it off the right edge in portrait.
+     */
+    private var placedFor = 0
+    private fun remember() {
+        val h = (metrics.heightPixels - orbW).coerceAtLeast(1)
+        prefs.edit().putBoolean("right", onRight).putFloat("yf", (params.y.toFloat() / h).coerceIn(0f, 1f))
+            .remove("x").remove("y").apply()
+    }
+    private fun place() {
+        val w = metrics.widthPixels; val h = metrics.heightPixels
+        // older builds saved pixels: keep the side they meant
+        val right = if (prefs.contains("right")) prefs.getBoolean("right", true) else prefs.getInt("x", w) > 0
+        val yf = if (prefs.contains("yf")) prefs.getFloat("yf", 0.08f)
+            else prefs.getInt("y", dp(140f).toInt()).toFloat() / (h - orbW).coerceAtLeast(1)
+        if (::fan.isInitialized) fan.visibility = View.GONE
+        docked = false; if (::orb.isInitialized) orb.dim = false
+        params.x = if (right) w - orbW else 0
+        params.y = (yf * (h - orbW)).toInt().coerceIn(dp(40f).toInt(), (h - orbW - dp(40f).toInt()).coerceAtLeast(dp(40f).toInt()))
+        placedFor = w * 10_000 + h
+    }
 
     /** Tap: the three buttons fan out on the side away from the edge. */
     private fun expand() {
@@ -177,7 +203,7 @@ class CompanionPill(
         android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 320; interpolator = android.view.animation.OvershootInterpolator(1.6f)
             addUpdateListener { params.x = (from + (target - from) * (it.animatedValue as Float)).toInt(); runCatching { wm.updateViewLayout(v, params) } }
-            doOnEnd { prefs.edit().putInt("x", target).putInt("y", params.y).apply() }
+            doOnEnd { remember() }
         }.start()
     }
     private fun android.animation.ValueAnimator.doOnEnd(f: () -> Unit) = addListener(object : android.animation.AnimatorListenerAdapter() {
@@ -206,6 +232,9 @@ class CompanionPill(
         if (state == null || !enabled || snoozed || !Settings.canDrawOverlays(context)) { hide(); return }
         if (root == null) build()
         val v = root!!
+        if (placedFor != metrics.widthPixels * 10_000 + metrics.heightPixels) {
+            place(); if (v.parent != null) runCatching { wm.updateViewLayout(v, params) }
+        }
         orb.icon = state.icon; orb.fill = state.fill; orb.ring = state.ring; orb.badge = state.badge
         orb.color = toneColor(state.tone); orb.urgent = state.urgent
         if (v.parent == null) runCatching { wm.addView(v, params) }
