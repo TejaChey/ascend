@@ -1,0 +1,17 @@
+{
+  "name": "cheyme-guild",
+  "private": true,
+  "type": "module",
+  "description": "Cheyme Guilds: friends-only weekly boards, on Cloudflare Workers + D1 (free tier).",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787 --ip 127.0.0.1",
+    "db:local": "wrangler d1 migrations apply cheyme-guild --local",
+    "db:remote": "wrangler d1 migrations apply cheyme-guild --remote",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/score.test.js",
+    "e2e": "node test/e2e.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.156.0"
+  }
+}

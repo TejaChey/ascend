@@ -616,8 +616,8 @@ You asked for the implicit machinery big companies use. Here it is, with the rea
 | 4 | **Variable-ratio rewards** | Unpredictable payoff, the slot-machine schedule | Instagram/TikTok feed refresh, loot boxes, gacha games (incl. the *Solo Leveling: Arise* mobile game), Tinder swipes | **Reject**. Deterministic rewards. Hidden Quests are discoverable surprises, not gambling |
 | 5 | **Infinite scroll / autoplay** | Removes natural stopping points | Instagram, TikTok, YouTube autoplay, Netflix post-play | **Reject**. No feeds. Every screen has an end |
 | 6 | **Social reciprocity hooks** | Make users feel they owe a reply or a look | Read receipts, typing indicators, LinkedIn "who viewed your profile" | **Reject**. Bonds quests cleared on sending, never on reply |
-| 7 | **Social obligation / guilt** | Your absence hurts your group | Habitica party bosses, Duolingo leagues and friend streaks | **Reject** in v1. Party (v3) is summary-only, opt-in per week |
-| 8 | **Leaderboards / leagues** | Rank loss as social loss | Duolingo leagues, Strava segments | **Reject**. Comparison is the injury |
+| 7 | **Social obligation / guilt** | Your absence hurts your group | Habitica party bosses, Duolingo leagues and friend streaks | **Reject**. Guild Raids (doc 12) only ever add: nobody loses anything because a friend missed a day |
+| 8 | **Leaderboards / leagues** | Rank loss as social loss | Duolingo leagues, Strava segments | **Adapt** (changed 2026-11-17, doc 12). Friends-only Guild boards ranked on days cleared, not volume; weekly reset; no failures, Lantern or private data ever shown; anyone with no clears is "not ranked yet", never last. Competition is allowed to be intense inside those rules |
 | 9 | **Endowed progress** | Start users partway so they want to finish | LinkedIn profile-strength meter, loyalty cards with stamps pre-filled | **Adopt**. Stats start from real baselines, first-week quests are small. Not deceptive when the progress is real |
 | 10 | **Goal gradient** | Effort rises as the goal nears | Progress bars, "2 more to unlock" | **Adopt** with real data only |
 | 11 | **Guilt-trip copy / confirmshaming** | "No thanks, I don't want to get better" | Countless opt-out buttons, Duolingo owl notifications | **Reject**. A CCPA-specified dark pattern in India |
@@ -850,7 +850,7 @@ RedGate(activated_at, trigger, lifted_at)
 ## 15. Non-goals
 
 - Not a therapy app, a diagnosis tool, or a crisis service.
-- Not a social network. No feeds, no follower counts, no public profiles.
+- Not a social network. No feeds, no follower counts, no public profiles. Friends meet only in invite-only Guilds (doc 12).
 - Not a device lock or parental-control product.
 - Not a *Solo Leveling* licensed product.
 - No AI companion or chatbot.

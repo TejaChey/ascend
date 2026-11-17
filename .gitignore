@@ -11,3 +11,8 @@ android/local.properties
 android/.gradle/
 android/build/
 android/app/build/
+
+# Guild server
+server/node_modules/
+server/.wrangler/
+server/.dev.vars

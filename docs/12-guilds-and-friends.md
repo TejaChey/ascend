@@ -2,7 +2,7 @@
 
 **Answers:** "Can friends follow each other, see each other's consistency, rank against each other and show off items, achievements and shadows, without it becoming a social network, without cheaters winning, without hurting anyone, and without costing anything to run?"
 
-**Status:** plan only. Nothing here is built yet. §9 lists what you need to decide before building starts.
+**Status:** decided 2026-11-17 (§9). Phase 1 is being built straight away (no Phase 0), with the intense competition in §10 and the system design in §11.
 
 ---
 
@@ -28,7 +28,7 @@ Two things follow:
 
 **The line this doc draws:** compete on *consistency*, inside a *small circle of real friends*, on a *board that resets weekly*, where *everyone can climb this week no matter where they started*, and where *nothing private or painful is ever visible*. Everything below follows from that.
 
-> **Proposed PRD change:** replace "Leaderboards — Reject" with "Leaderboards — **Adapt**: friends-only Guild boards ranked on consistency, weekly reset, rules in doc 12." Not edited yet: it's your call (§9, decision 1).
+> **PRD changed (2026-11-17):** "Leaderboards — Reject" is now "**Adapt**" under this doc's rules (PRD §7 rows 7–8, §15).
 
 ---
 
@@ -90,7 +90,7 @@ GUILD: Night Shift                              Week 47 · resets Mon 04:00
 - **Ranked by Consistency Score** (§3.1), which is about days, so a beginner with 3-minute quests and a gym rat with 2-hour sessions compete fairly.
 - Ties broken by current streak, then by who cleared earlier in the week.
 - **Most improved** gets its own spot: the biggest rise over your own 4-week average.
-- Below a line, people with fewer than 2 counted days this week are listed alphabetically, **not ranked**. Being last is never a place on the board.
+- Below a line, people with **no cleared day yet this week** are listed alphabetically as "not ranked yet". Being last is never a place on the board; one clear puts you on it.
 - You can mute the board (it disappears from Status) without leaving the Guild.
 
 ### 2.4 Salutes (the only interaction)
@@ -117,15 +117,19 @@ Two friends agree to a 7-day duel: whoever has more cleared days wins a title. B
 ### 3.1 Consistency Score (the weekly board)
 
 ```
-counted days  = 7 − Lantern days − declared rest days (max 1 a week)
-cleared days  = days with the Daily Quest cleared (Minimum counts, PRD 5.5)
-score         = cleared days / counted days        (0–100%)
-board order   = score, then current streak, then earliest clear
+a day is      cleared  – the Daily Quest was cleared that day (Minimum counts, PRD 5.5)
+              off      – a Lantern day or your one declared rest day (the server can't tell which)
+              missing  – anything else (never sent, never shown)
+counted days  = days of this week that have ended, minus off days, plus today if you've cleared it
+score         = cleared / counted
+board order   = score, then cleared days, then current streak, then this week's focus minutes
 ```
 
-- **A day is cleared only once, by the Daily Quest.** Extra XP, extra Gates and extra reps don't move you up. (They still help your own level.)
-- **Rest day:** one declared rest day a week drops out of the count, so a planned day off isn't a miss. It must be declared before the day starts (so you can't use it to cover a miss after the fact).
-- **New members:** their first week only counts days since they joined.
+- **Today only counts once you clear it.** Clearing today moves you up the board straight away (the live race, §10); not having cleared yet by noon doesn't move you down.
+- **A day is cleared only once, by the Daily Quest.** Extra XP, Gates and reps don't move you up the main board. Focus minutes have their own board (§10).
+- **Rest day:** one per week (Monday to Sunday), declared for a future day. On the board it's an off day; it also doesn't count as a miss for the Penalty Zone.
+- **Joining mid-week:** on the weekly board, days of this week before you started count as not cleared, so someone who joins on Friday and clears once (1/5) can't outrank a 6/7. Your Hunter Rank skips days before you started.
+- **Late reports** (you were offline): accepted until Wednesday 04:00 after the week ends. Then the week is final.
 
 ### 3.2 Hunter Rank (your badge)
 
@@ -180,9 +184,9 @@ The heart of your question. Grouped by who's harmed.
 |---|---|---|
 | **Free-tier exhaustion** | Too many syncs, the server stops for the day | Budget in §6.4 (thousands of times under the limit for a group of friends). Phones sync at most every 15 minutes and on each Daily Quest clear. If the free tier is ever exceeded, it **stops** until 05:30 IST (00:00 UTC) instead of charging (G9). The app keeps working offline; only the board is stale. |
 | **Someone spams the API** | A script floods the server | Every request must be signed by a registered key; per-key limit of 60 requests an hour; payloads capped at 4 KB. Unsigned requests are rejected before touching the database. |
-| **Lost phone, lost identity** | Factory reset deletes the key | The key is included (encrypted) in your existing data Export. Without it, you just make a new profile and rejoin by invite; your local progress is unaffected. |
+| **Lost phone, lost identity** | Factory reset deletes the key | Keystore keys can't be exported (that's what makes them safe). Instead you get a **recovery code** when you join; it's also in your data Export. On a new phone, the code moves your profile, Guilds and history to the new key. |
 | **Time zones** | Friends in different countries have different "days" | Each person's days follow their own 04:00 reset (as now). The board week is Monday 04:00 in each person's own time; the server stores each day's local date with the report. |
-| **Offline** | No internet for a day | Reports queue on the phone and sync later, with their original date. The arrival-time rule (§4.1) allows up to 7 days late for offline reports, as long as the week hasn't closed. |
+| **Offline** | No internet for a day | Everything you do is saved on the phone first and queued; the queue sends in order when you're back online, with the original dates. Late days are accepted until the week is final (Wednesday 04:00). The board you last saw stays readable offline. |
 | **Data deletion** | Someone wants out | "Delete my Guild profile" removes everything on the server immediately. Required by India's DPDP Act anyway. |
 | **Solo Leveling art on a server** | Jinwoo's forms and Igris's portrait get distributed | **The server never stores or sends images.** It sends IDs (`form: 3`, `shadows: ["s-igris"]`) and each phone draws them with its own local art. Your canon skin stays in the git-ignored folder on your phone; a friend without it sees the original-art fallback. For a public release, the original Cheyme skin is used (doc 01). |
 
@@ -295,14 +299,94 @@ DELETE /player        delete everything about you
 
 ---
 
-## 9. Decisions you need to make
+## 9. Decisions (made 2026-11-17)
 
-1. **Change the PRD?** Replace "Leaderboards — Reject" with "Adapt, under doc 12's rules". (Recommended: yes.)
-2. **Show Daily Quest size on cards?** ("4 objectives") Helps friends spot a trivially easy Daily Quest, but invites comparing difficulty. (Recommended: yes, off by default.)
-3. **Should opening the Guild board cost Mana after the first look each day?** Guards against it becoming a Drain app. (Recommended: no at first; add it if you catch yourself checking it a lot.)
-4. **Rest days:** one declared per week, or none? (Recommended: one.)
-5. **Start with Phase 0** (no server, 1–2 days) to see if your friends use it, or go straight to Phase 1? (Recommended: Phase 0 first; it's nearly free to try.)
-6. **Who hosts the Worker:** your own Cloudflare account. It needs an email to sign up; no card. You'd create it; I can't sign up on your behalf.
+| # | Decision | Chosen |
+|---|---|---|
+| 1 | Change the PRD's "no leaderboards" | **Yes**: Adapt, under this doc's rules |
+| 2 | Show Daily Quest size on cards ("4 objectives") | **Yes, off by default** (your choice per card) |
+| 3 | Opening the Guild board costs Mana | **No** for now; revisit if it becomes a habit |
+| 4 | Rest days | **One per week**, declared ahead |
+| 5 | Phase 0 first | **Skipped**: straight to Phase 1 |
+| 6 | Hosting | **Cloudflare Workers + D1** on your own free account |
+| 7 | Competition | **Intense** (§10), inside the rules in §1 |
+
+---
+
+## 10. Intense competition
+
+You asked for active, intense competition. These are the mechanics; every one still passes the rules in §1 (no failures shown, Lantern invisible, nobody "last").
+
+| Mechanic | What happens |
+|---|---|
+| **Live race** | The board updates within minutes when a friend clears. Today's column shows who has cleared and **when** ("07:12"). The first to clear each day gets **First Blood** on the board. |
+| **Overtake alerts** | When someone passes you on the weekly board, a short System notice: "[Arjun has overtaken you. You're 3rd.]" And when you pass someone: "[You overtook Meera. 2nd place.]" Up to 3 of each a day, never during the Lantern, never over calls, maps or the camera. Can be turned off. |
+| **Weekly crown** | Whoever finishes 1st wears the **Guild Monarch** crown on their card all next week. Ties share it. Monday morning, everyone gets their result as a System window. |
+| **Seasons** | Four weeks make a Season. Each week's place earns points (1st 10, 2nd 7, 3rd 5, anyone else ranked 2). The Season's top scorer earns a permanent title. |
+| **Focus board** | A second board: **focus minutes** in Gates this week (Instant Dungeons and Red Gates, timed by the app). Capped at 3 hours a day so a forgotten timer can't win. |
+| **Duels** | Challenge one Guild member to a 7-day duel; they must accept within 48 hours. Higher score wins, focus minutes break ties. The winner gets a title and a duel record on their card. |
+| **Hunter Rank** | E → S, from your own last 4 weeks (§3.2). It's on everyone's card, so moving up is visible to your friends. |
+
+---
+
+## 11. System design
+
+Built like the big social apps' mobile clients: **the phone is the source of truth for you, a local cache is the source of truth for the screen, and the network only ever catches up.** The app works fully offline; the Guild just shows the last board it saw.
+
+### 11.1 The shape
+
+```
+ Phone                                                        Cloudflare (free)
+ ┌───────────────────────────────────────────────┐           ┌─────────────────────────┐
+ │ Web UI (Guild page, Status card)               │           │ Worker  /v1/*           │
+ │   reads instantly from ─┐                      │           │  · verify signature     │
+ │                         ▼                      │   HTTPS   │  · validate + rate-limit│
+ │ GuildStore (SQLite)  cache · outbox · alerts   │◀────────▶ │  · idempotent writes    │
+ │   ▲            ▲                                │  signed   │  · boards on read       │
+ │   │ writes     │ syncs                          │  JSON     │  · finalise weeks lazily│
+ │ Ledger    GuildSync (in the Watcher, background)│           │ D1 (SQLite)             │
+ │ (day log)   · outbox → server, in order         │           └─────────────────────────┘
+ │             · delta pull by revision            │
+ │ Keystore    · alerts: overtakes, salutes, duels │
+ │ (P-256 key)                                     │
+ └───────────────────────────────────────────────┘
+```
+
+### 11.2 Patterns, and where they come from
+
+| Pattern | Seen in | Here |
+|---|---|---|
+| **Offline-first, cache-first rendering** | Instagram and Facebook render from an on-device store, then refresh | The Guild page draws from `GuildStore` instantly, online or not. The network updates the store, and the page redraws. |
+| **Optimistic UI + pending-action queue** | Instagram likes and comments appear instantly and retry in the background | Create, join, salute, duel and rest days go into an **outbox** and show as "pending" until the server confirms. Survives restarts. |
+| **Idempotent writes** | Payment and social APIs use natural keys / idempotency keys so retries are safe | Every write has a natural key: a day is `(player, date)`, a salute is `(from, to, date)`, a Guild or duel has a client-made ID. Sending it twice changes nothing, so retries are always safe. |
+| **Delta sync by revision** | Feed and messaging clients ask "what changed since X" | Each Guild has a revision number. The phone sends the revisions it has; the server only returns boards that changed. |
+| **Compute on read for small groups, materialise what's final** | Fan-out choices in social feeds | A Guild is ≤ 12 people, so the live board is computed on request (a few dozen rows). Finished weeks are computed once and stored (`weeks` table) for crowns and Seasons. |
+| **Versioned API + server config** | Long-lived mobile apps can't force everyone to update | Everything is under `/v1`. `GET /v1/config` returns poll intervals, feature switches and the minimum supported app version, so behaviour can change without a new build. |
+| **Backoff with jitter, adaptive polling** | Every large mobile client | Failed sends retry after 30 s, 1, 2, 4… up to 15 minutes, randomised. Polling is every 3 minutes while your Guild is active and every 15 when it's quiet, only with the screen on and a network up. |
+| **Signed requests, no passwords** | Device-bound keys (passkeys) | A P-256 key made in the Android Keystore signs every request. The server stores only the public key. A per-player counter blocks replayed requests. |
+| **Defence in depth on input** | — | Strict schema checks, size caps (4 KB), date windows, per-player rate limits (120 requests an hour), and a clean `{error, message}` on every failure. |
+
+### 11.3 Data flow for one Daily Quest clear
+
+1. You clear the Daily Quest. The ledger records today as **cleared, at 07:12** (on the phone, offline is fine).
+2. `GuildStore` marks your snapshot as changed; `GuildSync` wakes up.
+3. If online: it sends your snapshot (`POST /v1/me`: card + the last 14 days + focus minutes). If not, it waits for the network to come back.
+4. It asks `POST /v1/sync` with its Guild revisions; the server returns the changed boards, new salutes, duels and finished weeks.
+5. It compares the new board with the cached one. If you passed someone, you get "[You overtook Meera. 2nd place.]".
+6. The page redraws from the cache. Friends' phones see the change at their next poll (3 minutes while the Guild is active).
+
+### 11.4 Budget with adaptive polling
+
+About 100 requests a day per active player. Ten friends ≈ 1,000 a day, about 1% of the Worker's free 100k. The free tier runs out somewhere near 1,000 daily active players; past that, the poll interval goes up through `/v1/config`, then it's a product decision (paid plan or push).
+
+### 11.5 Where the code lives
+
+| Part | Path |
+|---|---|
+| Server (Worker, schema, tests, deploy steps) | `server/` |
+| Keys, local store, sync, bridge | `android/…/guild/` |
+| Day log, rest days | `ManaLedger.kt` |
+| Guild page, Status card, Settings, alerts | `prototype/system-window/index.html` |
 
 ---
 

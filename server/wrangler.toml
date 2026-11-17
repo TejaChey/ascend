@@ -1,0 +1,11 @@
+# Cheyme Guilds (doc 12). Free plan: Workers + D1. Over the free limits, requests fail until 00:00 UTC; nothing is billed.
+name = "cheyme-guild"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cheyme-guild"
+# Replace with the id printed by `npx wrangler d1 create cheyme-guild` before deploying (server/README.md).
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
