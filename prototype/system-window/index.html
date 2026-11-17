@@ -450,6 +450,25 @@ body.overlay{background:transparent;--dock-h:0px}
 body.overlay .dock,body.overlay #appbg{display:none}
 body.overlay #stage{inset:0}
 @media (prefers-reduced-motion:reduce){#win.on{animation:none;opacity:1}}
+/* Phone on its side: a short, wide screen. The window gets wider and more compact, never taller than the
+   screen; the header and buttons stay put and only the text between them scrolls. */
+@media (orientation:landscape) and (max-height:560px){
+  #win{width:min(860px,calc(100vw - 96px))}
+  .panel{display:flex;flex-direction:column;max-height:calc(100dvh - var(--dock-h,0px) - 26px);padding:12px 26px 14px}
+  .hdr{margin-bottom:10px;gap:12px;flex:none}
+  .icon{width:34px}
+  .title{font-size:17px;padding:0 22px}
+  .body{flex:1 1 auto;min-height:0;overflow-y:auto;font-size:15px;line-height:1.5;scrollbar-width:thin;scrollbar-color:rgba(var(--acc),.5) transparent}
+  .body .scroll{max-height:none;overflow:visible}
+  .body .f{margin:.35em 0}
+  .actions{flex:none;margin-top:10px}
+  .btn{font-size:16px;padding:.3em 1.1em}
+  .bigcheck{width:46px;margin-top:8px}
+  .por.big,.boss .por{width:3.6em}
+  .arisepor,.formup .form.big{width:4.6em;height:4.6em}
+  .arise-word{font-size:1.5em}
+  .timer{font-size:1.9em}
+}
 </style>
 </head>
 <body>
