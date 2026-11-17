@@ -396,6 +396,14 @@ class GuildSync private constructor(private val ctx: Context) {
 
     /** The card and focus minutes from the web UI (level, form, shadows, titles…). Sent when it changes. */
     fun setCard(json: JSONObject) {
+        // Fill the day log's gaps from the engine's logged clears (real times only).
+        json.optJSONObject("clears")?.let { c ->
+            val ledger = ManaLedger(ManaLedger.prefs(ctx))
+            var filled = false
+            for (k in c.keys()) runCatching { if (ledger.backfillClear(java.time.LocalDate.parse(k), c.getLong(k))) filled = true }
+            if (filled) store.put("snapHash", null)
+            json.remove("clears")
+        }
         val prev = store.get("card")
         store.put("card", json.toString())
         if (prev != json.toString() && enabled) kick(2_000)

@@ -200,4 +200,13 @@ class ManaLedgerTest {
         now = at(2026, 11, 10, 9, 0); ledger.rollover()                            // the 9th was missed
         assertEquals(0 to 5, ledger.streaks())
     }
+
+    @Test fun `past clears from the engine fill gaps, only with times inside that day`() {
+        ledger.rollover()
+        now = at(2026, 11, 5, 10, 0); ledger.rollover()
+        assertTrue(ledger.backfillClear(java.time.LocalDate.of(2026, 11, 4), at(2026, 11, 4, 21, 0)))
+        assertFalse("not today", ledger.backfillClear(java.time.LocalDate.of(2026, 11, 5), at(2026, 11, 5, 9, 0)))
+        assertFalse("time outside the day", ledger.backfillClear(java.time.LocalDate.of(2026, 11, 3), at(2026, 11, 2, 21, 0)))
+        assertEquals(listOf<Char?>(null, 'c', null), ledger.guildDays(3).map { it.status })
+    }
 }

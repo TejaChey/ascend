@@ -1347,13 +1347,19 @@ function publishCard(){
     const shadows = Gates.CAST.filter(c => c.kind === "shadow" && known(c)).map(c => c.id);
     const focus = {};
     for (const e of Gates.state.log || []) if (e.mins > 0) focus[e.day] = (focus[e.day] || 0) + e.mins;
+    // Past Daily Quest clears with their real times, from the engine's own event log (so days before the
+    // phone's day log existed aren't counted as misses).
+    const clears = {};
+    for (const e of Engine.state.events || []) if (e.type === "daily-cleared" && e.at) {
+      const d = new Date(e.at - 4 * 3_600_000), p = n => String(n).padStart(2, "0"), k = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+      if (!clears[k]) clears[k] = e.at; }
     let since; try { since = localStorage.getItem("cheyme.since") || (localStorage.setItem("cheyme.since", Engine.dayKey ? Engine.dayKey() : new Date().toISOString().slice(0, 10)), localStorage.getItem("cheyme.since")); } catch {}
     const duels = (guildState()?.duels || []).filter(d => d.status === "done");
     const me = guildState()?.pid;
     Guild.setCard(JSON.stringify({
       name: profile.name, form: i, level: L.level, title: FORMS[i].title, shadows, bosses: defeated.filter(id => /^[a-z0-9-]{1,24}$/.test(id)).slice(0, 16),
       titles, showcase: [...titles, ...shadows.map(id => Gates.cast(id)?.name || id)].slice(0, 3),
-      objectives: Engine.todaysObjectives().length || null, since, focus,
+      objectives: Engine.todaysObjectives().length || null, since, focus, clears,
       duels: { w: duels.filter(d => d.winner === me).length, l: duels.filter(d => d.winner && d.winner !== me && d.winner !== "draw").length },
     }));
   } catch (e) { console.warn("card", e); }

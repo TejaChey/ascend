@@ -252,6 +252,19 @@ class ManaLedger(
         store.putString("hist", h.filterKeys { it >= keep }.entries.joinToString(";") { (k, v) -> "$k:${v.first}" + (v.second?.let { ":$it" } ?: "") })
     }
 
+    /**
+     * A past clear the quest engine logged (with its real time) but the day log doesn't have, because the day log
+     * is newer than the engine's history. Only fills gaps: never changes a recorded day, never today or the future.
+     */
+    fun backfillClear(d: LocalDate, at: Long): Boolean {
+        val h = history()
+        if (d >= today() || d < today().minusDays(60) || h[d]?.first == 'c') return false
+        val start = dayStartMs(d)
+        if (at < start || at >= start + 86_400_000L) return false
+        record(d, 'c', at)
+        return true
+    }
+
     private fun rests(): Set<LocalDate> = (store.string("rest") ?: "").split(',').mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
     private fun isRest(d: LocalDate) = d in rests()
     private fun monday(d: LocalDate) = d.minusDays((d.dayOfWeek.value - 1).toLong())
