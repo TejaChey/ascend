@@ -34,8 +34,8 @@ import java.util.TimeZone
 class GuildSync private constructor(private val ctx: Context) {
 
     companion object {
-        /** Where the Guild server lives. A local dev server is reached over USB with `adb reverse tcp:8787 tcp:8787`. */
-        const val DEFAULT_URL = "http://127.0.0.1:8787"
+        /** Where the Guild server lives (server/README.md). For a local dev server: Settings → Guild server → http://127.0.0.1:8787 with `adb reverse tcp:8787 tcp:8787`. */
+        const val DEFAULT_URL = "https://cheyme-guild.cheyme-guild.workers.dev"
         @Volatile private var instance: GuildSync? = null
         fun get(ctx: Context): GuildSync = instance ?: synchronized(this) { instance ?: GuildSync(ctx.applicationContext).also { instance = it } }
         private val ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -110,6 +110,8 @@ class GuildSync private constructor(private val ctx: Context) {
         if (!online()) { store.put("lastError", "offline"); changed(); nextPollAt = System.currentTimeMillis() + 60_000; return }
         syncing = true; changed()
         try {
+            // A profile belongs to one server. On a different one (dev → live), start fresh there.
+            if (store.get("pidServer") != url) forgetServer()
             ensureRegistered()
             flushOutbox()
             pushSnapshot()
@@ -119,15 +121,32 @@ class GuildSync private constructor(private val ctx: Context) {
             val cfg = store.json("config")
             val active = System.currentTimeMillis() - store.long("lastActivity") < cfg.optLong("activeWindowSec", 1800) * 1000
             nextPollAt = System.currentTimeMillis() + 1000 * if (active) cfg.optLong("pollActiveSec", 180) else cfg.optLong("pollQuietSec", 900)
+        } catch (e: HttpError) {
+            if (e.code == 401 && e.error == "unknown_player") forgetServer()   // the server doesn't know us: re-register
+            fail(e)
         } catch (e: Exception) {
+            fail(e)
+        } finally {
+            syncing = false; changed()
+        }
+    }
+
+    /** Drop what belongs to the old server (identity, cache, queue); your phone's own days are untouched. */
+    private fun forgetServer() {
+        for (k in listOf("pid", "seq", "snapHash", "salutesSince", "salutesIn", "duels", "rank", "recovery", "lastActivity")) store.put(k, null)
+        store.writableDatabase.run { delete("guilds", null, null); delete("outbox", null, null) }
+        store.put("pidServer", url)
+        DebugLog.add(ctx, "Guild", "new server: starting fresh at $url")
+    }
+
+    private fun fail(e: Exception) {
+        run {
             // Exponential backoff with jitter: 30 s, 1, 2, 4 … up to 15 minutes.
             backoff = (if (backoff == 0L) 30_000L else backoff * 2).coerceAtMost(15 * 60_000L)
             val wait = backoff / 2 + (random.nextDouble() * backoff / 2).toLong()
             nextPollAt = System.currentTimeMillis() + wait
             store.put("lastError", (e.message ?: e.javaClass.simpleName).take(160))
             DebugLog.add(ctx, "Guild", "sync failed (${e.message}); next in ${wait / 1000}s")
-        } finally {
-            syncing = false; changed()
         }
     }
 
