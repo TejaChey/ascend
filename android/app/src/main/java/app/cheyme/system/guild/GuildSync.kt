@@ -305,7 +305,7 @@ class GuildSync private constructor(private val ctx: Context) {
             val g = guilds.getJSONObject(i)
             val old = store.guild(g.getString("id"))
             old?.optJSONObject("invite")?.let { if (!g.has("invite")) g.put("invite", it) }
-            if (old != null && !lantern) diffAlerts(old, g, me)
+            if (!lantern) diffAlerts(old, g, me)
             store.putGuild(g, g.optString("rev"))
         }
         val removed = res.optJSONArray("removed") ?: JSONArray()
@@ -339,40 +339,31 @@ class GuildSync private constructor(private val ctx: Context) {
         store.put("duels", duels.toString())
     }
 
-    /** Compare a Guild's old and new board and queue the alerts worth a pop-up (doc 12 §10). */
-    private fun diffAlerts(old: JSONObject, new: JSONObject, me: String) {
-        val gname = new.optString("name")
-        val names = new.optJSONArray("members")?.let { a -> (0 until a.length()).associate { a.getJSONObject(it).let { m -> m.getString("id") to m.getString("name") } } } ?: emptyMap()
-        fun places(g: JSONObject) = g.optJSONArray("board")?.let { a -> (0 until a.length()).associate { a.getJSONObject(it).let { r -> r.getString("pid") to (if (r.isNull("place")) null else r.getInt("place")) } } } ?: emptyMap()
-        val was = places(old); val now = places(new)
-        val myWas = was[me]; val myNow = now[me]
-        if (old.optString("week") == new.optString("week") && myNow != null && settings().optBoolean("alerts")) {
-            for ((pid, p) in now) {
-                if (pid == me || p == null) continue
-                val before = was[pid]
-                val wasBelow = myWas != null && (before == null || before > myWas)
-                val wasAbove = before != null && (myWas == null || before < myWas)
-                if (wasBelow && p < myNow) alert("overtaken", "[${names[pid]} has overtaken you. ${ord(myNow)} in $gname.]")
-                else if (wasAbove && p > myNow && myWas != null) alert("overtook", "[You overtook ${names[pid]}. ${ord(myNow)} in $gname.]")
-            }
-        }
-        if (new.optString("firstBlood") == me && old.optString("firstBlood") != me && old.optString("week") == new.optString("week"))
-            alert("firstblood", "[First Blood. You cleared first in $gname today.]")
-        // A week just became final: everyone hears how they placed.
-        val lw = new.optJSONObject("lastWeek")
-        if (lw != null && lw.optString("week") != old.optJSONObject("lastWeek")?.optString("week")) {
-            val mine = lw.optJSONArray("standings")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.optString("pid") == me } }
-            val place = mine?.takeIf { !it.isNull("place") }?.getInt("place")
-            val crown = new.optJSONArray("crown")?.let { a -> (0 until a.length()).any { a.getString(it) == me } } == true
-            alert("week", when {
-                crown -> "[Week complete. You are the Guild Monarch of $gname.]"
-                place != null -> "[Week complete. You placed ${ord(place)} in $gname.]"
-                else -> "[Week complete in $gname. A new week begins.]"
-            }, force = true)
-        }
+    /** Turn the server's Guild JSON into the plain values [GuildAlerts] works on. */
+    private fun boardOf(g: JSONObject): GuildAlerts.Board {
+        fun list(a: JSONArray?) = (0 until (a?.length() ?: 0)).map { a!!.getJSONObject(it) }
+        val names = list(g.optJSONArray("members")).associate { it.getString("id") to it.getString("name") }
+        val lw = g.optJSONObject("lastWeek")
+        val standings = list(lw?.optJSONArray("standings"))
+        return GuildAlerts.Board(
+            name = g.optString("name"), week = g.optString("week"),
+            rows = list(g.optJSONArray("board")).map { GuildAlerts.Row(it.getString("pid"), if (it.isNull("place")) null else it.getInt("place")) },
+            names = names, firstBlood = g.optString("firstBlood").ifEmpty { null }, mostImproved = g.optString("mostImproved").ifEmpty { null },
+            lastWeek = lw?.optString("week"), lastWeekPlace = standings.firstOrNull { it.optString("pid") == pid }?.let { if (it.isNull("place")) null else it.getInt("place") },
+            crown = (0 until (g.optJSONArray("crown")?.length() ?: 0)).map { g.getJSONArray("crown").getString(it) }.toSet(),
+            champions = list(g.optJSONArray("seasonChampions")).map { c ->
+                GuildAlerts.Champion(c.getInt("season"), (0 until c.getJSONArray("pids").length()).map { c.getJSONArray("pids").getString(it) }) },
+        )
     }
 
-    private fun ord(n: Int) = "$n" + when { n % 100 in 11..13 -> "th"; n % 10 == 1 -> "st"; n % 10 == 2 -> "nd"; n % 10 == 3 -> "rd"; else -> "th" }
+    private fun diffAlerts(old: JSONObject?, new: JSONObject, me: String) {
+        val board = boardOf(new)
+        val seen = store.array("seasonsSeen").let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
+        val (seasonAlerts, keys) = GuildAlerts.seasons(new.getString("id"), board, me, seen, announce = old != null)
+        store.put("seasonsSeen", JSONArray((seen + keys).toList()).toString())
+        val alerts = (if (old != null) GuildAlerts.diff(boardOf(old), board, me, settings().optBoolean("alerts")) else emptyList()) + seasonAlerts
+        for (a in alerts) alert(a.kind, a.text, a.force)
+    }
 
     /** Queue an alert; overtakes and the like are capped per day (doc 12 §10), results and challenges always go through. */
     private fun alert(kind: String, text: String, force: Boolean = false) {
