@@ -12,8 +12,9 @@ import org.junit.Test
 class GuildAlertsTest {
     private val names = mapOf("me" to "You", "a" to "Arjun", "m" to "Meera", "k" to "Kabir")
     private fun board(vararg rows: Pair<String, Int?>, week: String = "2026-11-16", fb: String? = null, mi: String? = null,
-                      lastWeek: String? = null, lastPlace: Int? = null, crown: Set<String> = emptySet(), champs: List<Champion> = emptyList()) =
-        Board("Night Shift", week, rows.map { Row(it.first, it.second) }, names, fb, mi, lastWeek, lastPlace, crown, champs)
+                      lastWeek: String? = null, lastPlace: Int? = null, crown: Set<String> = emptySet(), champs: List<Champion> = emptyList(),
+                      raid: GuildAlerts.Raid? = null) =
+        Board("Night Shift", week, rows.map { Row(it.first, it.second) }, names, fb, mi, lastWeek, lastPlace, crown, champs, raid)
     private fun kinds(a: List<Alert>) = a.map { it.kind }
 
     @Test fun `someone passes me`() {
@@ -76,5 +77,20 @@ class GuildAlertsTest {
         assertTrue("seen already", GuildAlerts.seasons("g1", b, "me", keys, announce = true).first.isEmpty())
         val (fresh, freshKeys) = GuildAlerts.seasons("g1", b, "me", emptySet(), announce = false)
         assertTrue("a fresh phone: old Seasons are history", fresh.isEmpty()); assertEquals(keys, freshKeys)
+    }
+
+    private fun raid(status: String, id: String = "r1", winners: Set<String> = emptySet()) = GuildAlerts.Raid(id, status, "The Ant King", winners)
+
+    @Test fun `a Raid starting, falling and escaping each tell the Guild once`() {
+        val none = board("me" to 1)
+        assertEquals(listOf("[Your Guild has started a Raid: The Ant King.]"), GuildAlerts.diff(none, board("me" to 1, raid = raid("active")), "me", true).map { it.text })
+        assertTrue("no change: silent", GuildAlerts.diff(board("me" to 1, raid = raid("active")), board("me" to 1, raid = raid("active")), "me", true).isEmpty())
+        val won = GuildAlerts.diff(board("me" to 1, raid = raid("active")), board("me" to 1, raid = raid("won", winners = setOf("me"))), "me", true)
+        assertEquals("[The Ant King falls. Its shadow rises for you.]", won[0].text); assertTrue(won[0].force)
+        val notMe = GuildAlerts.diff(board("me" to 1, raid = raid("active")), board("me" to 1, raid = raid("won", winners = setOf("a"))), "me", true)
+        assertEquals("[The Ant King falls.]", notMe[0].text)
+        val lost = GuildAlerts.diff(board("me" to 1, raid = raid("active")), board("me" to 1, raid = raid("lost")), "me", true)
+        assertEquals("[The Ant King escaped. Your Guild can start another Raid.]", lost[0].text)
+        assertTrue("an old finished Raid seen for the first time is not news", GuildAlerts.diff(board("me" to 1, raid = raid("won")), board("me" to 1, raid = raid("won")), "me", true).isEmpty())
     }
 }

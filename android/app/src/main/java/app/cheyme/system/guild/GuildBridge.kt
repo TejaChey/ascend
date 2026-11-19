@@ -31,6 +31,7 @@ class GuildBridge(private val context: Context) {
     @JavascriptInterface fun invite(gid: String) = g.invite(gid)
     @JavascriptInterface fun leave(gid: String) = g.leave(gid)
     @JavascriptInterface fun remove(gid: String, pid: String) = g.remove(gid, pid)
+    @JavascriptInterface fun startRaid(gid: String, boss: String) = g.startRaid(gid, boss)
     @JavascriptInterface fun salute(pid: String) = g.salute(pid)
     @JavascriptInterface fun duel(gid: String, pid: String) = g.duel(gid, pid)
     @JavascriptInterface fun answerDuel(id: String, accept: Boolean) = g.answerDuel(id, accept)

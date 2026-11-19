@@ -1478,6 +1478,24 @@ function guildSeasonHtml(g, st){
     ${lw ? `<p class="sechead">Last week</p><div class="group board">${(lw.standings || []).filter(e => e.place).map(e => `<div class="brow ${e.pid === st.pid ? "me" : ""}"><span class="bplace">${e.place}</span><div class="lt"><div class="ln">${esc(names[e.pid] || e.name)}</div></div><div class="bscore"><b>${e.cleared}/${e.counted}</b></div></div>`).join("")}</div>` : ""}`;
 }
 
+/* The Guild Raid (doc 12 §2.5): one boss, everyone's cleared days are the damage, nobody loses for sitting out. */
+function guildRaidHtml(g, st){
+  const r = g.raid, names = Object.fromEntries((g.members || []).map(m => [m.id, m.name]));
+  if (!r) return g.founder === st.pid && !g.pending ? `<p class="sechead">Raid</p><div class="group"><div class="lrow tap" data-raidstart><span class="gico duel"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M15 5h4v4M19 19L5 5M5 9V5h4"/></svg></span>
+    <div class="lt"><div class="ln">Start a Raid</div><div class="ls">Fight the Ant King together for 14 days. Everyone's cleared days hit it.</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div></div>` : "";
+  const boss = Gates.cast(r.boss), left = Math.max(0, r.hp - r.damage), pct = Math.min(100, Math.round(r.damage / r.hp * 100));
+  const mine = r.contributions?.[st.pid] || 0;
+  const top = Object.entries(r.contributions || {}).sort((a, b) => b[1] - a[1]);
+  const status = r.status === "active" ? `${r.daysLeft} day${r.daysLeft === 1 ? "" : "s"} left`
+    : r.status === "won" ? (r.winners.includes(st.pid) ? "Defeated · its shadow is yours" : "Defeated") : "Escaped";
+  return `<p class="sechead">Raid</p><div class="group"><div class="lrow">${boss ? por(boss, Gates.RED, "round") : ""}
+      <div class="lt"><div class="ln">${esc(r.name)}</div><div class="ls">${status}${r.status === "active" ? ` · you ${mine} · all ${r.damage}/${r.hp}` : ""}</div>
+        <div class="hpbar"><i style="width:${100 - pct}%"></i></div></div></div>
+    ${top.length ? `<div class="lrow"><div class="lt"><div class="ls">${top.map(([pid, n]) => `${esc(names[pid] || "A Hunter")} ${n}`).join(" · ")}</div></div></div>` : ""}
+    ${r.status !== "active" && g.founder === st.pid && !g.pending ? `<div class="lrow tap" data-raidstart><div class="lt"><div class="ln" style="color:rgb(var(--tint))">Start another Raid</div></div></div>` : ""}</div>
+    ${r.status === "active" ? `<p class="secfoot">${left} damage to go. Each cleared day by anyone in the Guild lands one hit. A day nobody clears costs nobody anything.</p>` : ""}`;
+}
+
 function guildDuelsHtml(st){
   const ds = (st.duels || []).filter(d => d.status !== "cancelled" && d.status !== "declined");
   if (!ds.length) return "";
@@ -1507,6 +1525,7 @@ function guildHtml(){
       ${(g.crown || []).length ? `<div class="gcrown"><span class="crown">Monarch</span><div class="ls">${esc((g.members || []).filter(m => g.crown.includes(m.id)).map(m => m.name).join(", "))}</div></div>` : ""}</div>
     <div class="segc"><button class="${GD.tab === "board" ? "on" : ""}" data-gtab="board">This week</button><button class="${GD.tab === "focus" ? "on" : ""}" data-gtab="focus">Focus</button><button class="${GD.tab === "season" ? "on" : ""}" data-gtab="season">Season</button></div>
     ${GD.tab === "focus" ? guildFocusHtml(g, st) : GD.tab === "season" ? guildSeasonHtml(g, st) : guildBoardHtml(g, st)}
+    ${guildRaidHtml(g, st)}
     ${guildDuelsHtml(st)}
     <p class="sechead">Invite friends</p><div class="group"><div class="lrow">${inv
       ? `<div class="lt"><div class="ln invite">${esc(inv.code)}</div><div class="ls">Works for ${Math.max(1, Math.round((inv.expires - Date.now()) / 3_600_000))} more hours.</div></div><button class="mini ghost" data-newinv>New code</button><button class="mini" data-shareinv="${esc(inv.code)}">Share</button>`
@@ -1537,6 +1556,7 @@ function bindGuild(){
   body.querySelectorAll("[data-remove]").forEach(el => el.onclick = e => { e.stopPropagation(); fx("click"); Guild.remove(GD.gid, el.dataset.remove); GD.open = null; rerender(); });
   body.querySelectorAll("[data-accept]").forEach(el => el.onclick = () => { fx("check"); Guild.answerDuel(el.dataset.accept, true); rerender(); });
   body.querySelectorAll("[data-decline]").forEach(el => el.onclick = () => { fx("click"); Guild.answerDuel(el.dataset.decline, false); rerender(); });
+  body.querySelectorAll("[data-raidstart]").forEach(el => el.onclick = () => { fx("click"); Guild.startRaid(GD.gid, "antking"); say("Starting the Raid…"); });
   body.querySelector("[data-newinv]")?.addEventListener("click", () => { fx("click"); Guild.invite(GD.gid); });
   body.querySelector("[data-shareinv]")?.addEventListener("click", ev => { fx("click"); const g = guildPick(), c = ev.currentTarget.dataset.shareinv;
     Guild.share(`Join my Guild "${g?.name || ""}" in Cheyme: ${c} (works for 48 hours)`); });
@@ -1545,13 +1565,27 @@ function bindGuild(){
     fx("click"); Guild.leave(el.dataset.gleave); GD.gid = null; rerender(); });
 }
 
+/** A Raid fell and you cleared a day in it: its shadow joins your army, with the Arise window (once per Raid). */
+function claimRaids(){
+  if (OVERLAY || !window.Guild || state.visible) return false;
+  const st = guildState(); if (!st) return false;
+  let done; try { done = new Set(JSON.parse(localStorage.getItem("cheyme.raids") || "[]")); } catch { done = new Set(); }
+  for (const g of st.guilds || []) { const r = g.raid;
+    if (!r || r.status !== "won" || !(r.winners || []).includes(st.pid) || done.has(r.id) || !r.drop) continue;
+    done.add(r.id); try { localStorage.setItem("cheyme.raids", JSON.stringify([...done])); } catch {}
+    Gates.claim(r.boss); publishCard();
+    lastLoot = { cleared: true, defeated: true, boss: r.boss, drop: r.drop };
+    show("arise"); return true; }
+  return false;
+}
+
 /* The phone's Guild cache changed: redraw what shows it, and surface any alert. */
 window.guildChanged = () => {
   if (OVERLAY) return;
   try { const r = Guild.lastResult(); if (r) { const o = JSON.parse(r); GD.msg = o.ok ? "" : (o.message || "That didn't work."); if (o.ok) GD.form = null; } } catch {}
   if (cur === "guild" && !state.visible) rerender();
   else if (cur === "status" && !state.visible) rerender();
-  guildAlert();
+  if (!claimRaids()) guildAlert();
 };
 /** In the app, Guild alerts appear as System windows (over other apps the Watcher shows them). */
 function guildAlert(){
@@ -2331,7 +2365,7 @@ function beginSystem(){
   show("arrived");
 }
 /* The app came back to the front (e.g. from a settings screen): refresh the setup ticks. */
-window.systemResume = () => { publishCard(); if (cur === "setup" || cur === "settings" || cur === "guild") rerender(); guildAlert(); };
+window.systemResume = () => { publishCard(); if (cur === "setup" || cur === "settings" || cur === "guild") rerender(); if (!claimRaids()) guildAlert(); };
 /* Android Back: close the window back to Status; at Status, let the app go to the background. */
 window.systemBack = () => {
   if (state.visible && !["setup", "secret", "player"].includes(cur)) { close(); return true; }

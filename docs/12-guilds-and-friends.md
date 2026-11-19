@@ -2,7 +2,7 @@
 
 **Answers:** "Can friends follow each other, see each other's consistency, rank against each other and show off items, achievements and shadows, without it becoming a social network, without cheaters winning, without hurting anyone, and without costing anything to run?"
 
-**Status:** decided 2026-11-17 (§9). Phase 1 is being built straight away (no Phase 0), with the intense competition in §10 and the system design in §11.
+**Status:** decided 2026-11-17 (§9) and built: Phase 1 plus most improved, Season champions, a chosen showcase and Raids (Phase 2). The server is live. See [13-handoff-plan.md](13-handoff-plan.md) for what's left.
 
 ---
 

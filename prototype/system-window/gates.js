@@ -153,8 +153,10 @@ const Gates = (() => {
   }
   function endPass(early){ const p = st.pass; st.pass = null; if (early) st.mana += 2; save(); return p; }
 
+  /** A boss defeated elsewhere (a Guild Raid): marks it defeated so its shadow becomes known. True if it was new. */
+  function claim(id){ if (st.defeated.includes(id)) return false; st.defeated.push(id); save(); return true; }
   function reset(){ st = blank(); save(); }
-  return { RANKS, RED, TYPES, CAST, DRAIN, cast, get state(){ return st; }, reload(){ st = load(); }, nextBoss, bossHp, woundCap,
+  return { RANKS, RED, TYPES, CAST, DRAIN, cast, get state(){ return st; }, claim, reload(){ st = load(); }, nextBoss, bossHp, woundCap,
            enter, tick, finish, retreat, encounter, elapsedMin, remainingMs,
            passesToday, holdMs, issuePass, endPass, reset, KEY };
 })();

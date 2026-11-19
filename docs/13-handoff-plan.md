@@ -2,7 +2,7 @@
 
 **For:** whoever writes the next code (e.g. Claude Sonnet in a fresh session), working from this file alone. Read §1 and §2 before touching anything. Tasks in §4 are in priority order; each says which files to change, how to test it and what "done" means.
 
-**Last updated:** 2026-11-19, after Guilds went live (commit `bb4923c`).
+**Last updated:** 2026-11-19. Tasks 0–8 are all done (see the commits after `bb4923c`); §4 is kept as the record of what each one was. What's left is in §6 and in "Open items" below.
 
 ---
 
@@ -13,7 +13,7 @@
 | The System app (quests, Mana, Drain apps, Gates, Penalty Zone, Lantern, companion, Codex, Status) | Built, used daily on the owner's phone | `android/`, `prototype/system-window/` |
 | Guilds Phase 1: friends, weekly board, live race, First Blood, overtake alerts, crown, Seasons, focus board, duels, salutes | Built and tested; **live build not installed on the phone yet** | Design: `docs/12-guilds-and-friends.md` |
 | Guild server | **Live** at `https://cheyme-guild.cheyme-guild.workers.dev` (Cloudflare Workers + D1, free plan). Database empty and ready | `server/` |
-| Tests | Server: 10 scoring unit tests + 16 end-to-end checks. Android: 27 unit tests | see §3 |
+| Tests | Server: 16 scoring/Raid unit tests + 17 end-to-end checks + local win/loss and registration-cap tests. Android: 38 unit tests | see §3 |
 
 How the app is put together:
 
@@ -85,19 +85,21 @@ These come from the owner and the design docs. Breaking one means redoing the wo
 # server
 cd server && npm test                         # scoring rules
 npm run dev                                   # local server on :8787 (needs npm run db:local once)
-npm run e2e                                   # 16 checks against the local server
+npm run e2e                                   # 17 checks against the local server
+node test/raid-end.mjs                        # Raid win and loss (local server only)
+npm run limits                                # registration cap (needs a dev server on :8788 with --var REG_PER_HOUR:3)
 GUILD_URL=https://cheyme-guild.cheyme-guild.workers.dev npm run e2e   # against live (then wipe test rows, §5)
 node test/friends.mjs CODE clear              # three fake friends join a Guild (local server only)
 
 # android
-cd android && ./gradlew -q testPersonalDebugUnitTest  # 27 tests; results in app/build/test-results/
+cd android && ./gradlew -q testPersonalDebugUnitTest  # 38 tests; results in app/build/test-results/
 ```
 
 ---
 
 ## 4. Tasks, in order
 
-### Task 0 — Install the live build and smoke-test it (owner's phone must be plugged in)
+### Task 0 — Install the live build and smoke-test it (owner's phone must be plugged in) — DONE
 - Build and install (rule 9). The build already points to the live server (`GuildSync.DEFAULT_URL`).
 - On first sync the app sees a new server and starts a fresh Guild profile (`forgetServer()` in `GuildSync.kt`); the owner's day log stays.
 - Ask the owner to create a Guild. Then confirm on the server:
@@ -137,31 +139,31 @@ cd android && ./gradlew -q testPersonalDebugUnitTest  # 27 tests; results in app
   This must print `0`. Install the friends build on the owner's phone (uninstall the personal one first if the keys differ, and warn the owner that this clears its data; ask first). Check that the app opens, the bubble shows the liquid orb, the Codex shows glyphs, and the Guild works.
 - **Done when:** the friends APK builds, contains no `canon/` files, installs and runs; and the personal build is unchanged.
 
-### Task 2 — Share invite codes with the Android share sheet
+### Task 2 — Share invite codes with the Android share sheet — DONE
 - **Why:** friends get codes over WhatsApp and the like; copying a 6-letter code by hand is friction.
 - Add `@JavascriptInterface fun share(text: String)` to `GuildBridge`. It starts `Intent.ACTION_SEND` (`text/plain`) via `Intent.createChooser`. It needs an Activity context, so pass `MainActivity` into `GuildBridge` (it's only added to the full-app WebView).
 - In `guildHtml()` (index.html), next to the invite code, add a "Share" button. Its message: `Join my Guild in Cheyme: K7PQM2 (works for 48 hours)`. Keep "New code".
 - **Done when:** tapping Share on the phone opens the share sheet with that text.
 
-### Task 3 — "Most improved" on the weekly board (doc 12 §2.3, §10)
+### Task 3 — "Most improved" on the weekly board (doc 12 §2.3, §10) — DONE
 - **Why:** it keeps people near the bottom in the race (doc 12 §0).
 - **Server** (`server/src/score.js` + `index.js`): add `improvement(entry, last4)`. It's this week's score minus the player's average weekly score over the previous 4 finished weeks, read from the `weeks` table. Only count weeks the player was in, and only players with ≥ 2 past weeks. In `guildView`, return `mostImproved: pid | null`: the largest positive improvement among ranked players. Ties go to more cleared days.
 - **Unit tests** in `server/test/score.test.js`: no history → null, a negative change → null, a tie.
 - **UI:** in `guildBoardHtml`, show a small "Most improved" badge (same style as `.fb`) on that row. In `GuildSync.diffAlerts`, alert "[You're the most improved in {Guild} this week.]" when it becomes you. Cap it like the other alerts.
 - **Done when:** the tests pass and the badge shows in the browser stub.
 
-### Task 4 — Season champion title (doc 12 §10)
+### Task 4 — Season champion title (doc 12 §10) — DONE
 - When a Season's 4th week is final, the player(s) with the most points earn a permanent title: "Season N Monarch of {Guild}".
 - **Server:** in `finalise()`, when the stored week is the last week of its Season, compute the champions. Return them in `guildView` as `seasonChampions: [{season, pids}]` for past Seasons. Read them from `weeks`; no new table needed.
 - **Phone:** `GuildSync.pull` alerts "[Season N complete. You are its Monarch.]" once (keep a `seasonsSeen` key in kv). `publishCard()` in index.html adds the title to `titles` from the Guild state (keep the 16-title cap).
 - **Done when:** a unit test proves champions over 4 sample weeks, including a tie, and the card shows the title in the browser stub.
 
-### Task 5 — Choose your showcase (doc 12 §2.1)
+### Task 5 — Choose your showcase (doc 12 §2.1) — DONE
 - Right now the showcase is your first 3 titles or shadows. Let the player pin up to 3 from their titles, shadows and defeated bosses.
 - In Settings → Guild, add a "Showcase" row of selectable chips (the `.opt` style). Store the picks in `Guild.settings().showcase`, and use them in `publishCard()`; if nothing is picked, fall back to the current behaviour.
 - **Done when:** picks persist after restarting the app and appear on your Hunter Card for friends.
 
-### Task 6 — Tests for the phone's sync logic
+### Task 6 — Tests for the phone's sync logic — DONE
 - **Why:** `GuildSync.diffAlerts` (overtakes, First Blood, weekly results) has no tests.
 - Move the board-comparison logic into a pure Kotlin object `GuildAlerts` that takes the old board, the new board and my id, and returns a list of (kind, text). It must use no Android types: plain data classes, not `JSONObject`; `org.json` isn't available in unit tests.
 - **Tests:**
@@ -172,13 +174,13 @@ cd android && ./gradlew -q testPersonalDebugUnitTest  # 27 tests; results in app
   - First Blood becomes me.
 - **Done when:** `./gradlew testDebugUnitTest` passes with the new tests, and the alert behaviour is unchanged on the phone.
 
-### Task 7 — Protect `/v1/register` from abuse
+### Task 7 — Protect `/v1/register` from abuse — DONE
 - **Why:** it's the only route without an existing identity (server/README, "Known limits").
 - **Preferred (no code):** ask the owner to add a free Cloudflare rate-limiting rule in the dashboard for `/v1/register` (for example 10 per minute per IP).
 - **In code as well:** reject registration if more than 50 players were created in the last hour. That's one `COUNT` on `players.created`. Return `503 busy` with a clear message. Add an e2e check that a normal registration still works.
 - **Done when:** deployed (`npm run deploy`), and the live e2e checks still pass.
 
-### Task 8 — Guild Raids (doc 12 §2.5, Phase 2)
+### Task 8 — Guild Raids (doc 12 §2.5, Phase 2) — DONE
 - **Design:**
   - A Guild fights one boss (start with the Ant King, `gates.js` cast id `antking`) for 14 days.
   - Its HP is the sum of every member's cleared days.
@@ -219,3 +221,10 @@ cd android && ./gradlew -q testPersonalDebugUnitTest  # 27 tests; results in app
 - The owner's real Daily Quests (on hold; the owner will say when).
 - A week of living with the app, then tune Mana, alert caps and poll intervals from what actually happened.
 - Stricter Gate Passes (offered earlier, not accepted yet).
+
+## 7. Open items after Tasks 0–8
+
+- **Owner action, optional:** add a free Cloudflare rate-limiting rule for `/v1/register` in the dashboard (Security → WAF → Rate limiting rules; for example 10 requests per minute per IP). The server also caps new profiles at 50 an hour.
+- **Owner action for sharing the app:** create the release key (`android/README.md`) before sending any APK to friends, and send only `app-friends-release.apk`.
+- **Not seen on a real phone yet:** the Share sheet (Task 2), the Raid card and the Season/most-improved badges with real friends. The logic is covered by tests and the browser stub.
+- **Live e2e:** don't run `npm run e2e` against the live server now that real data exists; it leaves test players behind. Use the local server.

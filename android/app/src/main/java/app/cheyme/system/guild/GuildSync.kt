@@ -351,6 +351,8 @@ class GuildSync private constructor(private val ctx: Context) {
             names = names, firstBlood = g.optString("firstBlood").ifEmpty { null }, mostImproved = g.optString("mostImproved").ifEmpty { null },
             lastWeek = lw?.optString("week"), lastWeekPlace = standings.firstOrNull { it.optString("pid") == pid }?.let { if (it.isNull("place")) null else it.getInt("place") },
             crown = (0 until (g.optJSONArray("crown")?.length() ?: 0)).map { g.getJSONArray("crown").getString(it) }.toSet(),
+            raid = g.optJSONObject("raid")?.let { r -> GuildAlerts.Raid(r.getString("id"), r.getString("status"), r.optString("name"),
+                (0 until (r.optJSONArray("winners")?.length() ?: 0)).map { r.getJSONArray("winners").getString(it) }.toSet()) },
             champions = list(g.optJSONArray("seasonChampions")).map { c ->
                 GuildAlerts.Champion(c.getInt("season"), (0 until c.getJSONArray("pids").length()).map { c.getJSONArray("pids").getString(it) }) },
         )
@@ -400,6 +402,7 @@ class GuildSync private constructor(private val ctx: Context) {
     fun invite(gid: String) = queue("invite", "/v1/guild/invite", JSONObject().put("gid", gid), "A new invite code")
     fun leave(gid: String) { store.dropGuild(gid); queue("leave", "/v1/guild/leave", JSONObject().put("gid", gid), "Leaving the Guild") }
     fun remove(gid: String, member: String) = queue("remove", "/v1/guild/remove", JSONObject().put("gid", gid).put("pid", member), "Removing a Hunter")
+    fun startRaid(gid: String, boss: String) = queue("raid", "/v1/raid", JSONObject().put("id", newId()).put("gid", gid).put("boss", boss), "Starting a Raid")
     fun salute(to: String) = queue("salute", "/v1/salute", JSONObject().put("to", to), "A salute")
     fun duel(gid: String, to: String) = queue("duel", "/v1/duel", JSONObject().put("id", newId()).put("gid", gid).put("to", to), "A duel challenge")
     fun answerDuel(id: String, accept: Boolean) = queue("answer", "/v1/duel/answer", JSONObject().put("id", id).put("accept", accept), if (accept) "Accepting the duel" else "Declining the duel")
