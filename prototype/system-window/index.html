@@ -1491,7 +1491,7 @@ function guildHtml(){
     ${GD.tab === "focus" ? guildFocusHtml(g, st) : GD.tab === "season" ? guildSeasonHtml(g, st) : guildBoardHtml(g, st)}
     ${guildDuelsHtml(st)}
     <p class="sechead">Invite friends</p><div class="group"><div class="lrow">${inv
-      ? `<div class="lt"><div class="ln invite">${esc(inv.code)}</div><div class="ls">Share this code. It works for ${Math.max(1, Math.round((inv.expires - Date.now()) / 3_600_000))} more hours.</div></div><button class="mini" data-newinv>New code</button>`
+      ? `<div class="lt"><div class="ln invite">${esc(inv.code)}</div><div class="ls">Works for ${Math.max(1, Math.round((inv.expires - Date.now()) / 3_600_000))} more hours.</div></div><button class="mini ghost" data-newinv>New code</button><button class="mini" data-shareinv="${esc(inv.code)}">Share</button>`
       : `<div class="lt"><div class="ln">Get an invite code</div><div class="ls">Codes last 48 hours. Up to 12 Hunters per Guild.</div></div><button class="mini" data-newinv ${g.pending ? "disabled" : ""}>Get code</button>`}</div></div>
     ${(st.alerts || []).length ? `<p class="sechead">Recent</p><div class="group">${st.alerts.slice(0, 5).map(a => `<div class="lrow"><div class="lt"><div class="ls">${esc(a.text)}</div></div><span class="when">${ago(a.created)}</span></div>`).join("")}</div>` : ""}
     <div class="gfoot"><button class="plainbtn" data-gf="join">Join another Guild</button>${gs.length < 3 ? `<button class="plainbtn" data-gf="create">Create another</button>` : ""}<button class="plainbtn danger" data-gleave="${g.id}">Leave ${esc(g.name)}</button></div>
@@ -1520,6 +1520,8 @@ function bindGuild(){
   body.querySelectorAll("[data-accept]").forEach(el => el.onclick = () => { fx("check"); Guild.answerDuel(el.dataset.accept, true); rerender(); });
   body.querySelectorAll("[data-decline]").forEach(el => el.onclick = () => { fx("click"); Guild.answerDuel(el.dataset.decline, false); rerender(); });
   body.querySelector("[data-newinv]")?.addEventListener("click", () => { fx("click"); Guild.invite(GD.gid); });
+  body.querySelector("[data-shareinv]")?.addEventListener("click", ev => { fx("click"); const g = guildPick(), c = ev.currentTarget.dataset.shareinv;
+    Guild.share(`Join my Guild "${g?.name || ""}" in Cheyme: ${c} (works for 48 hours)`); });
   body.querySelector("[data-gleave]")?.addEventListener("click", ev => { const el = ev.currentTarget;
     if (el.dataset.sure !== "1") { el.dataset.sure = "1"; el.textContent = "Tap again to leave"; return; }
     fx("click"); Guild.leave(el.dataset.gleave); GD.gid = null; rerender(); });

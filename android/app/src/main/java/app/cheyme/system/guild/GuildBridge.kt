@@ -11,7 +11,7 @@ import java.time.LocalDate
  * window.Guild in the app's WebView. Reads come from the on-device cache (instant, offline too); writes are queued
  * in the outbox and confirmed in the background (doc 12 §11). The page listens for window.guildChanged().
  */
-class GuildBridge(context: Context) {
+class GuildBridge(private val context: Context) {
     private val ctx = context.applicationContext
     private val g = GuildSync.get(ctx)
     private val ledger get() = ManaLedger(ManaLedger.prefs(ctx))
@@ -45,6 +45,12 @@ class GuildBridge(context: Context) {
     @JavascriptInterface fun recoveryCode(): String = g.recoveryCode() ?: ""
     @JavascriptInterface fun server(): String = g.url
     @JavascriptInterface fun setServer(url: String) { if (url.startsWith("http")) g.url = url }
+
+    /** Open the Android share sheet with [text] (an invite message), so a code goes straight into WhatsApp and the like. */
+    @JavascriptInterface fun share(text: String) {
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
+        context.startActivity(android.content.Intent.createChooser(send, "Invite to your Guild").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
 
     /** The next alert to show in the app (the Watcher shows them over other apps). */
     @JavascriptInterface fun takeAlert(): String = g.takeAlert()?.let { JSONObject().put("kind", it.first).put("text", it.second).toString() } ?: ""
