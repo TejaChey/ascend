@@ -2,6 +2,8 @@
 name = "cheyme-guild"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
+workers_dev = true      # the free address: https://cheyme-guild.<subdomain>.workers.dev
+preview_urls = false    # no per-version preview addresses
 
 [[d1_databases]]
 binding = "DB"
@@ -10,5 +12,3 @@ database_name = "cheyme-guild"
 database_id = "YOUR_D1_DATABASE_ID"
 migrations_dir = "migrations"
 
-workers_dev = true
-preview_urls = false

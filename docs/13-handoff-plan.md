@@ -13,7 +13,7 @@
 | The System app (quests, Mana, Drain apps, Gates, Penalty Zone, Lantern, companion, Codex, Status) | Built, used daily on the owner's phone | `android/`, `prototype/system-window/` |
 | Guilds Phase 1: friends, weekly board, live race, First Blood, overtake alerts, crown, Seasons, focus board, duels, salutes | Built and tested; **live build not installed on the phone yet** | Design: `docs/12-guilds-and-friends.md` |
 | Guild server | **Live** at `https://cheyme-guild.cheyme-guild.workers.dev` (Cloudflare Workers + D1, free plan). Database empty and ready | `server/` |
-| Tests | Server: 16 scoring/Raid unit tests + 17 end-to-end checks + local win/loss and registration-cap tests. Android: 38 unit tests | see §3 |
+| Tests | Server: 14 scoring/Raid unit tests + 17 end-to-end checks + local win/loss and registration-cap tests. Android: 38 unit tests | see §3 |
 
 How the app is put together:
 

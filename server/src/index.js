@@ -8,6 +8,7 @@
 import * as S from './score.js';
 
 const API = 1;
+const VIEW = 2;                                 // shape of a Guild view; bump when fields are added
 const SKEW = 10 * 60_000;                       // allowed clock difference, phone vs server
 const RATE_PER_HOUR = 120;
 const REGISTER_PER_HOUR = 50;                   // new profiles per hour, all phones together
@@ -454,7 +455,7 @@ const routes = {
     const guilds = [], unchanged = [];
     for (const g of gs) {
       // A new game day or a new week changes a board even when nobody wrote anything: include the day in the check.
-      const stamp = `${g.rev}:${S.gameDate(now, me.tz)}`;
+      const stamp = `${g.rev}:${S.gameDate(now, me.tz)}:v${VIEW}`;   // VIEW bumps when a Guild's fields change, so upgraded servers refresh phones' caches
       if (revs[g.id] === stamp) unchanged.push(g.id);
       else guilds.push({ ...(await guildView(env, g, me, now)), rev: stamp });
     }
