@@ -10,6 +10,7 @@ import * as S from './score.js';
 const API = 1;
 const SKEW = 10 * 60_000;                       // allowed clock difference, phone vs server
 const RATE_PER_HOUR = 120;
+const REGISTER_PER_HOUR = 50;                   // new profiles per hour, all phones together
 const MAX_BODY = 4096;
 const MAX_MEMBERS = 12, MAX_GUILDS = 3;
 const INVITE_MS = 48 * 3_600_000;
@@ -324,6 +325,11 @@ const routes = {
     const existing = await env.DB.prepare('SELECT spki FROM players WHERE id = ?').bind(pid).first();
     if (existing) return existing.spki === spki ? json({ id: pid, existing: true }) : fail(409, 'taken', 'That player id is taken');
     const now = Date.now();
+    // Registration is the one open door: cap how many profiles can be made per hour, so a script can't fill the
+    // free database. Friends signing up in a normal hour never get near it.
+    const cap = Number(env.REG_PER_HOUR) || REGISTER_PER_HOUR;
+    const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM players WHERE created > ?').bind(now - 3_600_000).first();
+    if (recent.n >= cap) fail(503, 'busy', 'Too many new profiles right now. Try again in a little while.');
     await env.DB.prepare('INSERT INTO players (id, spki, recovery, name, tz, seq, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(pid, spki, recovery, name, tz, seq, now, now).run();
     return json({ id: pid });
