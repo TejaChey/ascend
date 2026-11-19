@@ -153,3 +153,35 @@ export function seasonChampion(weeks) {
   const pids = Object.keys(pts).filter(p => pts[p] === top);
   return { pids, names: pids.map(p => names[p]), points: top };
 }
+
+/* ---------- Guild Raids (doc 12 §2.5) ---------- */
+
+export const RAID_DAYS = 14;
+export const RAID_BOSSES = { antking: { name: 'The Ant King', drop: 's-beru' } };
+
+/** A Raid's HP is fixed at the start: about 60% of the clears the Guild could make in 14 days, so a steady Guild wins. */
+export const raidHp = members => Math.max(8, Math.round(0.6 * RAID_DAYS * Math.max(2, members)));
+
+export const raidLastDay = start => addDays(start, RAID_DAYS - 1);
+
+/**
+ * Damage so far: every member's cleared days from the later of the Raid's start and the day they joined, up to the
+ * last Raid day (or the day it was won). [rows] maps pid → date → row; [members] is [{id, joinedDate}].
+ */
+export function raidDamage(raid, members, rows) {
+  const last = raid.ended && raid.ended < raidLastDay(raid.start) ? raid.ended : raidLastDay(raid.start);
+  const by = {}; let total = 0;
+  for (const m of members) {
+    const from = m.joinedDate > raid.start ? m.joinedDate : raid.start;
+    let n = 0;
+    for (let d = from; d <= last; d = addDays(d, 1)) if (rows[m.id]?.[d]?.status === 'c') n++;
+    if (n) { by[m.id] = n; total += n; }
+  }
+  return { damage: total, by };
+}
+
+/** Where an active Raid stands: it falls at full damage; otherwise it ends once its last day (plus a day of late reports) has passed everywhere. */
+export function raidOutcome(raid, damage, now) {
+  if (damage >= raid.hp) return 'won';
+  return now >= dayStart(addDays(raid.start, RAID_DAYS + 1), -12 * 60) ? 'lost' : 'active';
+}

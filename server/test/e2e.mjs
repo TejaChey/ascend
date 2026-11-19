@@ -35,6 +35,7 @@ class Phone {
   register() { return this.call('POST', '/v1/register', { spki: this.spki, name: this.name, tz: this.tz, recoveryHash: sha(this.code) }); }
 }
 
+const S_HP = n => Math.max(8, Math.round(0.6 * 14 * Math.max(2, n)));
 const today = tz => new Date(Date.now() + tz * 60_000 - 4 * 3_600_000).toISOString().slice(0, 10);
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
 const dayStart = (d, tz) => Date.parse(d + 'T00:00:00Z') + 4 * 3_600_000 - tz * 60_000;
@@ -156,6 +157,23 @@ await step('only the founder removes; leaving hands the founder role on', async 
   assert.equal(g.founder, b.id); assert.equal(g.members.length, 2);
   const gone = await a.call('POST', '/v1/sync', { revs: { [gid]: 'x' } });
   assert.deepEqual(gone.body.removed, [gid]);
+});
+
+await step('raids: founder starts one; only one at a time; cleared days are damage; starting twice is harmless', async () => {
+  // the Guild was handed to Meera when Arjun left
+  const rid = b64u(randomBytes(16));
+  assert.equal((await c.call('POST', '/v1/raid', { id: rid, gid, boss: 'antking' })).status, 403, 'only the founder');
+  assert.equal((await b.call('POST', '/v1/raid', { id: rid, gid, boss: 'dragon' })).status, 400, 'unknown boss');
+  const r = await b.call('POST', '/v1/raid', { id: rid, gid, boss: 'antking' });
+  assert.equal(r.status, 200); assert.equal(r.body.hp, S_HP(2));
+  assert.equal((await b.call('POST', '/v1/raid', { id: rid, gid, boss: 'antking' })).status, 200, 'same id again');
+  assert.equal((await b.call('POST', '/v1/raid', { id: b64u(randomBytes(16)), gid, boss: 'antking' })).status, 409, 'one at a time');
+  const t = today(330);
+  await b.call('POST', '/v1/me', { tz: 330, card: card(), window: { from: addDays(t, -13), to: t }, days: [{ d: t, s: 'c', t: Math.min(Date.now(), dayStart(t, 330) + 2 * 3_600_000) }] });
+  const sync = await b.call('POST', '/v1/sync', { revs: {} });
+  const raid = sync.body.guilds.find(x => x.id === gid).raid;
+  assert.equal(raid.status, 'active'); assert.equal(raid.damage, 1); assert.deepEqual(raid.contributions, { [b.id]: 1 }); assert.ok(raid.daysLeft > 10);
+  globalThis.RAID = rid;
 });
 
 await step('bad input is refused with a clear message', async () => {

@@ -108,3 +108,26 @@ test('Season champion: most points over the weeks; ties share; nobody scoring is
   assert.deepEqual(clear.pids, ['a']); assert.deepEqual(clear.names, ['A']);
   assert.equal(S.seasonChampion([[{ pid: 'x', name: 'x', place: null }]]), null);
 });
+
+test('Raid HP follows Guild size; damage counts cleared days from the later of start and joining', () => {
+  assert.equal(S.raidHp(1), 17, 'at least a two-person Raid'); assert.equal(S.raidHp(4), 34); assert.equal(S.raidHp(12), 101);
+  const raid = { start: '2026-11-16', hp: 10, ended: null };
+  const c = d => ({ status: 'c', d }), rows = {
+    a: { '2026-11-16': c(), '2026-11-17': c(), '2026-11-30': c() },          // 30th is past the 14 days (16th..29th)
+    b: { '2026-11-16': c(), '2026-11-18': c(), '2026-11-19': { status: 'o' } },
+  };
+  const r = S.raidDamage(raid, [{ id: 'a', joinedDate: '2026-11-01' }, { id: 'b', joinedDate: '2026-11-18' }], rows);
+  assert.deepEqual(r, { damage: 3, by: { a: 2, b: 1 } }, 'b joined on the 18th: the 16th does not count; off days and day 15+ do not count');
+  assert.equal(S.raidLastDay('2026-11-16'), '2026-11-29');
+  const won = S.raidDamage({ ...raid, ended: '2026-11-17' }, [{ id: 'a', joinedDate: '2026-11-01' }], rows);
+  assert.equal(won.damage, 2, 'damage stops counting the day it was won');
+});
+
+test('Raid outcome: won at full damage, lost only after its days are over, otherwise active', () => {
+  const raid = { start: '2026-11-16', hp: 17 };
+  assert.equal(S.raidOutcome(raid, 17, Date.parse('2026-11-20T00:00:00Z')), 'won');
+  assert.equal(S.raidOutcome(raid, 5, Date.parse('2026-11-20T00:00:00Z')), 'active');
+  assert.equal(S.raidOutcome(raid, 5, Date.parse('2026-12-01T00:00:00Z')), 'active', 'the 30th is a late-report day');
+  assert.equal(S.raidOutcome(raid, 5, Date.parse('2026-12-01T20:00:00Z')), 'lost');
+  assert.equal(S.raidOutcome(raid, 99, Date.parse('2026-12-05T00:00:00Z')), 'won', 'full damage still wins late');
+});

@@ -174,6 +174,7 @@ async function leave(env, gid, pid) {
       env.DB.prepare('DELETE FROM guilds WHERE id = ?').bind(gid),
       env.DB.prepare('DELETE FROM invites WHERE gid = ?').bind(gid),
       env.DB.prepare('DELETE FROM weeks WHERE gid = ?').bind(gid),
+      env.DB.prepare('DELETE FROM raids WHERE gid = ?').bind(gid),
     ]);
     return;
   }
@@ -222,6 +223,31 @@ async function finalise(env, gid, members, week, now) {
   return have;
 }
 
+/** The Guild's latest Raid, settled lazily: it falls the moment damage reaches its HP, and is lost once its days are over. */
+async function raidView(env, g, members, me, now) {
+  const row = await env.DB.prepare('SELECT * FROM raids WHERE gid = ? ORDER BY created DESC LIMIT 1').bind(g.id).first();
+  if (!row) return null;
+  const boss = S.RAID_BOSSES[row.boss];
+  const roster = members.map(m => ({ id: m.id, joinedDate: S.gameDate(m.joined, m.tz) }));
+  let raid = { ...row };
+  if (row.status === 'active') {
+    const { damage, by } = S.raidDamage(row, roster, await daysOf(env, members.map(m => m.id), row.start, S.raidLastDay(row.start)));
+    const outcome = S.raidOutcome(row, damage, now);
+    if (outcome !== 'active') {
+      const winners = outcome === 'won' ? Object.keys(by) : [];
+      const r = await env.DB.prepare("UPDATE raids SET status = ?, ended = ?, winners = ? WHERE id = ? AND status = 'active'")
+        .bind(outcome, outcome === 'won' ? S.gameDate(now, me.tz) : null, JSON.stringify(winners), row.id).run();
+      if (r.meta.changes) await bumpGuild(env, g.id).run();
+      raid = await env.DB.prepare('SELECT * FROM raids WHERE id = ?').bind(row.id).first();
+    }
+  }
+  const { damage, by } = S.raidDamage(raid, roster, await daysOf(env, members.map(m => m.id), raid.start, S.raidLastDay(raid.start)));
+  const today = S.gameDate(now, me.tz);
+  return { id: raid.id, boss: raid.boss, name: boss?.name || raid.boss, drop: boss?.drop || null, start: raid.start, last: S.raidLastDay(raid.start),
+    hp: raid.hp, damage, contributions: by, status: raid.status, winners: raid.winners ? JSON.parse(raid.winners) : [],
+    daysLeft: raid.status === 'active' ? Math.max(0, S.daysBetween(today, S.raidLastDay(raid.start)) + 1) : 0 };
+}
+
 async function guildView(env, g, me, now) {
   const { results: members } = await env.DB.prepare(
     'SELECT p.id, p.name, p.card, p.tz, p.rank, m.joined FROM members m JOIN players p ON p.id = m.pid WHERE m.gid = ? ORDER BY m.joined')
@@ -258,6 +284,8 @@ async function guildView(env, g, me, now) {
   for (const [w, final] of finals) if (w >= start && w < week)
     for (const [pid, p] of Object.entries(S.weekPoints(final))) points[pid] = (points[pid] || 0) + p;
 
+  const raid = await raidView(env, g, members, me, now);
+
   // Past Seasons' champions, once a Season's 4th week is final (read from the stored weeks; no extra table).
   const { results: allWeeks } = await env.DB.prepare('SELECT week, standings FROM weeks WHERE gid = ?').bind(g.id).all();
   const bySeason = new Map();
@@ -272,7 +300,7 @@ async function guildView(env, g, me, now) {
   }
 
   return {
-    id: g.id, name: g.name, colour: g.colour, founder: g.founder, rev: g.rev, seasonChampions,
+    id: g.id, name: g.name, colour: g.colour, founder: g.founder, rev: g.rev, seasonChampions, raid,
     week, closesAt: S.weekClosesAt(week, me.tz),
     members: members.map(m => ({ id: m.id, name: m.name, rank: m.rank, card: JSON.parse(m.card || '{}'), joined: m.joined })),
     board: board.map(({ pid, place, cleared, counted, focus, streak, todayTime }) => ({ pid, place, cleared, counted, focus, streak, todayTime })),
@@ -499,6 +527,28 @@ const routes = {
     if (pid === me.id) fail(400, 'invalid', 'Use leave to leave your own Guild');
     await leave(env, g.id, pid);
     return json({ ok: true });
+  },
+
+  /** The founder starts a Raid. One at a time per Guild; starting with the same id twice is harmless. */
+  'POST /v1/raid': async (env, req, body, text, me) => {
+    const rid = id(body.id, 'raid id'), gid = id(body.gid, 'Guild id');
+    const g = await membership(env, gid, me.id);
+    if (g.founder !== me.id) fail(403, 'not_founder', 'Only the founder can start a Raid');
+    if (!S.RAID_BOSSES[body.boss]) fail(400, 'invalid', 'Unknown Raid boss');
+    const same = await env.DB.prepare('SELECT * FROM raids WHERE id = ?').bind(rid).first();
+    if (same) return same.gid === gid ? json({ id: rid, status: same.status }) : fail(409, 'taken', 'That Raid id is taken');
+    // A Raid whose days are over is settled first, so a new one can begin.
+    const { results: members } = await env.DB.prepare('SELECT p.id, p.tz, m.joined FROM members m JOIN players p ON p.id = m.pid WHERE m.gid = ?').bind(gid).all();
+    const now = Date.now();
+    await raidView(env, g, members, me, now);
+    const open = await env.DB.prepare("SELECT 1 FROM raids WHERE gid = ? AND status = 'active'").bind(gid).first();
+    if (open) fail(409, 'raid_active', 'Your Guild already has a Raid underway');
+    const start = S.gameDate(now, me.tz);
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO raids (id, gid, boss, start, hp, status, created) VALUES (?, ?, ?, ?, ?, 'active', ?)").bind(rid, gid, body.boss, start, S.raidHp(members.length), now),
+      bumpGuild(env, gid),
+    ]);
+    return json({ id: rid, status: 'active', start, hp: S.raidHp(members.length) });
   },
 
   /** One salute per pair per day, between people who share a Guild. */
