@@ -96,3 +96,15 @@ test('most improved: needs history, must be positive, exact ties name nobody', (
   assert.equal(S.mostImproved([{ pid: 'a', delta: 0.3, cleared: 5 }, { pid: 'b', delta: 0.3, cleared: 3 }]), 'a', 'same delta: more cleared days');
   assert.equal(S.mostImproved([{ pid: 'a', delta: 0.3, cleared: 4 }, { pid: 'b', delta: 0.3, cleared: 4 }]), null, 'exact tie');
 });
+
+test('Season champion: most points over the weeks; ties share; nobody scoring is null', () => {
+  const wk = (...order) => order.map((pid, i) => ({ pid, name: pid.toUpperCase(), place: i + 1 }));
+  // a wins weeks 1 and 3 (20), b wins 2 and 4 (20) but a was 2nd in 2 and 4 (14) → a 34, b 14+... compute explicitly
+  const weeks = [wk('a', 'b'), wk('b', 'a'), wk('a', 'b'), wk('b', 'a')];
+  const c = S.seasonChampion(weeks);
+  assert.deepEqual(c.pids.sort(), ['a', 'b'], 'both took two wins and two seconds: an exact tie');
+  assert.equal(c.points, 34);
+  const clear = S.seasonChampion([wk('a', 'b'), wk('a', 'b'), wk('b', 'a'), wk('a', 'b')]);
+  assert.deepEqual(clear.pids, ['a']); assert.deepEqual(clear.names, ['A']);
+  assert.equal(S.seasonChampion([[{ pid: 'x', name: 'x', place: null }]]), null);
+});

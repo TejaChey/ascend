@@ -257,8 +257,21 @@ async function guildView(env, g, me, now) {
   for (const [w, final] of finals) if (w >= start && w < week)
     for (const [pid, p] of Object.entries(S.weekPoints(final))) points[pid] = (points[pid] || 0) + p;
 
+  // Past Seasons' champions, once a Season's 4th week is final (read from the stored weeks; no extra table).
+  const { results: allWeeks } = await env.DB.prepare('SELECT week, standings FROM weeks WHERE gid = ?').bind(g.id).all();
+  const bySeason = new Map();
+  for (const r of allWeeks) { const n = S.seasonOf(r.week); (bySeason.get(n) || bySeason.set(n, []).get(n)).push(r); }
+  const seasonChampions = [];
+  for (const [n, rows] of [...bySeason].sort((a, b) => b[0] - a[0])) {
+    const last = S.addDays(S.seasonStart(n), (S.SEASON_WEEKS - 1) * 7);
+    if (n >= S.seasonOf(week) || !rows.some(r => r.week === last)) continue;
+    const c = S.seasonChampion(rows.map(r => JSON.parse(r.standings)));
+    if (c) seasonChampions.push({ season: n + 1, ...c });
+    if (seasonChampions.length >= 8) break;
+  }
+
   return {
-    id: g.id, name: g.name, colour: g.colour, founder: g.founder, rev: g.rev,
+    id: g.id, name: g.name, colour: g.colour, founder: g.founder, rev: g.rev, seasonChampions,
     week, closesAt: S.weekClosesAt(week, me.tz),
     members: members.map(m => ({ id: m.id, name: m.name, rank: m.rank, card: JSON.parse(m.card || '{}'), joined: m.joined })),
     board: board.map(({ pid, place, cleared, counted, focus, streak, todayTime }) => ({ pid, place, cleared, counted, focus, streak, todayTime })),

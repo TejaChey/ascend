@@ -135,3 +135,21 @@ export function mostImproved(list) {
   const tied = up.filter(e => Math.abs(e.delta - up[0].delta) < 1e-9 && e.cleared === up[0].cleared);
   return tied.length === 1 ? tied[0].pid : null;   // an exact tie names nobody rather than picking one unfairly
 }
+
+/* ---------- Season champions (doc 12 §10) ---------- */
+
+/**
+ * The champion(s) of a finished Season: most points over its weeks' final standings. Several pids on an exact tie.
+ * [weeks] is a list of standings arrays ([{pid, name, place}]); returns null if nobody scored.
+ */
+export function seasonChampion(weeks) {
+  const pts = {}, names = {};
+  for (const final of weeks) {
+    for (const [pid, p] of Object.entries(weekPoints(final))) pts[pid] = (pts[pid] || 0) + p;
+    for (const e of final) names[e.pid] = e.name;
+  }
+  const top = Math.max(0, ...Object.values(pts));
+  if (!top) return null;
+  const pids = Object.keys(pts).filter(p => pts[p] === top);
+  return { pids, names: pids.map(p => names[p]), points: top };
+}

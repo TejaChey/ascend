@@ -77,6 +77,7 @@ class GuildSync private constructor(private val ctx: Context) {
         if (!has("showObjectives")) put("showObjectives", false)
         if (!has("muteBoard")) put("muteBoard", false)
         if (!has("hide")) put("hide", JSONArray())
+        if (!has("showcase")) put("showcase", JSONArray())
     }
 
     fun setSettings(s: JSONObject) { store.put("settings", s.toString()); store.put("snapHash", null); kick() }

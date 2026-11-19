@@ -1339,6 +1339,17 @@ const ago = ms => { if (!ms) return "never"; const m = Math.round((Date.now() - 
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 const GCOL = { blue: "10,132,255", violet: "150,90,255", red: "255,69,58", gold: "255,196,70", green: "48,209,88", cyan: "100,210,255" };
 
+/** Everything you could pin on your Hunter Card: titles, shadows, defeated bosses (doc 12 §2.1). */
+function showcaseOptions(){
+  const defeated = Gates.state.defeated || [], out = [];
+  for (const g of guildState()?.guilds || []) for (const c of g.seasonChampions || [])
+    if ((c.pids || []).includes(guildState()?.pid)) out.push(`Season ${c.season} Monarch of ${g.name}`.slice(0, 40));
+  for (const id of defeated) { const d = Gates.cast(id)?.drop || ""; if (/Title:/.test(d)) out.push(d.replace(/.*Title:\s*/, "").split("·")[0].trim()); }
+  for (const c of Gates.CAST) if (c.kind === "shadow" && known(c)) out.push(c.name);
+  for (const id of defeated) { const c = Gates.cast(id); if (c?.kind === "boss") out.push(c.name); }
+  return [...new Set(out)].filter(x => x && x.length <= 40);
+}
+
 /** Your Hunter Card (doc 12 §2.1): built from the game, handed to the phone, which sends it when it changes. */
 function publishCard(){
   if (!window.Guild || OVERLAY) return;
@@ -1357,9 +1368,14 @@ function publishCard(){
     let since; try { since = localStorage.getItem("cheyme.since") || (localStorage.setItem("cheyme.since", Engine.dayKey ? Engine.dayKey() : new Date().toISOString().slice(0, 10)), localStorage.getItem("cheyme.since")); } catch {}
     const duels = (guildState()?.duels || []).filter(d => d.status === "done");
     const me = guildState()?.pid;
+    // Season titles are earned in a Guild and kept: "Season 1 Monarch of Night Shift".
+    for (const g of guildState()?.guilds || []) for (const c of g.seasonChampions || [])
+      if ((c.pids || []).includes(me)) titles.unshift(`Season ${c.season} Monarch of ${g.name}`.slice(0, 40));
+    titles.splice(16);
     Guild.setCard(JSON.stringify({
       name: profile.name, form: i, level: L.level, title: FORMS[i].title, shadows, bosses: defeated.filter(id => /^[a-z0-9-]{1,24}$/.test(id)).slice(0, 16),
-      titles, showcase: [...titles, ...shadows.map(id => Gates.cast(id)?.name || id)].slice(0, 3),
+      titles, showcase: (() => { const opts = showcaseOptions(), picks = (guildState()?.settings?.showcase || []).filter(x => opts.includes(x));
+        return (picks.length ? picks : [...titles, ...shadows.map(id => Gates.cast(id)?.name || id)]).slice(0, 3); })(),
       objectives: Engine.todaysObjectives().length || null, since, focus, clears,
       duels: { w: duels.filter(d => d.winner === me).length, l: duels.filter(d => d.winner && d.winner !== me && d.winner !== "draw").length },
     }));
@@ -1458,6 +1474,7 @@ function guildSeasonHtml(g, st){
   return `<div class="group board">${pts.length ? pts.map(([pid, p], i) => `<div class="brow ${pid === st.pid ? "me" : ""}"><span class="bplace">${i + 1}</span><div class="lt"><div class="ln">${esc(names[pid] || "A Hunter")}</div></div><div class="bscore"><b>${p} pts</b></div></div>`).join("")
       : `<div class="lrow"><div class="lt"><div class="ls">Points arrive when the first week of the Season ends.</div></div></div>`}</div>
     <p class="secfoot">Season ${g.season?.number || 1}, week ${g.season?.week || 1} of ${g.season?.of || 4}. Each week: 1st 10 points, 2nd 7, 3rd 5, anyone else ranked 2. The Season's winner keeps a title.</p>
+    ${(g.seasonChampions || []).length ? `<p class="sechead">Past Seasons</p><div class="group">${g.seasonChampions.map(c => `<div class="lrow"><span class="gico" style="--g:255,196,70"><svg viewBox="0 0 24 24"><path d="M4 8l4 3 4-6 4 6 4-3-2 10H6z"/></svg></span><div class="lt"><div class="ln">Season ${c.season}</div><div class="ls">${esc((c.names || []).join(", "))} · ${c.points} pts</div></div></div>`).join("")}</div>` : ""}
     ${lw ? `<p class="sechead">Last week</p><div class="group board">${(lw.standings || []).filter(e => e.place).map(e => `<div class="brow ${e.pid === st.pid ? "me" : ""}"><span class="bplace">${e.place}</span><div class="lt"><div class="ln">${esc(names[e.pid] || e.name)}</div></div><div class="bscore"><b>${e.cleared}/${e.counted}</b></div></div>`).join("")}</div>` : ""}`;
 }
 
@@ -2182,6 +2199,9 @@ function guildSettingsHtml(){
      ${tog("hideShadows", hide.includes("shadows"), "Hide my shadows")}
      ${tog("muteBoard", !!set.muteBoard, "Hide the Guild on Status")}
      <p class="dim msg">[Friends only ever see what you did: days cleared, streaks, shadows, titles. Never missed days, quests, apps, Mana or the Lantern.]</p></div>
+   ${(() => { const opts = showcaseOptions(), picks = set.showcase || []; return opts.length ? `<div class="f"><div class="k">Showcase</div>
+     <p class="dim msg">[Pin up to 3 on your Hunter Card. Nothing pinned shows your first three.]</p>
+     <div class="opts">${opts.map(o => opt(picks.includes(o), `data-showcase="${esc(o)}"`, esc(o))).join("")}</div></div>` : ""; })()}
    <div class="f"><div class="k">Rest day</div>
      <p class="dim msg">[One a week, chosen ahead. It isn't counted on the board and isn't a miss.]</p>
      <div class="opts">${days.map(d => opt(rest.includes(d), `data-rest="${d}"`, label(d))).join("")}</div></div>
@@ -2200,6 +2220,10 @@ function bindGuildSettings(){
     else if (k === "hideShadows") hide.has("shadows") ? hide.delete("shadows") : hide.add("shadows");
     else s[k] = !(k === "alerts" || k === "salutes" ? s[k] !== false : !!s[k]);
     s.hide = [...hide]; Guild.setSettings(JSON.stringify(s)); rerender(); });
+  body.querySelectorAll("[data-showcase]").forEach(el => el.onclick = () => {
+    fx("click"); const s = JSON.parse(Guild.settings()), v = el.dataset.showcase, picks = new Set(s.showcase || []);
+    if (picks.has(v)) picks.delete(v); else if (picks.size < 3) picks.add(v); else { sMsg = "[Three at most. Tap one to unpin it first.]"; return rerender(); }
+    s.showcase = [...picks]; Guild.setSettings(JSON.stringify(s)); sMsg = ""; publishCard(); rerender(); });
   body.querySelectorAll("[data-rest]").forEach(el => el.onclick = () => {
     fx("click"); const d = el.dataset.rest, st = guildState();
     const ok = (st.restDays || []).includes(d) ? Guild.cancelRest(d) : Guild.declareRest(d);
