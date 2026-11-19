@@ -231,6 +231,21 @@ async function guildView(env, g, me, now) {
   const board = S.standings(entries.map(e => ({ ...e })));
   const finals = await finalise(env, g.id, members, week, now);
 
+  // Most improved: this week against your own average over up to 4 earlier weeks you were actually in the Guild for.
+  const hist = await daysOf(env, members.map(m => m.id), S.addDays(week, -28), S.addDays(week, -1));
+  const deltas = entries.filter(e => e.cleared > 0).map(e => {
+    const m = members.find(x => x.id === e.pid), since = JSON.parse(m.card || '{}').since || null;
+    const past = [];
+    for (let k = 1; k <= 4; k++) {
+      const w = S.addDays(week, -7 * k);
+      if (m.joined > S.dayStart(w, m.tz) || (since && S.weekOf(since) > w)) continue;   // before you joined or started
+      const t = S.tally(hist[m.id] || {}, w, 7, S.addDays(w, 7), since);
+      if (t.counted > 0) past.push(t.score);
+    }
+    return { pid: e.pid, cleared: e.cleared, delta: S.improvement(e.score, past) };
+  });
+  const improved = S.mostImproved(deltas);
+
   // The crown: 1st place in the most recent finished week.
   const lastWeek = [...finals.keys()].filter(w => w < week).sort().pop() || null;
   const lastFinal = lastWeek ? finals.get(lastWeek) : null;
@@ -249,7 +264,7 @@ async function guildView(env, g, me, now) {
     board: board.map(({ pid, place, cleared, counted, focus, streak, todayTime }) => ({ pid, place, cleared, counted, focus, streak, todayTime })),
     focus: S.focusBoard(entries),
     firstBlood: S.firstBlood(entries.filter(e => e.todayAt && S.gameDate(e.todayAt, me.tz) === S.gameDate(now, me.tz))),
-    crown, lastWeek: lastWeek ? { week: lastWeek, standings: lastFinal } : null,
+    crown, mostImproved: improved, lastWeek: lastWeek ? { week: lastWeek, standings: lastFinal } : null,
     season: { number: season + 1, week: S.daysBetween(start, week) / 7 + 1, of: S.SEASON_WEEKS, points },
   };
 }

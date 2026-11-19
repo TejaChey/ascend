@@ -253,6 +253,7 @@ body.paged #page{display:block}
 #pgBody .gico.duel{--g:150,90,255}
 #pgBody .crown{font:600 11px/16px var(--sys);color:#1a1200;background:linear-gradient(180deg,#ffe08a,#f5b83d);border-radius:6px;padding:1px 6px;vertical-align:2px}
 #pgBody .fb{font:600 11px/16px var(--sys);color:rgb(255,105,97);background:rgba(255,69,58,.16);border-radius:6px;padding:1px 6px;vertical-align:2px}
+#pgBody .mi{font:600 11px/16px var(--sys);color:rgb(48,209,88);background:rgba(48,209,88,.16);border-radius:6px;padding:1px 6px;vertical-align:2px}
 #pgBody .syncline{display:flex;align-items:center;gap:8px;font:400 13px/18px var(--sys);color:var(--label2);margin:-4px 4px 14px}
 #pgBody .syncline.warn{color:rgb(255,159,10)}
 #pgBody .dotlive{width:8px;height:8px;border-radius:50%;background:rgba(235,235,245,.3);flex:none}
@@ -1433,7 +1434,7 @@ function guildBoardHtml(g, st){
     return `<div class="brow tap ${me ? "me" : ""} ${r.place && r.place <= 3 ? "p" + r.place : ""}" data-open="${r.pid}">
       <span class="bplace">${r.place || ""}</span>${formPic(m.card?.form || 0)}
       <div class="lt"><div class="ln">${esc(m.name)}${me ? " (you)" : ""}${(g.crown || []).includes(r.pid) ? ' <span class="crown">Monarch</span>' : ""}</div>
-        <div class="ls">${g.firstBlood === r.pid ? '<span class="fb">First Blood</span> ' : ""}${r.todayTime ? `cleared ${r.todayTime}` : "not yet today"} · ${esc(m.rank || "E")} · ${r.streak || 0}-day streak</div></div>
+        <div class="ls">${g.firstBlood === r.pid ? '<span class="fb">First Blood</span> ' : ""}${g.mostImproved === r.pid ? '<span class="mi">Most improved</span> ' : ""}${r.todayTime ? `cleared ${r.todayTime}` : "not yet today"} · ${esc(m.rank || "E")} · ${r.streak || 0}-day streak</div></div>
       <div class="bscore"><b>${r.cleared}/${r.counted}</b><div class="bbar"><i style="width:${r.counted ? Math.round(r.cleared / r.counted * 100) : 0}%"></i></div></div></div>
       ${open ? hunterCardHtml(m, g, st) : ""}`; };
   return `<div class="group board">${ranked.map(row).join("") || `<div class="lrow"><div class="lt"><div class="ls">Nobody has cleared a day yet this week. Be first.</div></div></div>`}</div>

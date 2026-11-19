@@ -86,3 +86,13 @@ test('focus board leaves out zero and shares ties', () => {
   const f = S.focusBoard([{ pid: 'a', name: 'a', focus: 60 }, { pid: 'b', name: 'b', focus: 0 }, { pid: 'c', name: 'c', focus: 60 }, { pid: 'd', name: 'd', focus: 120 }]);
   assert.deepEqual(f.map(x => [x.pid, x.place]), [['d', 1], ['a', 2], ['c', 2]]);
 });
+
+test('most improved: needs history, must be positive, exact ties name nobody', () => {
+  assert.equal(S.improvement(0.9, [0.5]), null, 'under two past weeks');
+  assert.ok(Math.abs(S.improvement(0.9, [0.5, 0.7]) - 0.3) < 1e-9);
+  assert.ok(S.improvement(0.4, [0.8, 0.8]) < 0);
+  assert.equal(S.mostImproved([{ pid: 'a', delta: null, cleared: 5 }, { pid: 'b', delta: -0.2, cleared: 4 }]), null, 'nobody improved');
+  assert.equal(S.mostImproved([{ pid: 'a', delta: 0.1, cleared: 5 }, { pid: 'b', delta: 0.3, cleared: 3 }]), 'b');
+  assert.equal(S.mostImproved([{ pid: 'a', delta: 0.3, cleared: 5 }, { pid: 'b', delta: 0.3, cleared: 3 }]), 'a', 'same delta: more cleared days');
+  assert.equal(S.mostImproved([{ pid: 'a', delta: 0.3, cleared: 4 }, { pid: 'b', delta: 0.3, cleared: 4 }]), null, 'exact tie');
+});

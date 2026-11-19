@@ -116,3 +116,22 @@ export function duelWinner(a, b) {
   const c = k(a, b);
   return c > 0 ? a.pid : c < 0 ? b.pid : 'draw';
 }
+
+/* ---------- most improved (doc 12 §2.3) ---------- */
+
+export const MIN_PAST_WEEKS = 2;
+
+/** This week's score minus your own average over [past] weekly scores; null until you have enough history. */
+export function improvement(current, past) {
+  if (past.length < MIN_PAST_WEEKS) return null;
+  return current - past.reduce((a, b) => a + b, 0) / past.length;
+}
+
+/** The biggest positive improvement among [{pid, delta, cleared}]; ties go to more cleared days. Null if nobody improved. */
+export function mostImproved(list) {
+  const up = list.filter(e => e.delta != null && e.delta > 1e-9)
+    .sort((x, y) => y.delta - x.delta || y.cleared - x.cleared);
+  if (!up.length) return null;
+  const tied = up.filter(e => Math.abs(e.delta - up[0].delta) < 1e-9 && e.cleared === up[0].cleared);
+  return tied.length === 1 ? tied[0].pid : null;   // an exact tie names nobody rather than picking one unfairly
+}
