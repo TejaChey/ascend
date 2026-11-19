@@ -51,8 +51,8 @@ These come from the owner and the design docs. Breaking one means redoing the wo
 **Working on the phone**
 9. **Phone:** iQOO I2304, Android 16. Build and install:
    ```bash
-   cd android && export JAVA_HOME=/opt/homebrew/opt/openjdk@17 ANDROID_HOME=/opt/homebrew/share/android-commandlinetools && ./gradlew -q testDebugUnitTest assembleDebug
-   /opt/homebrew/share/android-commandlinetools/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
+   cd android && export JAVA_HOME=/opt/homebrew/opt/openjdk@17 ANDROID_HOME=/opt/homebrew/share/android-commandlinetools && ./gradlew -q testPersonalDebugUnitTest assemblePersonalDebug
+   /opt/homebrew/share/android-commandlinetools/platform-tools/adb install -r app/build/outputs/apk/personal/debug/app-personal-debug.apk
    ```
 10. **Verify with logs, not screenshots** (the owner's privacy). The debug log:
     ```bash
@@ -90,7 +90,7 @@ GUILD_URL=https://cheyme-guild.cheyme-guild.workers.dev npm run e2e   # against 
 node test/friends.mjs CODE clear              # three fake friends join a Guild (local server only)
 
 # android
-cd android && ./gradlew -q testDebugUnitTest  # 27 tests; results in app/build/test-results/
+cd android && ./gradlew -q testPersonalDebugUnitTest  # 27 tests; results in app/build/test-results/
 ```
 
 ---
@@ -107,7 +107,7 @@ cd android && ./gradlew -q testDebugUnitTest  # 27 tests; results in app/build/t
   The debug log should show `Guild registered`.
 - **Done when:** the owner's Guild exists on the live server, and the phone's `guild.db` has it with an invite code.
 
-### Task 1 — A "friends" build without the Solo Leveling art, with release signing (blocks sharing the app)
+### Task 1 — A "friends" build without the Solo Leveling art, with release signing (blocks sharing the app) — DONE (see android/README.md)
 **Why:** the APK currently packages all of `prototype/`, including the git-ignored `canon/` art (3.1 MB). Sending that APK to friends distributes copyrighted art. Debug builds are also signed with this Mac's debug key, so friends can't get updates from anywhere else.
 
 **What the app does without `canon/`:** it already falls back cleanly.
