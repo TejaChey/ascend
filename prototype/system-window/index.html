@@ -198,6 +198,23 @@ body.paged #page{display:block}
 #pgBody .dimrow .ln{color:var(--label2)}
 #pgBody .chev{width:8px;height:14px;fill:none;stroke:var(--label3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #pgBody .lockic{width:14px;height:16px;fill:none;stroke:var(--label3);stroke-width:1.6;flex:none}
+/* Today's cards (doc 14 §5.1): one row each, a leading figure, a title and a one-line subtitle. */
+#pgBody .todaycard{display:flex;align-items:center;gap:12px;min-height:60px;padding:12px 16px}
+#pgBody .todaycard.tap{cursor:pointer}
+#pgBody .todaycard.tap:active{background:rgba(255,255,255,.06)}
+#pgBody .todaycard-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#pgBody .todaycard-body>b{font:500 16px/20px var(--sys);color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgBody .todaycard-body .ls{font:400 13px/18px var(--sys);color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the bracket readout (doc 14 §3.1 Signature): the one place the System's own habit lands on a page */
+#pgBody .br{font:600 1em var(--sys);letter-spacing:.02em;color:rgb(var(--tint));font-variant-numeric:tabular-nums}
+#pgBody .todayring{position:relative;flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(rgb(var(--tint)) var(--pct,0deg),rgba(118,118,128,.28) 0deg)}
+#pgBody .todayring::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--material)}
+#pgBody .todayring span{position:relative;z-index:1;font:600 12px/1 var(--sys);color:var(--label);font-variant-numeric:tabular-nums}
+#pgBody .todaygauge{position:relative;flex:none;width:28px;height:44px;border-radius:9px;overflow:hidden;background:rgba(118,118,128,.28);display:flex;align-items:flex-end}
+#pgBody .todaygauge i{display:block;width:100%;background:rgb(var(--tint))}
+#pgBody .todaygauge.warn i{background:rgb(255,196,70)}
+#pgBody .todaygauge.low i{background:rgb(255,69,58)}
 /* the hero card on Status: your current form, title, level and the path of forms */
 #pgBody .hero{background:var(--material);border-radius:16px;padding:16px;margin:0 0 24px}
 #pgBody .hero-top{display:flex;align-items:center;gap:16px}
@@ -558,12 +575,13 @@ body.overlay #stage{inset:0}
   </div>
 </div>
 
+<!-- Doc 14 D1: Today · Quests · Gates · Guild · Hunter (Codex and Settings move inside Hunter). -->
 <nav class="dock" aria-label="The System">
-  <button class="nav" data-k="status"><svg viewBox="0 0 24 24"><path d="M5 19V13M10 19V9M15 19V11M20 19V5M3 21h18"/></svg><span>Status</span></button>
-  <button class="nav" data-k="quest"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5z M8 8h6M8 12h6M8 16h6"/><path d="M16 7h2v2h-2zM16 11h2v2h-2zM16 15h2v2h-2z"/></svg><span>Quest</span></button>
+  <button class="nav" data-k="status"><svg viewBox="0 0 24 24"><path d="M4 11L12 4l8 7M6 10v9h12v-9"/></svg><span>Today</span></button>
+  <button class="nav" data-k="quest"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5z M8 8h6M8 12h6M8 16h6"/><path d="M16 7h2v2h-2zM16 11h2v2h-2zM16 15h2v2h-2z"/></svg><span>Quests</span></button>
   <button class="nav" data-k="gates"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="6" ry="9"/><path d="M12 6c2 2 2 10 0 12M12 6c-2 2-2 10 0 12"/></svg><span>Gates</span></button>
-  <button class="nav" data-k="codex"><svg viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg><span>Codex</span></button>
-  <button class="nav" data-k="settings"><svg viewBox="0 0 24 24"><path d="M12 2l8.66 5v10L12 22l-8.66-5V7z"/><circle cx="12" cy="12" r="3.2"/></svg><span>Settings</span></button>
+  <button class="nav" data-k="guild"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg><span>Guild</span></button>
+  <button class="nav" data-k="hunter"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.5 3.5-8 8-8s8 3.5 8 8"/></svg><span>Hunter</span></button>
 </nav>
 
 <script src="engine.js"></script>
@@ -970,13 +988,15 @@ const V = {
     burst: () => ({ firstblood: "form", week: "form" }[param("kind")] || null),
     html: () => `<p class="center">${esc(param("text") || "[Your Guild has news.]")}</p>`,
     buttons: () => OVERLAY ? [] : [["Guild", () => show("guild")], ["Close", () => null]] },
-  status: { label: "Status", title: "STATUS", accent: [70,160,255], noType: true,
-    html: statusHtml, after: bindStatus,
-    buttons: () => [["Daily Quest", () => show("quest")], ["Forge", () => show("forge")]] },
+  status: { label: "Today", title: "TODAY", accent: [70,160,255], noType: true,
+    html: todayHtml, after: bindToday,
+    buttons: () => [["Daily Quest", () => show("quest")]] },
+  hunter: { label: "Hunter", title: "HUNTER", accent: [70,160,255], noType: true,
+    html: hunterPageHtml, after: bindHunterPage, buttons: () => [] },
   quest: { label: "Daily Quest", title: "DAILY QUEST", accent: [70,160,255],
     html: questHtml, after: bindQuest, sfx: () => param("arrival") ? "check" : null,
     buttons: () => OVERLAY ? [["Close", () => {}], ["Open the System", openSystem]]
-                           : [["Status", () => show("status")], ["Forge", () => show("forge")]] },
+                           : [["Today", () => show("status")], ["Forge", () => show("forge")]] },
   routine: { hidden: true, title: () => (curRoutine()?.name || "ROUTINE").toUpperCase(), accent: [70,160,255], noType: true,
     html: routineHtml, after: bindRoutine, buttons: () => [["Back", () => show("quest")]] },
   forge: { label: "Forge a Quest", title: "FORGE A QUEST", accent: [70,160,255], noType: true,
@@ -991,7 +1011,7 @@ const V = {
     buttons: () => [["Continue", () => pendingLevel ? show("levelup") : OVERLAY ? null : show("status")]] },
   fuel: { label: "Fuel", title: "FUEL", accent: [70,160,255], noType: true,
     html: fuelHtml, after: bindFuel,
-    buttons: () => [["Body", () => show("body")], ["AI link", () => { aiBack = "fuel"; show("ailink"); }], ["Status", () => show("status")]] },
+    buttons: () => [["Body", () => show("body")], ["AI link", () => { aiBack = "fuel"; show("ailink"); }], ["Today", () => show("status")]] },
   body: { label: "Body", title: "BODY", accent: [70,160,255], noType: true,
     html: bodyHtml, after: bindBody,
     buttons: () => [["Food quests", makeFoodQuests, { keep: true }], ["Fuel", () => show("fuel")]] },
@@ -1009,7 +1029,7 @@ const V = {
     buttons: () => [["Leave", () => { Gates.endPass(false); bridge("leave"); }], ["+5 min", () => { Gates.endPass(false); P.min = 5; show("drain"); }]] },
   gates: { label: "Gates", title: "GATES", accent: [70,160,255], noType: true, portal: () => rk(G.rank),
     html: gatesHtml, after: bindGates,
-    buttons: () => [["Codex", () => show("codex")], ["Status", () => show("status")]] },
+    buttons: () => [["Codex", () => show("codex")], ["Today", () => show("status")]] },
   brief: { hidden: true, title: "GATE", accent: () => briefRgb(), portal: () => briefRgb(), noType: true, sfx: "glitch",
     html: briefHtml, after: bindBrief,
     buttons: () => [["Enter", enterGate, { hold: 1500 }], ["Back", () => show("gates")]] },
@@ -1043,12 +1063,12 @@ const V = {
         <p class="center dim">[${esc(c.represents)}]</p><p class="center">[Passive: ${esc(c.passive)}]</p>`; },
     buttons: () => [["Codex", () => { CX.tab = "shadow"; CX.open = (shadowOf(lastLoot) || Gates.cast("s-igris")).id; show("codex"); }]] },
   codex: { label: "Codex", title: "CODEX", accent: [70,160,255], noType: true,
-    html: codexHtml, after: bindCodex, buttons: () => [] },   // the tab bar already goes there
+    html: codexHtml, after: bindCodex, buttons: () => [["Hunter", () => show("hunter")]] },
   drainset: { hidden: true, title: "DRAIN APPS", accent: [70,160,255], noType: true,
     html: drainHtml, after: bindDrain, buttons: () => [["Done", () => show("settings")]] },
   settings: { label: "Settings", title: "SETTINGS", accent: [70,160,255], noType: true,
     html: settingsHtml, after: bindSettings,
-    buttons: () => [["Erase all", eraseAll, { hold: 3000 }], ["Done", () => show("status")]] },
+    buttons: () => [["Erase all", eraseAll, { hold: 3000 }], ["Done", () => show("hunter")]] },   // Settings now nests under Hunter (doc 14 D1)
   penalty: { label: "Penalty", title: "WARNING", accent: [255,60,80], sfx: "alarm",
     html: `<p>[You have not completed the Daily Quest.]</p><p>[You will be moved to the <span class="r">Penalty Zone</span> in <span class="r" id="cd">10</span> seconds.]</p>`,
     after: countdown },
@@ -1062,7 +1082,7 @@ const V = {
       const form = changed ? `<div class="formup">${formPic(fNew, "big")}</div><p class="center">[Your form has changed: <em>${esc(FORMS[fNew].title)}</em>.]</p>` : "";
       return `${form}<p class="center">[You have <em>leveled up</em>!]</p><p class="center" style="opacity:.9">Lv. ${e.from} → <span class="lvto">${e.to}</span></p>${g ? `<p class="center" style="opacity:.9">${g}</p>` : ""}
               <p class="center dim">[+${e.points} stat points to allocate.]</p>`; },
-    buttons: () => [[OVERLAY ? "Close" : "Status", () => OVERLAY ? null : show("status")]] },
+    buttons: () => [[OVERLAY ? "Close" : "Today", () => OVERLAY ? null : show("status")]] },
   mana: { label: "Mana depleted (over app)", title: "ALERT", accent: [70,160,255], overApp: true, sfx: () => param("quiet") ? null : "alarm", noType: () => !!param("quiet"),
     html: () => `<p class="center">[Mana Crystals depleted: <span class="r">0</span> / ${mana().allowance}]</p>
       <p class="center">[${esc(param("app") || "Instagram")} is sealed until <em>04:00</em>.]</p>
@@ -1101,9 +1121,9 @@ let body = winBody, titleEl = winTitle, actions = winActions;
 const big = document.getElementById("bigcheck"), appbg = document.getElementById("appbg");
 /* The app's own screens render as pages (matte painting + glass cards). The System speaking (quest clears,
    level ups, warnings, the story) and everything over other apps stays a System window. */
-const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", "codex", "settings", "ailink", "drainset", "fuel", "body", "lantern", "guild"]);
-const TAB = k => ({ guild: "status", routine: "quest", forge: "quest", acquired: "quest", clear: "quest", returned: "quest", brief: "gates", entered: "gates",
-  dungeon: "gates", gclear: "gates", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
+const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", "codex", "settings", "ailink", "drainset", "fuel", "body", "lantern", "guild", "hunter"]);
+const TAB = k => ({ routine: "quest", forge: "quest", acquired: "quest", clear: "quest", returned: "quest", brief: "gates", entered: "gates",
+  dungeon: "gates", gclear: "gates", codex: "hunter", settings: "hunter", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
 let pageKey = null, lastPage = null;
 // The large title collapses into a small bar title once it scrolls under the top edge.
 document.getElementById("pgScroll").addEventListener("scroll", e => {
@@ -1111,6 +1131,7 @@ document.getElementById("pgScroll").addEventListener("scroll", e => {
 }, { passive: true });
 const EYEBROW = { status: () => `Level ${Engine.levelInfo().level} · ${profile.name}`, quest: () => "Today's objectives",
   gates: () => "Dungeons and the Season", codex: () => "Who's who in the System", settings: () => "Your Contract",
+  hunter: () => "Your form, stats and army",
   lantern: () => mana().lantern || lanternLocal.lit ? "Everything is paused" : "Always here",
   guild: () => { const g = guildPick(); return g ? `Season ${g.season?.number || 1} · Week ${g.season?.week || 1} of ${g.season?.of || 4}` : "Compete with your friends"; } };
 function showPage(key){
@@ -1185,9 +1206,7 @@ function show(key){
   Engine.reload(); syncClear();
   document.body.classList.toggle("calm", !!v.calm);
   timers.forEach(clearTimeout); timers = [];
-  const tab = { routine: "quest", forge: "quest", acquired: "quest", clear: "quest", returned: "quest", brief: "gates", entered: "gates",
-    dungeon: "gates", gclear: "gates", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[key] || key;
-  document.querySelectorAll(".nav").forEach(c => c.classList.toggle("active", c.dataset.k === tab));
+  document.querySelectorAll(".nav").forEach(c => c.classList.toggle("active", c.dataset.k === TAB(key)));
   win.classList.remove("on", "off"); void win.offsetWidth;
   const val = x => typeof x === "function" ? x() : x;
   setAccent(val(v.accent)); portalRgb = val(v.portal) || null;
@@ -1606,21 +1625,80 @@ function armyHtml(){
     : `<div class="lrow"><span class="por round q"><b>?</b></span><div class="lt"><div class="ln">No shadows yet</div>
        <div class="ls">Defeat a boss, then extract its shadow</div></div></div>`}</div>`;
 }
-function statusHtml(){
+/* ---------- Today (doc 14 §5.1): the home dashboard. One job per card, one primary action. ---------- */
+function todayQuestCard(){
+  const objs = Engine.todaysObjectives(), m = mana();
+  if (!objs.length) return `<div class="todaycard tap" data-go-quest><div class="todaycard-body"><b>Daily Quest</b>
+    <span class="ls">No objectives are due today. Forge one to begin.</span></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`;
+  let done = 0, next = null;
+  for (const t of objs){ if (Engine.credit(t, Engine.value(t.id)) >= 1) done++; else if (!next) next = t; }
+  const total = objs.length, pct = total ? Math.round(done / total * 360) : 0, cleared = m.cleared;
+  return `<div class="todaycard tap" data-go-quest>
+    <div class="todayring" style="--pct:${pct}deg"><span>${done}/${total}</span></div>
+    <div class="todaycard-body"><b>${cleared ? "Daily Quest cleared" : "Daily Quest"}</b>
+      <span class="ls">${cleared ? "Back tomorrow at 04:00" : next ? `Next: ${esc(next.name)}` : "Finishing up…"}</span></div>
+    <svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`;
+}
+function todayManaCard(){
+  const m = mana(), pct = Math.max(0, Math.min(100, Math.round(m.crystals / Math.max(1, m.allowance) * 100)));
+  const sub = m.lantern ? "The Lantern is lit — nothing is spending" : m.penalty ? "Penalty Zone — clear the Daily Quest to unseal" : `of ${m.allowance} today`;
+  return `<div class="todaycard tap" data-go-mana>
+    <div class="todaygauge ${m.penalty ? "low" : pct <= 20 ? "low" : pct <= 50 ? "warn" : ""}"><i style="height:${pct}%"></i></div>
+    <div class="todaycard-body"><b class="br">[ ${m.crystals} ]</b><span class="ls">Mana · ${sub}</span></div></div>`;
+}
+function todayGateCard(){
+  const a = Gates.state.active;
+  if (!a) return `<div class="todaycard tap" data-go-gates><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="12" rx="6" ry="9"/><path d="M12 6c2 2 2 10 0 12M12 6c-2 2-2 10 0 12"/></svg></span>
+    <div class="todaycard-body"><b>Enter a Gate</b><span class="ls">A focus session. Drain apps stay sealed.</span></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`;
+  return `<div class="todaycard tap" data-go-dungeon><span class="portal lg" style="--rk:${activeRgb().join(",")}"></span>
+    <div class="todaycard-body"><b>${esc(Gates.TYPES[a.type].name)}</b><span class="ls">${clock(Gates.remainingMs())} left · ${esc(Gates.cast(a.boss).name)}</span></div>
+    <svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`;
+}
+function todayStoryCard(){
+  const nb = Gates.nextBoss();
+  return `<div class="todaycard tap" data-go-story data-boss="${esc(nb.id)}">${por(nb, Gates.RED, "round")}
+    <div class="todaycard-body"><b>${esc(nb.name)}</b><span class="ls">${esc(nb.represents)}</span></div>
+    <svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`;
+}
+function todayHtml(){
+  const L = Engine.levelInfo();
+  return `${heroHtml(L)}${watcherBanner()}
+    <p class="sechead">Daily Quest</p><div class="group">${todayQuestCard()}</div>
+    <p class="sechead">Mana</p><div class="group">${todayManaCard()}</div>
+    <p class="sechead">Gate</p><div class="group">${todayGateCard()}</div>
+    ${guildCardHtml()}
+    <p class="sechead">Next boss</p><div class="group">${todayStoryCard()}</div>`;
+}
+function bindToday(){
+  bindWatcher(); checkWatcher();
+  body.querySelector("[data-guild]")?.addEventListener("click", () => { fx("click"); show("guild"); });
+  body.querySelector("[data-go-quest]")?.addEventListener("click", () => { fx("click"); show("quest"); });
+  body.querySelector("[data-go-mana]")?.addEventListener("click", () => { fx("click"); show("drainset"); });
+  body.querySelector("[data-go-gates]")?.addEventListener("click", () => { fx("click"); show("gates"); });
+  body.querySelector("[data-go-dungeon]")?.addEventListener("click", () => { fx("click"); show("dungeon"); });
+  body.querySelector("[data-go-story]")?.addEventListener("click", ev => { fx("click"); CX.tab = "boss"; CX.open = ev.currentTarget.dataset.boss; show("codex"); });
+}
+
+/* ---------- Hunter (doc 14 §5.1): your character — form, stats, Shadow Army, Codex, Settings. ---------- */
+function hunterPageHtml(){
   const st = Engine.state, L = Engine.levelInfo(), fp = st.player.freePoints;
   const cap = w => w.charAt(0) + w.slice(1).toLowerCase();   // Title Case labels on app pages (writing.md)
-  return `${heroHtml(L)}${watcherBanner()}${guildCardHtml()}${armyHtml()}<div class="scroll">
+  return `${heroHtml(L)}${armyHtml()}<div class="scroll">
     ${Engine.STATS.map(s => `<p class="stat"><span>${cap(Engine.STAT_NAMES[s])}</span><span class="n">${Engine.displayStat(s)}</span>${fp ? `<span class="plus" data-stat="${s}">+</span>` : "<span></span>"}</p>`).join("")}
-    <p class="row" style="margin-top:.7em"><span class="dim">Points to spend</span><span class="n">${fp}</span></p>
-    <p class="row"><span class="dim">Mana crystals</span><span class="n">${(m => `${m.crystals} / ${m.allowance}${m.lantern ? " · Lantern lit" : m.penalty ? ' <span class="r">Penalty</span>' : ""}`)(mana())}</span></p>
-    <p class="row"><span class="dim">Active quests</span><span class="n">${st.trackables.filter(t => t.lifecycle === "active").length}</span></p></div>`;
+    <p class="row" style="margin-top:.7em"><span class="dim">Points to spend</span><span class="n">${fp}</span></p></div>
+    <p class="sechead">More</p>
+    <div class="group">
+      <div class="lrow tap" data-go-codex><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg></span>
+        <div class="lt"><div class="ln">Codex</div><div class="ls">Who's who in the System</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>
+      <div class="lrow tap" data-go-settings><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l8.66 5v10L12 22l-8.66-5V7z"/><circle cx="12" cy="12" r="3.2"/></svg></span>
+        <div class="lt"><div class="ln">Settings</div><div class="ls">Your Contract</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>
+    </div>`;
 }
-function bindStatus(){
-  bindWatcher();
-  body.querySelector("[data-guild]")?.addEventListener("click", () => { fx("click"); show("guild"); });
-  checkWatcher();
+function bindHunterPage(){
   body.querySelector("[data-army]")?.addEventListener("click", () => { fx("click"); CX.tab = "shadow"; CX.open = null; show("codex"); });
   body.querySelectorAll(".plus").forEach(p => p.onclick = () => { if (Engine.allocate(p.dataset.stat)){ fx("count"); rerender(); } });
+  body.querySelector("[data-go-codex]")?.addEventListener("click", () => { fx("click"); show("codex"); });
+  body.querySelector("[data-go-settings]")?.addEventListener("click", () => { fx("click"); show("settings"); });
 }
 
 function questHtml(){
