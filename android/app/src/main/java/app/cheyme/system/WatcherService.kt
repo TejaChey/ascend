@@ -195,14 +195,28 @@ class WatcherService : Service(), OverlayController.Listener {
     /** Mana band on the last tick (2 = over half, 1 = under half, 0 = under a fifth), to pulse once on the way down. */
     private var manaBand = 2
 
+    /** The last reason companionTick stood aside, logged only when it changes (bug: the bubble disappears
+     *  and stays gone; this says which of the five conditions below was stuck true when it happened). */
+    private var lastStandAside: String? = null
+    private fun standAside(why: String): Boolean {
+        if (why != lastStandAside) { lastStandAside = why; if (why.isNotEmpty()) DebugLog.add(this, "Companion", "standing aside: $why") }
+        return why.isNotEmpty()
+    }
+
     /** What the companion pill says right now (once a second). */
     private fun companionTick() {
         val now = System.currentTimeMillis()
         val app = lastApp
         // Out of the way: screen off, a System window up, inside Cheyme, or over calls / camera / maps.
-        if (!power.isInteractive || overlay.isShowing || app == packageName || app in ARRIVAL_EXEMPT || inCall()) {
-            companion.render(null); return
+        val why = when {
+            !power.isInteractive -> "screen off"
+            overlay.isShowing -> "a System window is up (shown for ${overlay.shownFor})"
+            app == packageName -> "Cheyme itself is in front"
+            app in ARRIVAL_EXEMPT -> "over a call/camera/maps app ($app)"
+            inCall() -> "mid-call"
+            else -> ""
         }
+        if (standAside(why)) { companion.render(null); return }
         val mana = ledger.crystals
         val allowance = ledger.allowance.coerceAtLeast(1)
         val fill = mana.toFloat() / allowance

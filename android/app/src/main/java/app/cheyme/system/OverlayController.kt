@@ -44,7 +44,17 @@ class OverlayController(private val context: Context) {
     private var view: WebView? = null
     var listener: Listener? = null
 
-    val isShowing get() = view != null
+    /**
+     * [view] can go stale if the window was torn down by something other than our own hide() — the
+     * overlay permission being revoked mid-session force-removes it, for one. isAttachedToWindow
+     * reflects what the system actually did, not what we last told it to do, so a stuck "showing" (which
+     * would hold the companion back forever, see WatcherService.companionTick) clears itself here.
+     */
+    val isShowing: Boolean get() {
+        val stale = view != null && view?.isAttachedToWindow != true
+        if (stale) { DebugLog.add(context, "Companion", "a stale System window cleared itself"); view = null }
+        return view != null
+    }
     /** The app a window was shown over; null for test pop-ups, which never auto-close. */
     @Volatile var shownFor: String? = null
     /** Survives hide(): the pass being entered belongs to this app, even if it's floating. */
@@ -87,7 +97,7 @@ class OverlayController(private val context: Context) {
 
     /** [variant] is a window key from the prototype: drain, arrived, levelup, penalty, quest, status… */
     fun show(variant: String, extra: Map<String, String> = emptyMap(), forPackage: String? = null) = main.post {
-        if (!canDraw() || view != null) return@post
+        if (!canDraw() || isShowing) return@post
         shownFor = forPackage
         shownFloating = extra["floating"] == "1"
         if (forPackage != null) lastShownFor = forPackage

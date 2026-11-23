@@ -227,17 +227,34 @@ class CompanionPill(
         runCatching { wm.updateViewLayout(row, params) }
     }
 
+    /**
+     * Why render(null) last hid it, for the bubble-disappears bug: logged once per change, not every
+     * tick, so a day of normal "screen off" hides doesn't bury the one that matters.
+     */
+    private var lastHideReason: String? = null
+    private fun logHide(reason: String) { if (reason != lastHideReason) { lastHideReason = reason; DebugLog.add(context, "Companion", "hidden: $reason") } }
+    private fun logShown() { if (lastHideReason != null) { DebugLog.add(context, "Companion", "showing again"); lastHideReason = null } }
+
     /** Show [state], or hide when null. */
     fun render(state: State?) {
-        if (state == null || !enabled || snoozed || !Settings.canDrawOverlays(context)) { hide(); return }
+        if (state == null) { logHide("the Watcher has nothing to show right now"); hide(); return }
+        if (!enabled) { logHide("turned off in Settings"); hide(); return }
+        if (snoozed) { logHide("snoozed (dragged to the bottom)"); hide(); return }
+        if (!Settings.canDrawOverlays(context)) { logHide("the \"display over other apps\" permission is off"); hide(); return }
+        logShown()
         if (root == null) build()
         val v = root!!
         if (placedFor != metrics.widthPixels * 10_000 + metrics.heightPixels) {
-            place(); if (v.parent != null) runCatching { wm.updateViewLayout(v, params) }
+            // isAttachedToWindow, not v.parent: if the OS ever force-removed the window (the permission
+            // above being revoked mid-session, for one), parent can go stale while attachment doesn't.
+            place(); if (v.isAttachedToWindow) runCatching { wm.updateViewLayout(v, params) }
         }
         orb.icon = state.icon; orb.fill = state.fill; orb.ring = state.ring; orb.badge = state.badge
         orb.color = toneColor(state.tone); orb.urgent = state.urgent
-        if (v.parent == null) runCatching { wm.addView(v, params) }
+        if (!v.isAttachedToWindow) {
+            try { wm.addView(v, params) }
+            catch (e: Exception) { DebugLog.add(context, "Companion", "addView failed: ${e.message}") }
+        }
         // Something is running (a pass, a Gate, urgent state): stay out. Otherwise tuck away after 6 s idle.
         if (state.ring != null || state.urgent) undock()
         else if (System.currentTimeMillis() - lastTouch > 6_000) dock()

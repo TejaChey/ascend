@@ -2491,6 +2491,9 @@ document.querySelectorAll(".nav").forEach(b => b.onclick = () => {
   if (cur === k && state.visible) return;
   state.visible ? close(() => show(k)) : show(k);
 });
+// "I'm not okay": always reachable, from every page and every window (bug fix 2026-11-23: this
+// lost its handler when the app moved onto pages in 98bc364, and nothing reconnected it).
+document.getElementById("lanternBtn").onclick = () => { fx("click"); lightLantern(); };
 // Developer previews (Settings): every window, including the ones that appear over other apps.
 const PREVIEW = ["arise", "drain", "encounter", "passend", "pzone", "mana", "secret", "player", "arrived", "penalty", "levelup", "forge", "fuel", "body", "lantern"];
 const setupDone = () => { try { return localStorage.getItem("cheyme.setup") === "1"; } catch { return false; } };
