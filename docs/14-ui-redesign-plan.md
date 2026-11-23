@@ -1,224 +1,190 @@
 # 14 — UI/UX redesign plan
 
-**Status:** plan only, waiting for the owner's go-ahead. Nothing in this doc is built yet.
-**Rules:** the `system-window-ui` skill (`.claude/skills/system-window-ui/SKILL.md`), the owner's rules in [13-handoff-plan.md](13-handoff-plan.md) §2, and the decisions in §9 below.
+**Status:** plan only, restructured 2026-11-23 around the `unslop` method, waiting for the owner's go-ahead on §9.
+**Method:** `.claude/skills/unslop/SKILL.md` (installed from [heydamir/unslop](https://github.com/heydamir/unslop), CC BY 4.0 — unslop by Damir Sokolovsky, [@heydamir](https://x.com/heydamir)). Everything in §4–§6 follows its audit → direction → nine-pass structure. Project rules still apply on top: `.claude/skills/system-window-ui/SKILL.md` and [13-handoff-plan.md](13-handoff-plan.md) §2.
+**Workflow:** built and checked in the Claude Browser pane first (§2), pushed to the phone only at the checkpoint after each pass (§7).
 
 ---
 
-## 1. What's wrong today (audit, 2026-11-19)
+## 1. The three bugs (fix first, before any visual work)
 
-Checked in the browser at 390×844 and on the phone.
-
-| # | Problem | Where it shows | Why it matters |
-|---|---|---|---|
-| A1 | **First open is a blank System frame.** The first thing a new player sees is an empty glowing box for about a second, then a cryptic line ("The Secret Quest"). Nothing says what the app is for | First run | A friend opening it has no idea what it does: the "dead end" you described |
-| A2 | **Status is a character sheet, not a home.** Portrait, XP, Strength 10 / Vitality 10…, then Mana hidden in a row at the bottom. No "what do I do now", no Daily Quest progress, no clear next step | Status | The things that matter today (quest, Mana, Gate) are buried; stats that never change take the space |
-| A3 | **Two languages mixed on one page.** The Daily Quest page is an app page, but it carries System-window text: "[Preparation of the Bearer]", a green "GOAL", a red "WARNING — … penalty", "REWARD: 101 XP" in caps | Quest, Gates, Codex | It reads as unfinished. The skill forbids mixing Mode A and Mode B |
-| A4 | **Busy backgrounds behind text.** Full-screen manhwa paintings sit behind every page, so lists float over noisy art | All pages | Low contrast, hard to scan, looks like a template |
-| A5 | **No hierarchy of actions.** "Status" and "Forge" sit as two equal big buttons under the quest; rows don't look tappable | Quest and others | You can't tell what the main action is |
-| A6 | **Type is inconsistent.** Jost titles, system-font body, caps labels, bracketed text, three sizes of small grey text | Everywhere | Looks assembled rather than designed |
-| A7 | **Motion and sound have no system.** Each window flickers in its own way, typing is slow, and almost every tap makes a synthesized sound | Pop-ups, taps | Feels noisy and cheap instead of premium |
-| A8 | **Empty states say nothing useful.** "No shadows yet", "Nobody has cleared a day yet", with no way forward | Status, Guild, Codex | Dead ends again |
-| A9 | **The companion's buttons are crooked and unlabelled.** Three icon squares sit off-centre from the orb; nothing says what each does | Companion bubble | Looks broken, and icon-only buttons are guesswork |
-
-## 2. The three bugs, found
+Found by reading the code and reproducing on the phone, 2026-11-19.
 
 | Bug | Cause (verified) | Fix |
 |---|---|---|
-| **"I'm not okay" does nothing** | Its click handler (`lanternBtn.onclick = lightLantern`) was removed in commit `98bc364` when the app moved to the Status home, and never added back. The button is drawn but wired to nothing | Wire it again, and add a test in the browser check list: tapping it must open the Lantern from every page |
-| **The companion stops showing** | The Watcher service is running, but no companion window exists. A clean restart brings it back. The last event in the log was a Drain window whose page kept reporting itself as visible, and the companion hides whenever a System window counts as showing. Likely cause: the overlay's "showing" flag stuck on after the app was swiped away mid-window. **Not proven yet** | (1) Log every reason the companion hides. (2) Make the overlay's "showing" state self-correcting: if the window isn't actually on screen, the flag clears. (3) Re-show the companion whenever the service restarts. (4) Reproduce your exact steps (open a Drain app, swipe Cheyme from recents, reopen) and confirm in the log |
-| **Companion buttons misaligned** | The orb view grew taller when the counter tag was added below it, so its visual centre is no longer the view's centre. The buttons are aligned with a fixed 18dp offset | Part of the companion redesign (§6.6): align to the orb's real centre, and add labels |
+| **"I'm not okay" does nothing** | Its click handler (`lanternBtn.onclick = lightLantern`) was deleted in commit `98bc364` when the app moved to the Status home, and never added back | Wire it again; check from every page, not just Status |
+| **The companion stops showing after the app is cleared from recents** | The Watcher service was running, but no companion window existed. A restart brought it back. Not yet proven which of the hide conditions in `companionTick()`/`CompanionPill.render()` is stuck true | Log every reason the companion hides; make the overlay's "showing" state self-correcting; re-show the companion when the service (re)starts; reproduce your exact steps and confirm in the log |
+| **Companion buttons misaligned** | The orb's view grew taller when the counter tag was added below it; the fan's buttons still align to the old fixed offset, not the orb's real centre | Fixed as part of the companion pass (§6, Details and Layout) |
 
-These go first (Phase 0), before any redesign.
-
----
-
-## 3. Direction in one paragraph
-
-**Cheyme should feel like a premium iOS app that the System lives inside.** The app's own screens are calm, dark, editorial and obvious: one clear thing to do on every screen. The System's voice (glowing windows, brackets, typing) appears only when the System speaks: pop-ups, level-ups, the Penalty Zone, story moments. Atmosphere comes from **living ambient effects tied to what's happening** (embers in a Red Gate, frost in Baruka's Gate, blood mist in the Penalty Zone, violet smoke for shadows, mana motes at rest), not from busy wallpapers.
+These are correctness bugs, not style, so they're Phase 0 regardless of which visual direction gets chosen.
 
 ---
 
-## 4. Information architecture (what goes where)
+## 2. Workflow: browser first, phone at checkpoints
 
-### 4.1 Tabs (proposal, decision D1)
+`prototype/system-window/index.html` is the same file in a desktop browser and inside the Android WebView (doc 13 §1), so the redesign is built and judged in the **Claude Browser pane** almost the whole way:
 
-| Today | Quests | Gates | Guild | Hunter |
-|---|---|---|---|---|
-| The dashboard (new) | Daily Quest, your quests, Forge | Enter a Gate, active Gate, boss | Board, duels, Raid, invite | Your character: form, stats, Shadow Army, Codex, Settings |
+1. Serve it locally: `cd prototype/system-window && python3 -m http.server 8080`, open `?app=1` in the Browser pane.
+2. Every screen is checked with the real bridges absent — `window.System`, `window.Guild`, `window.Setup`, `window.Vault` all `undefined` — and with them stubbed to realistic data, at **390×844** and **360×800** (skill §5.1), matching the existing audit viewports.
+3. Only at the end of each pass (§7) does a build go to the phone, and only to confirm what a browser can't show: the native companion (`ManaOrb`/`CompanionPill`, Kotlin Canvas, §6.7), real overlay behaviour (`TYPE_APPLICATION_OVERLAY`), and the frame-rate probe already in the app. Per doc 13 §2 rule 10, anything checked on your actual phone is checked by log, not by screenshot.
+4. A pass is not "done" until both checks pass: clean in the browser, clean on the phone where native code is involved.
 
-Why: Today answers "what now?". Guild is a reason to open the app every day, so it earns a tab. Codex and Settings are visited rarely, so they move inside Hunter.
-
-### 4.2 Today (the dashboard)
-
-Top to bottom, every card has one job and one action.
-
-1. **Header:** "Good evening, Teja", the day count ("Day 12"), and the time until the 04:00 reset. The Lantern button sits here as a quiet, always-visible icon.
-2. **Hero card:** Jinwoo's current form, large, with the level and an XP ring. Behind it: the ambient effect for your state (mana motes, or embers in a Gate, and so on). Tap → Hunter.
-3. **Daily Quest card (the primary card):** a progress ring (2/4), the next objective with a one-tap "+" to log it, and the time left today. When it's cleared, the card turns gold and says so.
-4. **Mana card:** a liquid gauge of crystals left, the minutes it buys in each Drain app, and today's spend. Colour follows state: blue normal, amber under half, red in the Penalty Zone.
-5. **Gate card:** an active Gate's timer and boss HP, or "Enter a Gate" with a suggested length.
-6. **Guild card:** your place this week, who's cleared today (avatars with check marks), and First Blood. Tap → Guild.
-7. **Story card:** the next boss and what it represents. Tap → Codex.
-
-States the dashboard must handle: first day, in a Gate, Penalty Zone (the dashboard turns red with one action: "Clear the Daily Quest to unseal"), Lantern lit (everything soft and paused, only the Lantern card), offline, no Guild.
-
-### 4.3 First run (the fix for A1)
-
-1. **Three short intro screens,** in plain words with one animation each:
-   - "Cheyme watches the apps that drain you."
-   - "Clear your Daily Quest to earn Mana. Mana buys time in those apps."
-   - "Miss a day and the System pushes back. Need a break? The Lantern pauses everything."
-2. **Permissions,** each with one sentence of why and a status tick. (The current Contract screen, redesigned.)
-3. **Pick your first quests** from templates (water, push-ups, read, bed…) with the amounts adjustable. No empty quest list on day one.
-4. **Pick your Drain apps** (Instagram, YouTube, X preselected if installed).
-5. **A live demo:** "Open Instagram now": the Gate Pass pop-up appears over it, so the player sees the core loop once.
-6. **Land on Today,** with a one-time tip on each card.
+This means most iteration this week costs nothing on your phone at all.
 
 ---
 
-## 5. Design system (built first, approved before screens)
+## 3. Direction (unslop §"Direction" — five lines, written before any pass starts)
 
-A living style guide page (`index.html?styleguide=1`) shows every token and component, so the look is agreed once and every screen reuses it.
+Per the skill: never from what's trending, always from what the product already is. Two modes, two directions, because the skill's "quiet chrome, color only in moments" is correct for the app pages and wrong for the System windows, which are supposed to look like an alert.
 
-### 5.1 Tokens
+### 3.1 App pages (Mode B — Status/Today, Quest, Gates, Guild, Hunter, Settings)
 
-| Group | Values |
+- **Product.** A daily-discipline app that blocks your Drain apps behind a Daily Quest and a Mana budget, and lets you race friends on who shows up.
+- **Character.** *Exacting, watchful, quietly relentless.* Not "clean", "modern" or "premium" — the System holds you to what you said you'd do, calmly, every day, without raising its voice.
+- **World.** A night watchtower over a dungeon city: dark stone, crystal light, a ledger kept by hand. Cool, near-black, blue-tinted — the **Ink** ramp from the skill's tokens, already the direction the app was heading (`#0D0E11` canvas, mana blue accent).
+- **Moments** (where richness lives, per unslop's "one bright element" rule):
+  1. **The hero card on Today/Hunter** — Jinwoo's current form, with the ambient effect for your state (embers in a Gate, frost for the ice boss, blood mist in the Penalty Zone, mana motes at rest). This is the one thing on the screen that's alive.
+  2. **The Guild board** — a real, cared-for chart of the week (not a second generic card grid): who's ahead, by how much, redrawn live. This is the "rich chart" moment the skill calls for in a dashboard.
+  Everything else — rows, buttons, the tab bar, Settings — stays quiet: the Ink ramp, one accent, hairlines.
+- **Signature.** **The bracket readout.** Every number that matters — Mana, your streak, your Guild place, a Gate timer — is set in brackets, `[ 42 ]`, tabular figures, mono-leaning. It's the one place the System's own typographic habit (already used in its pop-up text) is let onto an app page, deliberately and only there, so the app never feels like a different product from its own alerts.
+
+### 3.2 System windows (Mode A — pop-ups, Gate Pass, Penalty Zone, level-up, Arise)
+
+- **Product.** The System itself speaking: a notification from something that is watching and keeping score.
+- **Character.** *Tactical, immediate, absolute.* It states one fact and asks for one decision.
+- **World.** The same watchtower, but lit up: a HUD thrown onto the glass, not a page.
+- **Moments.** The whole window is the moment — this is Mode A's one exception to "quiet chrome", because the window's job is to be an alert, not a resting screen. The glow stays, but gets sharper and faster (§6, Visuals and Motion passes), not softer.
+- **Signature.** Already decided and correct, kept as-is: the glowing frame, the broken top highlight, Jost in brackets, the typing reveal (sped up, §6 Motion).
+
+> **Template check (skill's final checklist item):** could this be any gamified habit app with the name swapped? No — the bracket readout, the Ink world, the Jinwoo hero moment and the Gate/boss ambient effects all come from this product's own facts (the manhwa cast, the Mana ledger, the Gate types), not from a generic "productivity app" template.
+
+---
+
+## 4. Audit (unslop §"Signs of slop", applied to the current screens)
+
+Checked at 390×844 and 360×800, bridges both present and absent, 2026-11-19 and re-confirmed 2026-11-23. Grouped by the skill's own categories so each line has a named fix in §6.
+
+### Surfaces and color
+- Full-page manhwa paintings sit behind every app page, so lists float over noisy art with no fixed neutral ramp underneath → Layout + Visuals passes: art moves into hero-card moments only (§3.1)
+- No single neutral ramp: card backgrounds, the big "statgrid" card and plain rows each pick their own near-black → Color pass: the Ink ramp, one accent
+
+### Type
+- Three visual languages on one page: Jost titles, system-font body, ALL-CAPS tracked labels ("GOAL", "WARNING", "REWARD: 101 XP"), and bracketed System text, all on the same Quest/Gates pages → Copy + Type passes
+- Numbers aren't uniformly tabular (XP, Mana, timers each format differently) → Type pass
+
+### Icons
+- Mostly already a single line-art set (good) — a few places lean on raw emoji-style glyphs → Icons pass, finish the set
+
+### Spacing
+- Equal-looking rows (Status stat rows, Settings rows) have slightly different internal padding depending on which function generated them → Spacing pass, one 4px-scale pass over every page
+
+### Copy
+- "[Preparation of the Bearer]", green "GOAL", red "WARNING — … penalty", caps "REWARD" on an **app page** (Quest) — System-voice copy bleeding into Mode B → Copy pass: plain sentence-case copy on app pages; the bracket voice stays in Mode A only (and as the Signature detail in §3.1)
+- Empty states say nothing useful: "No shadows yet", "Nobody has cleared a day yet this week" with no next action → Copy pass
+
+### Components
+- "Status" is a character sheet (Strength 10, Vitality 10, Agility 10…) with no sense of "what do I do today" → Layout pass, replaced by the Today dashboard (§5)
+- Equal-weight buttons under the Daily Quest ("Status" / "Forge") with no primary → Details pass, one primary per screen
+- The companion's three fan buttons are visibly off the orb's centre line (confirmed bug, §1) → Details pass
+
+### Motion
+- Every pop-up uses the same flicker-in regardless of what it's telling you; typing speed is slow and uniform → Motion pass, timing from tokens.md, see §3.2
+- Near every tap fires a synthesized sound → separate from unslop (this is sound, not CSS motion) but the same instinct: fewer, meaningful cues (§6, Motion pass notes)
+
+### First run
+- First screen is an empty glowing frame for ~1s, then a cryptic line ("The Secret Quest"), with nothing saying what the app does → Layout + Copy passes (§5.3)
+
+---
+
+## 5. The shape of the result (what each pass is building toward)
+
+### 5.1 Information architecture
+- **Tabs:** Today · Quests · Gates · Guild · Hunter (Codex and Settings move inside Hunter) — decision D1.
+- **Today** replaces Status as the home: a greeting line, the hero moment (Jinwoo's form + ambient effect), the Daily Quest card as the primary action, a Mana gauge, an active-Gate card, a Guild-race card, the next-boss story card. One job per card, one primary action per screen (unslop Details pass).
+
+### 5.2 Ambient effects (the "moments", built as one small canvas-based particle engine, plain JS)
+| Preset | Where |
 |---|---|
-| **Canvas and surfaces** (dark only, decision D3) | Canvas `#0D0E11`. Card `#18191E`. Raised card `#202229`. Hairline `rgba(128,128,128,.16)` |
-| **Ink** | Primary `#F2F3F5`. Secondary at 62% opacity. Tertiary at 38% |
-| **Accents** (one per context) | Mana blue `#4DA3FF`, Gate amber `#FFB547`, Breach crimson `#FF4D5E`, Shadow violet `#9B6BFF`, Clear green `#3DDC84`, Lantern warm `#FFC27A` |
-| **Type** (Jost only, decision D2) | Title 32/700/−0.02em. Headline 22/600. Body 16/400/1.45. Callout 15. Section 13/600 caps +0.04em. Caption 12. All numbers use tabular figures |
-| **Spacing** | 4, 8, 12, 16, 20, 24, 32 |
-| **Radius** | Card 18, row 14, button 14, chip 10 |
-| **Motion** | Quick 120 ms. Standard 220 ms with `cubic-bezier(.16,1,.3,1)`. Page 320 ms. Only `transform` and `opacity` animate |
-| **Touch** | Minimum 48×48, 8 between targets. Press: scale .97 over 100 ms |
+| Mana motes | Today at rest, Mana card |
+| Embers / ash | Red Gate, Vulcan, level-up burst |
+| Frost | Baruka's Gate |
+| Blood mist | Penalty Zone, Mana under 20% |
+| Shadow smoke | Shadow Army, Arise, Codex shadows |
+| Gold dust | Daily Quest cleared, weekly crown |
+| None | The Lantern (always still), reduced-motion setting |
 
-### 5.2 Components
+Budget: under 120 particles, 30fps minimum over other apps, pauses when hidden, respects `prefers-reduced-motion` and a Settings switch — checked with the app's existing frame-rate probe (doc 13 reference).
 
-- Card, which can hold a hero image.
-- List row: leading icon, title, subtitle, trailing value or chevron.
-- Buttons: one primary per screen (filled); secondary (tinted); plain (text).
-- Progress ring.
-- Liquid gauge (Mana).
-- Stat bar.
-- Avatar stack (Guild).
-- Bottom sheet, for actions instead of new pages where possible.
-- Segmented control.
-- Toast.
-- Empty state: an illustration-style icon, one sentence, and one action.
-- Skeleton, for loading.
-- Tab bar.
-
-### 5.3 Icons
-
-One set of line-art SVG icons, at a 1.6 px stroke on a 24 px grid, drawn for this app: crystal, gate, blades, quest list, shadow, crown, flame, shield, frost, ember, Lantern. No emoji anywhere.
+### 5.3 First run
+Three plain-language intro lines → permissions with one reason each → starter quests → Drain apps → a live demo of the Gate Pass over Instagram → land on Today. No empty glowing frame before the player knows what the app is.
 
 ---
 
-## 6. Feature by feature
+## 6. The nine passes, in unslop's order
 
-### 6.1 Ambient effects (ash, ice, blood and more)
+Each pass runs across every screen before the next starts (skill §"Fix in nine passes"). Exact values come from `.claude/skills/unslop/references/tokens.md`, read against the Ink ramp and the brand's existing mana-blue accent.
 
-One small particle engine on a single `<canvas>` behind the content, plain JS, with presets:
+1. **Spacing** — everything onto the 4px scale; equal things get equal sizes (row heights, card padding); fixes the Audit's "Spacing" line.
+2. **Color** — the Ink ramp for every app-page surface (`#07080d` deepest, `#0b0d14` background, `#11141c` card, `#1a1e28` raised), hairlines at 8% of primary text, one accent (mana blue) used only for the primary action / selection / the one number that matters. System windows (Mode A) keep their glow deliberately — this pass does not touch them except to make the glow consistent (one accent-driven glow recipe instead of several).
+3. **Icons** — finish the single line-art set: 18px, 1.5 stroke, secondary/muted text color, fixed icon-column width.
+4. **Copy** — sentence case everywhere on app pages; System-voice brackets and caps removed from Mode B; empty states get one sentence plus one action; the bracket-readout signature applied to Mana/streak/timer figures (not as shouting caps, as a quiet typographic habit).
+5. **Type** — Jost for display and the bracket-readout figures; one clear body size scale; tabular figures everywhere a number can change; no more than two weights per screen.
+6. **Layout** — the Today dashboard (§5.1); first-run rebuilt (§5.3); Quest/Gates/Guild/Hunter restructured as cards with one primary action each; full-page art replaced by hero-card moments.
+7. **Details** — nested radius (card 16, row 10, button 10); one primary button per screen; the companion fan re-aligned to the orb's true centre with labels (also closes bug #3); stat "10/10/10" rows become bars with the one meaningful stat called out.
+8. **Visuals** — the ambient-effect engine (§5.2) wired to real states; the Guild board as the one cared-for chart (unslop's "one main chart" rule); no generated images needed (dashboards and app screens almost never need them, per `references/visuals.md` — Cheyme's own data and Jinwoo's forms are the visual, not a stock scene).
+9. **Motion** — one easing curve (`cubic-bezier(0.22, 1, 0.36, 1)` from tokens.md) across app pages; pop-up entrances sped up to 220–320ms with per-event accent (mana blue for a Drain gate, breach crimson for the Penalty Zone, gold for a level-up, violet for Arise); typing reveal roughly doubled in speed; no looping/pulsing motion anywhere except the deliberate ambient effects from pass 8.
 
-| Preset | Look | Where |
+Sound is called out separately (decision D5) since it isn't part of the unslop method, but follows the same instinct as pass 9: fewer cues, each one meaningful, no sound on every ordinary tap.
+
+---
+
+## 7. Checkpoints (phases, now mapped to passes + the browser/phone split from §2)
+
+| Checkpoint | Covers | Checked |
 |---|---|---|
-| **Mana motes** | Slow blue specks rising | Today at rest, Mana card |
-| **Embers / ash** | Orange sparks and grey ash drifting up, slight flicker | Red Gate, Vulcan, a level-up burst |
-| **Frost** | Fine snow drifting down, frost creeping in at the edges | Baruka's Gate (ice boss), cold streak days |
-| **Blood mist** | Dark red haze with slow droplets, a pulsing vignette | Penalty Zone, low Mana under 20% |
-| **Shadow smoke** | Violet smoke curling up from below | Shadow Army, Arise, Codex shadows |
-| **Gold dust** | Brief shimmer | Daily Quest cleared, weekly crown |
-| **None** | Still | **The Lantern** (always calm), reduced-motion setting |
+| **0 · Bugs** | §1, the three bugs | Phone, by log (recents-clear repro for the companion bug) |
+| **1 · Direction & tokens** | §3 written and agreed; tokens.md values picked for the Ink ramp + accent; a one-page style reference built in `index.html` itself | Browser only |
+| **2 · Today & navigation** | Passes 1, 6 (spacing, layout) for the new IA and Today dashboard | Browser at both viewports, bridges on/off, then phone |
+| **3 · First run** | Pass 6 continued (§5.3) | Phone walkthrough (fresh install) |
+| **4 · Remaining pages** | Passes 1–7 across Quests, Gates, Guild, Hunter, Settings | Browser, then phone |
+| **5 · Ambient effects** | Pass 8 | Browser, then phone frame-rate probe, reduced-motion, battery |
+| **6 · Pop-ups** | Passes 2, 4, 5, 9 applied to Mode A per §3.2 | Developer previews, both orientations |
+| **7 · Companion** | Pass 7 finish (native Kotlin) | Phone, following `system-window-ui` skill §4 |
+| **8 · Sound** | Decision D5 | Phone, by ear |
+| **9 · QA** | unslop's checklist (§8 below) + skill-driven checks: viewports, bridge-offline, friends build has no canon art, accessibility, performance | Both |
 
-Budget:
-- Under 120 particles at once, and 30 fps in pop-ups over other apps.
-- It pauses when the page is hidden.
-- It respects the phone's reduced-motion setting, and Settings has a switch for it.
-- It's measured with the existing frame-rate probe before release.
-
-### 6.2 App pages
-
-- **Quests:** the Daily Quest as clean rows with big tap targets. The "+" logs, a long-press opens details. The penalty note becomes one calm line. Forge is a secondary button.
-- **Gates:** large Gate cards with the boss portrait, length chips (15, 25, 45, 90 min) and one "Enter" button. An active Gate gets a full-screen focus view (timer, boss HP, embers).
-- **Guild:** the board as before, but with avatars and an animated rank change when someone moves. Raid and duels as cards.
-- **Hunter:** the form hero, stats as bars rather than a list of "10"s, the Shadow Army, then Codex and Settings rows.
-- **Settings:** grouped like iOS Settings, with an icon for each section.
-- **Backgrounds** (decision D4): the full-page paintings go. Manhwa art appears only *inside* hero cards (Today, Gate, Codex), cropped and dimmed, with the ambient effect over it.
-
-### 6.3 Pop-ups (keep the look, sharpen it)
-
-You like them, so the identity stays: glowing frame, Jost, brackets.
-
-- **Scannable in 2 seconds:** one headline line, one key number, one primary button. Secondary text drops to the second line.
-- **Faster:** entrance at 220 ms, and the flicker shortened to a single flash. Typing is about twice as fast, and a tap reveals everything at once.
-- **Clear buttons:** primary on the right and filled with glow; secondary as outlined text. Hold-to-enter keeps its fill ring.
-- **Per-event effects:** the Drain gate in blue, the Penalty Zone in blood mist, level-up in gold dust, Arise in shadow smoke, a Red Gate in embers.
-- **Readable:** text no smaller than 15 px, contrast at least 4.5:1, and the landscape layout kept.
-
-### 6.4 Sound (decision D5)
-
-The fewer sounds, the better they are. A palette of about 8, each tied to a meaning:
-
-- **Ambient:** window open, window close.
-- **Positive:** objective logged, quest cleared, level-up.
-- **Warning:** a Drain gate, the Penalty Zone.
-- **Shadows:** Arise.
-
-No sound on ordinary taps; haptics only there. One master volume plus a quiet mode, and sound follows the phone's silent mode.
-
-### 6.5 Copy (UX writing)
-
-Every screen says what it is and what to do in plain words. The System's voice (brackets, "Player") stays in pop-ups only. Short rewrites of every empty state, error and permission line.
-
-### 6.6 Companion (native)
-
-- **Fan:** buttons arc around the orb's real centre (not a crooked row), each with a short label under it ("Quest", "Lantern", "Open"), and 48 dp touch targets.
-- **Performance:** follow skill §4. The orb currently creates gradients on every frame; they get cached. Animators are cancelled when it detaches.
-- **Reliability:** the fixes in §2 (logged hide reasons, the self-correcting overlay state, re-show on restart).
+Design-review skills to pull in alongside unslop where useful: `design-skills:design-critique` (checkpoints 1 and 9), `design-skills:interaction-design` (5, 6), `design-skills:ux-writing` (2, 3), `design-skills:accessibility-audit` (9).
 
 ---
 
-## 7. Phases (each ends with screenshots for your approval before the next)
+## 8. Checklist (from `unslop`, plus this project's own)
 
-| Phase | What | Check |
-|---|---|---|
-| **0 · Bugs** | "I'm not okay" wired again; companion hide logging and the fix; fan alignment | On your phone: swipe from recents, reopen, the companion comes back; the Lantern opens from every page |
-| **1 · Design system** | Tokens, components, icons, the style guide page | You approve the style guide before any screen changes |
-| **2 · Today and navigation** | The dashboard, new tabs, page structure | Browser at 390×844 and 360×800, bridges on and off; then the phone |
-| **3 · First run** | Intro, permissions, first quests, Drain apps, live demo | A fresh install walkthrough on the phone |
-| **4 · Pages** | Quests, Gates (and the focus view), Guild, Hunter, Settings | Each page in the browser, then the phone |
-| **5 · Ambient effects** | The particle engine and presets, wired to states | Frame-rate probe, reduced-motion, battery check |
-| **6 · Pop-ups** | Timing, layout, buttons, per-event effects | Every window in the developer previews, portrait and landscape |
-| **7 · Companion** | The redesigned fan, cached drawing | On the phone over a few apps |
-| **8 · Sound** | The new palette, volume, quiet mode | Listen on the phone |
-| **9 · QA** | Full pass: viewports, bridge-offline, friends build (no canon), accessibility, performance | Checklist from skill §5 |
-
-Skills used along the way:
-- **Audit:** `design-skills:design-critique` (Phase 1 and 9).
-- **Motion:** `design-skills:interaction-design` (Phases 5 and 6).
-- **Copy:** `design-skills:ux-writing` (Phases 2 and 3).
-- **Accessibility:** `design-skills:accessibility-audit` (Phase 9).
+- [ ] The two directions (§3.1, §3.2) are written and every pass follows the right one for the screen it's on
+- [ ] Every spacing value is on the 4px scale; equal things are equal sizes
+- [ ] Icons, labels and numbers each sit in one aligned column
+- [ ] One tinted (Ink) ramp on app pages, three text roles, one accent with 4.5:1 contrast
+- [ ] No hue gradients, gradient text, glows or color blobs **on app pages**; System windows keep one consistent glow recipe
+- [ ] No emoji anywhere
+- [ ] One icon set, one size, one stroke
+- [ ] Type: Jost, a few sizes, weights 400–600, no uppercase tracked labels on app pages, tabular figures throughout
+- [ ] No exclamation marks, no trailing periods on short strings, no greeting headline, no unverified claims
+- [ ] Nested radii add up
+- [ ] A hero has a real moment (Jinwoo's form + ambient effect), never a filler image
+- [ ] The first screen is composed as a whole, no empty glowing-frame dead end
+- [ ] No looping or bouncy motion outside the deliberate ambient presets; one easing curve on app pages
+- [ ] Template check passed (§3, final line)
+- [ ] **Project-specific:** no emoji, no frameworks/bundlers added, bridges guarded with fallbacks, Jost only (no web fonts), friends build excludes `canon/`, 48px touch targets, `./gradlew testPersonalDebugUnitTest` still green
 
 ---
 
-## 8. What won't change
-
-- The game rules, Mana, Guild logic and server. This is presentation only, apart from the three bug fixes.
-- The System windows' identity.
-- No frameworks or build step.
-- Jost bundled, no web fonts.
-- The private art stays out of the friends build. Where the art is missing, the hero cards fall back cleanly to the ambient effect alone.
-
----
-
-## 9. Decisions for you (recommendation first)
+## 9. Decisions for you (unchanged from the previous draft, recommendation first)
 
 | # | Question | Recommended | Alternative |
 |---|---|---|---|
-| D1 | Tabs | **Today · Quests · Gates · Guild · Hunter** (Codex and Settings inside Hunter) | Keep Status · Quest · Gates · Codex · Settings |
-| D2 | Font | **Jost everywhere** (your new skill says so; this replaces the earlier "system font for body") | Jost for titles, system font for body |
-| D3 | Theme | **Dark only** (the skill lists light colours too, but the System is a dark world) | Dark and light |
-| D4 | Manhwa art | **Only inside hero cards**, no full-page wallpapers | Keep full-page backdrops, dimmed further |
+| D1 | Tabs | **Today · Quests · Gates · Guild · Hunter** | Keep Status · Quest · Gates · Codex · Settings |
+| D2 | Font | **Jost everywhere** | Jost for titles, system font for body |
+| D3 | Theme | **Dark only** (the Ink ramp, §3.1) | Dark and light |
+| D4 | Manhwa art | **Only inside hero-card moments** (§3.1, §5.1) | Keep full-page backdrops, dimmed further |
 | D5 | Sound | **About 8 sounds from a free CC0 pack** (needs downloading audio files; I'd ask before downloading) | Better synthesized sounds, no files |
+
+Say "as recommended" to take all five, or tell me which to change, and I'll start at Checkpoint 0.
