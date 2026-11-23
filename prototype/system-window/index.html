@@ -2500,6 +2500,286 @@ const setupDone = () => { try { return localStorage.getItem("cheyme.setup") === 
 
 const OVERLAY = param("overlay") === "1";
 
+/* =========================================================
+   STYLE REFERENCE (doc 14 Checkpoint 1): every token and component for the redesign, agreed once
+   before any real screen changes. Reachable only at ?styleguide=1; touches nothing else in the app.
+   Method: .claude/skills/unslop (CC BY 4.0, heydamir/unslop) — the Ink ramp, type scale, spacing
+   and radius steps below are unslop's tokens, picked for this app's two Directions (doc 14 §3).
+   The Mode A sample reuses the real .panel/.hdr/.body/.actions classes byte for byte, so the two
+   characters sit side by side exactly as they'll actually look, not as a redrawn mock.
+   ========================================================= */
+function renderStyleguide(){
+  document.title = "Cheyme — Style Reference";
+  const sw = (hex, name, sub) => `<div class="sw"><i style="background:${hex}"></i><div><b>${name}</b><span>${hex}${sub ? " · " + sub : ""}</span></div></div>`;
+  const ruler = v => `<div class="ruler"><i style="width:${v}px"></i><span>${v}</span></div>`;
+  const rad = v => `<div class="radsw" style="border-radius:${v}px"><span>${v}</span></div>`;
+  document.body.innerHTML = `<div class="sg">
+    <header class="sg-head">
+      <div class="sg-eyebrow">Doc 14 · Checkpoint 1</div>
+      <h1>Style Reference</h1>
+      <p>Every token this redesign uses, in one place, before any real screen changes. Built with the
+        <code>unslop</code> method (audit → direction → nine passes) layered under this project's own
+        System-window / app-page split. Nothing on this page is wired to the app; it's a reference only.</p>
+    </header>
+
+    <section>
+      <h2>Direction</h2>
+      <div class="sg-grid2">
+        <div class="sg-card">
+          <h3>App pages <span class="tag">Mode B</span></h3>
+          <dl>
+            <dt>Product</dt><dd>Blocks your Drain apps behind a Daily Quest and a Mana budget; lets you race friends on who shows up.</dd>
+            <dt>Character</dt><dd><em>Exacting, watchful, quietly relentless.</em></dd>
+            <dt>World</dt><dd>A night watchtower over a dungeon city — dark stone, crystal light, a ledger kept by hand.</dd>
+            <dt>Moments</dt><dd>The Jinwoo hero card with its ambient effect; the Guild's weekly chart. Everything else stays quiet.</dd>
+            <dt>Signature</dt><dd>The bracket readout — <span class="br">[ 42 ]</span> — on every number that matters.</dd>
+          </dl>
+        </div>
+        <div class="sg-card sg-cardA">
+          <h3>System windows <span class="tag tagA">Mode A</span></h3>
+          <dl>
+            <dt>Product</dt><dd>The System itself speaking — a notification from something that is watching and keeping score.</dd>
+            <dt>Character</dt><dd><em>Tactical, immediate, absolute.</em></dd>
+            <dt>World</dt><dd>The same watchtower, but lit up: a HUD thrown onto the glass, not a page.</dd>
+            <dt>Moments</dt><dd>The whole window is the moment. This is Mode A's one exception to quiet chrome.</dd>
+            <dt>Signature</dt><dd>The glowing frame, broken top highlight, Jost in brackets, the typing reveal — kept, sharpened.</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Color — the Ink ramp</h2>
+      <p class="sg-note">One neutral ramp for every app-page surface. The accent (mana blue, already the app's own) is used rarely — the primary action, the selection, the one number that matters. System windows keep their glow on top of the same ramp; this pass doesn't flatten them.</p>
+      <div class="sg-swatches">
+        ${sw("#07080d", "Deepest surface", "sidebar, tab bar")}
+        ${sw("#0b0d14", "Page background")}
+        ${sw("#11141c", "Card")}
+        ${sw("#1a1e28", "Raised", "active row, input")}
+        ${sw("rgba(238,240,245,.08)", "Hairline", "border between rows")}
+      </div>
+      <div class="sg-swatches">
+        ${sw("#eef0f5", "Primary text")}
+        ${sw("#a3a9b8", "Secondary text")}
+        ${sw("#7a8296", "Muted text / icons")}
+        ${sw("#0a84ff", "Accent — mana blue", "this app's existing blue")}
+      </div>
+      <div class="sg-swatches">
+        ${sw("#4cc38a", "Positive")}
+        ${sw("#e5484d", "Negative")}
+        ${sw("#9b6bff", "Shadow violet", "a moment accent, not chrome")}
+        ${sw("#ffb547", "Gate amber", "a moment accent, not chrome")}
+      </div>
+    </section>
+
+    <section>
+      <h2>Type — Jost everywhere</h2>
+      <p class="sg-note">Sentence case everywhere on app pages, including section headers — unslop calls uppercase tracked labels a sign of slop, which overrides this project's older "caps section header" habit. System windows keep their own bracketed, typed-out voice.</p>
+      <div class="sg-type">
+        <div class="t-title">Status</div><span>Title · 32/600 · −0.02em</span>
+        <div class="t-headline">Night Shift</div><span>Headline · 22/600</span>
+        <div class="t-body">Clear your Daily Quest to earn Mana. Mana buys time in your Drain apps.</div><span>Body · 16/400 · 1.45</span>
+        <div class="t-callout">4 Hunters · week of 16 Nov</div><span>Callout · 15/400</span>
+        <div class="t-section">Shadow army</div><span>Section · 13/600 · sentence case, not caps</span>
+        <div class="t-caption">Updated 2 min ago</div><span>Caption · 12–13/400, muted</span>
+        <div class="t-bracket">[ 1,248 ]</div><span>Bracket readout — tabular, the one Mode-A habit let onto a page</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Spacing</h2>
+      <p class="sg-note">Everything on the 4px scale. Inside a control 4–12, between rows 2–8, between groups 12–24, between sections 32–64.</p>
+      <div class="sg-rulers">${[4,8,12,16,20,24,32,40,48,64].map(ruler).join("")}</div>
+    </section>
+
+    <section>
+      <h2>Radius</h2>
+      <div class="sg-rad">${rad(10)}${rad(14)}${rad(16)}${rad(20)}</div>
+      <p class="sg-note">Row / input / button 8–10 · Card 12–16 · Panel or window 14–20. Nested radius: inner = outer − padding, never below 4.</p>
+    </section>
+
+    <section>
+      <h2>Components</h2>
+      <div class="sg-row">
+        <button class="sgb sgb-pri">Clear the Daily Quest</button>
+        <button class="sgb sgb-sec">Forge a quest</button>
+        <button class="sgb sgb-plain">Not now</button>
+      </div>
+
+      <div class="sg-row">
+        <div class="sg-listrow">
+          <span class="sg-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></span>
+          <div class="sg-lt"><b>Night Shift</b><span>4 Hunters · 2nd place this week</span></div>
+          <svg class="sg-chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </div>
+      </div>
+
+      <div class="sg-row sg-row3">
+        <div class="sg-hero">
+          <div class="sg-motes"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="sg-herotext"><b>Reawakened</b><span>Level 6</span></div>
+          <div class="sg-herocap">Hero moment — ambient effect placeholder, built for real in Checkpoint 5</div>
+        </div>
+        <div class="sg-ring">
+          <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="none" stroke="rgba(238,240,245,.1)" stroke-width="7"/>
+            <circle cx="40" cy="40" r="34" fill="none" stroke="#0a84ff" stroke-width="7" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="64" transform="rotate(-90 40 40)"/></svg>
+          <div class="sg-ringlabel"><b>2/4</b><span>Daily Quest</span></div>
+        </div>
+        <div class="sg-gauge">
+          <div class="sg-gaugefill" style="height:62%"></div>
+          <div class="sg-gaugelabel"><b>[ 42 ]</b><span>Mana</span></div>
+        </div>
+      </div>
+
+      <div class="sg-row">
+        <div class="sg-seg"><button class="on">This week</button><button>Focus</button><button>Season</button></div>
+      </div>
+
+      <div class="sg-row">
+        <div class="sg-empty">
+          <span class="sg-ic sg-ic-lg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2a5 5 0 0 1 5 5v2a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5zM4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg></span>
+          <b>No shadows yet</b><span>Defeat a boss, then extract its shadow.</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Mode A, for comparison</h2>
+      <p class="sg-note">The real pop-up classes, unmodified — so the two characters sit side by side exactly as they'll look, not as a redrawn mock.</p>
+      <div class="sg-moderow">
+        <div class="sg-modeA">
+          <div class="panel" style="position:static;width:min(380px,100%)">
+            <div class="hdr"><div class="icon"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M20 10v13" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="20" cy="29" r="2.2" fill="#fff"/></svg></div>
+              <div class="title">NOTIFICATION</div></div>
+            <div class="body"><p>[You have <em>leveled up</em>!]</p><p style="opacity:.9">Lv. 5 → 6</p></div>
+            <div class="actions"><button class="btn show">Status</button></div>
+          </div>
+        </div>
+        <div class="sg-modeB">
+          <div class="sg-card" style="max-width:340px">
+            <h3 style="margin-bottom:8px">Level up</h3>
+            <p class="t-body" style="margin:0">You reached Level 6. 3 stat points to spend.</p>
+            <button class="sgb sgb-pri" style="margin-top:16px;width:100%">View Hunter</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Checklist (unslop + project rules)</h2>
+      <ul class="sg-check">
+        <li>The two Directions are written and every pass follows the right one for the screen it's on</li>
+        <li>Every spacing value is on the 4px scale; equal things are equal sizes</li>
+        <li>One Ink ramp on app pages, three text roles, one accent at 4.5:1 contrast</li>
+        <li>No hue gradients, gradient text, glows or color blobs on app pages — System windows keep one consistent glow</li>
+        <li>No emoji anywhere; one icon set, one size, one stroke</li>
+        <li>Jost everywhere; sentence case on app pages; tabular figures throughout</li>
+        <li>No exclamation marks, no trailing periods on short strings, no greeting headline</li>
+        <li>Nested radii add up; a hero has a real moment, never filler</li>
+        <li>No looping or bouncy motion outside the deliberate ambient presets</li>
+        <li>Project: no frameworks/bundlers, bridges guarded, Jost only, friends build excludes canon/, 48px targets</li>
+      </ul>
+    </section>
+  </div>`;
+
+  const css = document.createElement("style");
+  css.textContent = `
+    html,body{overflow:visible}
+    .sg{position:fixed;inset:0;overflow-y:auto;background:#0b0d14;color:#eef0f5;font-family:Jost,system-ui,sans-serif;
+      padding:28px 20px 80px;-webkit-user-select:text;user-select:text}
+    .sg *{box-sizing:border-box}
+    .sg code{font-family:ui-monospace,Menlo,monospace;background:#1a1e28;padding:1px 6px;border-radius:4px;font-size:.9em}
+    .sg-head{max-width:720px;margin:0 auto 40px}
+    .sg-eyebrow{font:500 13px/18px Jost;color:#7a8296;margin-bottom:6px}
+    .sg h1{font:600 32px/1.15 Jost;letter-spacing:-.02em;margin-bottom:12px}
+    .sg-head p{font:400 16px/1.45 Jost;color:#a3a9b8}
+    .sg section{max-width:720px;margin:0 auto 48px}
+    .sg h2{font:600 22px/1.2 Jost;margin-bottom:6px}
+    .sg-note{font:400 15px/20px Jost;color:#a3a9b8;margin-bottom:16px}
+    .sg-grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media (max-width:600px){.sg-grid2{grid-template-columns:1fr}}
+    .sg-card{background:#11141c;border-radius:16px;padding:20px}
+    .sg-cardA{background:linear-gradient(180deg,rgba(7,18,34,.6),rgba(3,10,22,.7));border:1px solid rgba(226,238,255,.18)}
+    .sg-card h3{font:600 18px/1.2 Jost;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+    .tag{font:600 11px/16px Jost;color:#7a8296;background:rgba(238,240,245,.08);padding:1px 8px;border-radius:6px}
+    .tagA{color:#9fd3ff;background:rgba(70,160,255,.16)}
+    .sg-card dt{font:600 13px/18px Jost;color:#7a8296;margin-top:12px}
+    .sg-card dt:first-child{margin-top:0}
+    .sg-card dd{font:400 15px/21px Jost;color:#eef0f5}
+    .br{font:600 1em/1 Jost;letter-spacing:.02em;color:#0a84ff;font-variant-numeric:tabular-nums}
+    .sg-swatches{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+    .sw{display:flex;align-items:center;gap:10px;background:#11141c;border-radius:12px;padding:8px 14px 8px 8px}
+    .sw i{width:36px;height:36px;border-radius:9px;flex:none;box-shadow:inset 0 0 0 1px rgba(238,240,245,.12)}
+    .sw b{display:block;font:500 14px/18px Jost}
+    .sw span{display:block;font:400 12px/16px Jost;color:#7a8296}
+    .sg-type{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px 16px}
+    .sg-type span{font:400 12px/16px Jost;color:#7a8296;text-align:right}
+    .t-title{font:600 32px/1.15 Jost;letter-spacing:-.02em}
+    .t-headline{font:600 22px/1.2 Jost}
+    .t-body{font:400 16px/1.45 Jost;max-width:420px}
+    .t-callout{font:400 15px/20px Jost;color:#a3a9b8}
+    .t-section{font:600 13px/18px Jost}
+    .t-caption{font:400 13px/18px Jost;color:#7a8296}
+    .t-bracket{font:600 20px/1 Jost;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:#0a84ff}
+    .sg-rulers{display:flex;flex-direction:column;gap:8px}
+    .ruler{display:flex;align-items:center;gap:10px}
+    .ruler i{display:block;height:10px;background:#0a84ff;border-radius:2px}
+    .ruler span{font:400 13px/18px Jost;color:#7a8296}
+    .sg-rad{display:flex;gap:16px;margin-bottom:10px}
+    .radsw{width:72px;height:72px;background:#1a1e28;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(238,240,245,.1)}
+    .radsw span{font:400 12px/16px Jost;color:#7a8296}
+    .sg-row{margin-bottom:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
+    .sg-row3{align-items:stretch}
+    .sgb{font:500 15px/20px Jost;border:0;border-radius:10px;padding:12px 20px;cursor:pointer}
+    .sgb-pri{background:#0a84ff;color:#fff}
+    .sgb-sec{background:#1a1e28;color:#eef0f5}
+    .sgb-plain{background:transparent;color:#0a84ff;padding:12px 8px}
+    .sg-listrow{display:flex;align-items:center;gap:12px;background:#11141c;border-radius:14px;padding:14px 16px;width:100%;max-width:420px}
+    .sg-ic{width:32px;height:32px;border-radius:8px;background:rgba(10,132,255,.16);color:#0a84ff;display:grid;place-items:center;flex:none}
+    .sg-ic svg{width:18px;height:18px}
+    .sg-ic-lg{width:44px;height:44px;background:rgba(238,240,245,.08);color:#7a8296}
+    .sg-ic-lg svg{width:22px;height:22px}
+    .sg-lt{flex:1;display:flex;flex-direction:column;gap:2px}
+    .sg-lt b{font:500 16px/20px Jost}
+    .sg-lt span{font:400 13px/18px Jost;color:#7a8296}
+    .sg-chev{width:8px;height:14px;color:#7a8296;flex:none}
+    .sg-hero{position:relative;flex:1;min-width:180px;background:#11141c;border-radius:16px;padding:16px;overflow:hidden;min-height:140px;display:flex;flex-direction:column;justify-content:flex-end}
+    .sg-motes{position:absolute;inset:0}
+    .sg-motes i{position:absolute;width:3px;height:3px;border-radius:50%;background:#0a84ff;box-shadow:0 0 6px 1px rgba(10,132,255,.8);opacity:0;animation:sgmote 4s ease-in infinite}
+    .sg-motes i:nth-child(1){left:20%;animation-delay:0s} .sg-motes i:nth-child(2){left:40%;animation-delay:.7s}
+    .sg-motes i:nth-child(3){left:55%;animation-delay:1.4s} .sg-motes i:nth-child(4){left:70%;animation-delay:2.1s}
+    .sg-motes i:nth-child(5){left:30%;animation-delay:2.8s} .sg-motes i:nth-child(6){left:82%;animation-delay:3.4s}
+    @keyframes sgmote{0%{bottom:0;opacity:0}15%{opacity:.9}100%{bottom:100%;opacity:0}}
+    .sg-herotext{position:relative;display:flex;align-items:baseline;gap:8px}
+    .sg-herotext b{font:600 18px/22px Jost}
+    .sg-herotext span{font:400 13px/18px Jost;color:#a3a9b8}
+    .sg-herocap{position:relative;font:400 11px/14px Jost;color:#7a8296;margin-top:6px}
+    .sg-ring{flex:none;width:140px;background:#11141c;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px}
+    .sg-ring svg{width:72px;height:72px}
+    .sg-ringlabel{text-align:center}
+    .sg-ringlabel b{display:block;font:600 17px/22px Jost;font-variant-numeric:tabular-nums}
+    .sg-ringlabel span{font:400 12px/16px Jost;color:#7a8296}
+    .sg-gauge{position:relative;flex:none;width:72px;background:#11141c;border-radius:16px;overflow:hidden;display:flex;align-items:flex-end}
+    .sg-gaugefill{width:100%;background:linear-gradient(180deg,#4dabff,#0a84ff)}
+    .sg-gaugelabel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+    .sg-gaugelabel b{font:600 14px/18px Jost;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4);font-variant-numeric:tabular-nums}
+    .sg-gaugelabel span{font:400 11px/14px Jost;color:rgba(255,255,255,.8)}
+    .sg-seg{display:inline-flex;background:#11141c;border-radius:10px;padding:3px;gap:2px}
+    .sg-seg button{font:500 14px/28px Jost;color:#a3a9b8;background:transparent;border:0;border-radius:8px;padding:0 16px;cursor:pointer}
+    .sg-seg button.on{background:#232732;color:#eef0f5}
+    .sg-empty{background:#11141c;border-radius:16px;padding:32px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+    .sg-empty b{font:500 16px/20px Jost}
+    .sg-empty span{font:400 14px/19px Jost;color:#7a8296;max-width:260px}
+    .sg-moderow{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+    .sg-modeA{flex:1;min-width:280px;background:#02040a;border-radius:16px;padding:24px;display:flex;justify-content:center}
+    .sg-modeB{flex:1;min-width:280px;display:flex}
+    .sg-check{list-style:none;display:flex;flex-direction:column;gap:10px}
+    .sg-check li{font:400 15px/20px Jost;color:#eef0f5;padding-left:28px;position:relative}
+    .sg-check li::before{content:"";position:absolute;left:0;top:3px;width:16px;height:16px;border-radius:5px;border:1.5px solid #7a8296}
+  `;
+  document.head.appendChild(css);
+}
+
 /* The phone keeps this page loaded between pop-ups and calls these instead of reloading it. */
 window.systemOpen = q => {
   params = new URLSearchParams(q);
@@ -2512,6 +2792,10 @@ window.systemIdle = () => {
   state.visible = false; state.closing = false;
   win.classList.remove("on", "off");
 };
+if (param("styleguide") === "1") {
+  // Checkpoint 1 (doc 14): a reference page only, wired to nothing else. See renderStyleguide() above.
+  renderStyleguide();
+} else {
 seed();
 if (OVERLAY){
   // Opened by the Android overlay service on top of another app: no dock, no gate, transparent page.
@@ -2533,6 +2817,7 @@ if (OVERLAY){
     A.init(); e.currentTarget.remove(); show("secret");
   }, { once: true });
   resize(); requestAnimationFrame(frame);
+}
 }
 </script>
 </body>
