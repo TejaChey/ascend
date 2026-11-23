@@ -189,6 +189,13 @@ const Engine = (() => {
     return t;
   }
   function archive(id) { const t = S.trackables.find(x => x.id === id); if (t) { t.lifecycle = "archived"; record("archived", { id }); save(); } }
+  /** Onboarding only: nudge a trackable's target by one step, bounded so it can't go to zero or absurd. */
+  function setTarget(id, dir) {
+    const t = S.trackables.find(x => x.id === id); if (!t) return;
+    const m = t.measurement; if (m.type === "boolean" || m.type === "checklist") return;
+    const step = m.step || 1;
+    m.target = Math.max(step, Math.min(step * 20, m.target + dir * step)); save();
+  }
   function allocate(stat) {  // spend a free point (manhwa-style + button)
     if (S.player.freePoints <= 0) return false;
     S.player.freePoints--; const need = Math.pow(displayStat(stat) - 9, 2) - (S.player.statPoints[stat] || 0);
@@ -205,6 +212,6 @@ const Engine = (() => {
     clearedToday: () => !!day().cleared,
     levelInfo, displayStat, credit, progressText, todaysObjectives, split, impactPreview,
     isDue: (spec, d = new Date()) => isDue({ lifecycle: "active", ...spec }, d),
-    log, create, archive, allocate, reset, dayKey, isTrial, value: id => day().values[id],
+    log, create, archive, setTarget, allocate, reset, dayKey, isTrial, value: id => day().values[id],
   };
 })();

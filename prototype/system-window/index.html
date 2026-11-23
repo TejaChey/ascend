@@ -965,6 +965,15 @@ function frame(now){
    anime's format (brackets, emphasis words in bold italic).
    ========================================================= */
 const V = {
+  intro1: { label: "What Cheyme does", title: "NOTIFICATION", accent: [70,160,255],
+    html: `<p>[Cheyme watches the apps that drain you —</p><p>Instagram, YouTube, X.]</p>`,
+    buttons: () => [["Continue", () => show("intro2")]] },
+  intro2: { label: "How it works", title: "NOTIFICATION", accent: [70,160,255],
+    html: `<p>[Clear your Daily Quest to earn <em>Mana</em>.</p><p>Mana buys you time in those apps.]</p>`,
+    buttons: () => [["Continue", () => show("intro3")]] },
+  intro3: { label: "If you miss a day", title: "NOTIFICATION", accent: [255,190,110],
+    html: `<p>[Miss a day, and the System pushes back.</p><p>Need a break? The <em>Lantern</em> pauses everything.]</p>`,
+    buttons: () => [["Continue", () => show("secret")]] },
   secret: { label: "Secret Quest", title: "NOTIFICATION", accent: [70,160,255],
     html: `<p class="center">[The Secret Quest:</p><p class="center"><em>“The Courage to Begin.”</em>]</p>`,
     bigcheck: true, buttons: () => [["Continue", () => show("player")]] },
@@ -1091,6 +1100,17 @@ const V = {
   setup: { hidden: true, title: "THE CONTRACT", accent: [70,160,255], noType: true,
     html: setupHtml, after: bindSetup,
     buttons: () => setupReady() ? [["Begin", beginSystem]] : [] },
+  /* First run (doc 14 §5.3), after permissions: three short steps, each a single plain decision. */
+  onboardQuests: { label: "Your first Daily Quest", title: "NOTIFICATION", accent: [70,160,255],
+    html: onboardQuestsHtml, after: bindOnboardQuests,
+    buttons: () => [["Looks good", () => show("onboardDrain")]] },
+  onboardDrain: { label: "Your Drain apps", title: "NOTIFICATION", accent: [70,160,255],
+    html: () => `<p>[Which apps pull you back in most?]</p>${drainHtml()}`, after: bindDrain,
+    buttons: () => [["Continue", () => show("onboardDemo")]] },
+  onboardDemo: { label: "See it happen", title: "NOTIFICATION", accent: [70,160,255],
+    html: `<p>[One more thing.]</p><p>[Open Instagram, YouTube or X now — the System will meet you there.]</p>`,
+    buttons: () => [["Start", () => { if (window.Setup?.test) Setup.test("drain"); show("arrived"); }],
+                     ["Skip for now", () => show("arrived")]] },
   lantern: { label: "Lantern", title: "THE LANTERN", accent: [255,190,110], noType: true, calm: true,
     html: () => OVERLAY ? lanternHtml() : lanternPageHtml(), after: bindLantern,
     buttons: () => OVERLAY ? [["Close", () => null]] : [] },   // a page needs no Close: the tab bar is right there
@@ -1626,7 +1646,7 @@ function armyHtml(){
        <div class="ls">Defeat a boss, then extract its shadow</div></div></div>`}</div>`;
 }
 /* ---------- Today (doc 14 §5.1): the home dashboard. One job per card, one primary action. ---------- */
-function todayQuestCard(){
+function todayQuestCard(tip){
   const objs = Engine.todaysObjectives(), m = mana();
   if (!objs.length) return `<div class="todaycard tap" data-go-quest><div class="todaycard-body"><b>Daily Quest</b>
     <span class="ls">No objectives are due today. Forge one to begin.</span></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`;
@@ -1636,38 +1656,41 @@ function todayQuestCard(){
   return `<div class="todaycard tap" data-go-quest>
     <div class="todayring" style="--pct:${pct}deg"><span>${done}/${total}</span></div>
     <div class="todaycard-body"><b>${cleared ? "Daily Quest cleared" : "Daily Quest"}</b>
-      <span class="ls">${cleared ? "Back tomorrow at 04:00" : next ? `Next: ${esc(next.name)}` : "Finishing up…"}</span></div>
+      <span class="ls">${tip || (cleared ? "Back tomorrow at 04:00" : next ? `Next: ${esc(next.name)}` : "Finishing up…")}</span></div>
     <svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`;
 }
-function todayManaCard(){
+function todayManaCard(tip){
   const m = mana(), pct = Math.max(0, Math.min(100, Math.round(m.crystals / Math.max(1, m.allowance) * 100)));
-  const sub = m.lantern ? "The Lantern is lit — nothing is spending" : m.penalty ? "Penalty Zone — clear the Daily Quest to unseal" : `of ${m.allowance} today`;
+  const sub = tip || (m.lantern ? "The Lantern is lit — nothing is spending" : m.penalty ? "Penalty Zone — clear the Daily Quest to unseal" : `of ${m.allowance} today`);
   return `<div class="todaycard tap" data-go-mana>
     <div class="todaygauge ${m.penalty ? "low" : pct <= 20 ? "low" : pct <= 50 ? "warn" : ""}"><i style="height:${pct}%"></i></div>
     <div class="todaycard-body"><b class="br">[ ${m.crystals} ]</b><span class="ls">Mana · ${sub}</span></div></div>`;
 }
-function todayGateCard(){
+function todayGateCard(tip){
   const a = Gates.state.active;
   if (!a) return `<div class="todaycard tap" data-go-gates><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="12" rx="6" ry="9"/><path d="M12 6c2 2 2 10 0 12M12 6c-2 2-2 10 0 12"/></svg></span>
-    <div class="todaycard-body"><b>Enter a Gate</b><span class="ls">A focus session. Drain apps stay sealed.</span></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`;
+    <div class="todaycard-body"><b>Enter a Gate</b><span class="ls">${tip || "A focus session. Drain apps stay sealed."}</span></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`;
   return `<div class="todaycard tap" data-go-dungeon><span class="portal lg" style="--rk:${activeRgb().join(",")}"></span>
     <div class="todaycard-body"><b>${esc(Gates.TYPES[a.type].name)}</b><span class="ls">${clock(Gates.remainingMs())} left · ${esc(Gates.cast(a.boss).name)}</span></div>
     <svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`;
 }
-function todayStoryCard(){
+function todayStoryCard(tip){
   const nb = Gates.nextBoss();
   return `<div class="todaycard tap" data-go-story data-boss="${esc(nb.id)}">${por(nb, Gates.RED, "round")}
-    <div class="todaycard-body"><b>${esc(nb.name)}</b><span class="ls">${esc(nb.represents)}</span></div>
+    <div class="todaycard-body"><b>${esc(nb.name)}</b><span class="ls">${tip || esc(nb.represents)}</span></div>
     <svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`;
 }
+/* A one-time pass of tips (doc 14 §5.3 step 6): the first time Today ever renders, card subtitles explain
+   themselves instead of showing their real value. Normal content returns on the very next render. */
 function todayHtml(){
   const L = Engine.levelInfo();
+  let first = false; try { first = !localStorage.getItem("cheyme.todayTips"); localStorage.setItem("cheyme.todayTips", "1"); } catch {}
   return `${heroHtml(L)}${watcherBanner()}
-    <p class="sechead">Daily Quest</p><div class="group">${todayQuestCard()}</div>
-    <p class="sechead">Mana</p><div class="group">${todayManaCard()}</div>
-    <p class="sechead">Gate</p><div class="group">${todayGateCard()}</div>
+    <p class="sechead">Daily Quest</p><div class="group">${todayQuestCard(first ? "Tap to log progress and clear it" : null)}</div>
+    <p class="sechead">Mana</p><div class="group">${todayManaCard(first ? "Drain apps cost Mana per minute" : null)}</div>
+    <p class="sechead">Gate</p><div class="group">${todayGateCard(first ? "A focused session, Drain apps sealed" : null)}</div>
     ${guildCardHtml()}
-    <p class="sechead">Next boss</p><div class="group">${todayStoryCard()}</div>`;
+    <p class="sechead">Next boss</p><div class="group">${todayStoryCard(first ? "Defeat bosses to grow your Shadow Army" : null)}</div>`;
 }
 function bindToday(){
   bindWatcher(); checkWatcher();
@@ -2250,6 +2273,10 @@ function drainHtml(){
     <div class="msg" id="dMsg">${esc(DR.msg)}</div></div>`;
 }
 function bindDrain(){
+  // drainHtml() falls back to one line with none of these elements when there's no bridge (the browser,
+  // or now also onboardDrain reached before setup finishes). Bug found 2026-11-23: this threw instead
+  // of guarding, same as drainHtml's own guard (skill rule: bridges never throw, they fall back quietly).
+  if (!window.System?.drainList) return;
   const say = m => { DR.msg = m; rerender(); };
   body.querySelectorAll("[data-rm]").forEach(el => el.onclick = () => { System.removeDrain(el.dataset.rm); fx("click"); say("[Removal requested. It takes effect in 72 hours.]"); });
   body.querySelectorAll("[data-cancel]").forEach(el => el.onclick = () => { System.cancelRemoveDrain(el.dataset.cancel); fx("check"); say("[Kept on your list.]"); });
@@ -2440,13 +2467,28 @@ function bindSetup(){ body.querySelectorAll("[data-grant]").forEach(el => el.onc
 function beginSystem(){
   Setup.start();
   try { localStorage.setItem("cheyme.setup", "1"); } catch {}
-  show("arrived");
+  show("onboardQuests");
+}
+/* Your first Daily Quest (doc 14 §5.3 step 3): the starter quests are already seeded, named here with
+   their amounts adjustable, so day one is never a silent mystery. */
+function onboardQuestsHtml(){
+  const ts = Engine.state.trackables.filter(t => t.lifecycle === "active");
+  return `<p class="center">[Your first Daily Quest:]</p><div class="scroll">
+    ${ts.map(t => { const m = t.measurement, adjustable = m.type !== "boolean" && m.type !== "checklist";
+      return `<p class="row" style="cursor:default" data-id="${t.id}"><span class="lab">${esc(t.name)}</span>
+        <span style="display:flex;align-items:center;gap:8px"><span class="n">${m.type === "boolean" ? "once" : `${m.target} ${esc(m.unit || "")}`}</span>
+        ${adjustable ? `<span class="opts"><span class="opt" data-adj="-1">−</span><span class="opt" data-adj="1">+</span></span>` : ""}</span></p>`; }).join("")}
+    </div><p class="center dim" style="margin-top:.6em;font-size:.78em">[Change these anytime with Forge a Quest.]</p>`;
+}
+function bindOnboardQuests(){
+  body.querySelectorAll("[data-adj]").forEach(el => el.onclick = () => {
+    fx("click"); Engine.setTarget(el.closest("[data-id]").dataset.id, +el.dataset.adj); rerender(); });
 }
 /* The app came back to the front (e.g. from a settings screen): refresh the setup ticks. */
 window.systemResume = () => { publishCard(); if (cur === "setup" || cur === "settings" || cur === "guild") rerender(); if (!claimRaids()) guildAlert(); };
 /* Android Back: close the window back to Status; at Status, let the app go to the background. */
 window.systemBack = () => {
-  if (state.visible && !["setup", "secret", "player"].includes(cur)) { close(); return true; }
+  if (state.visible && !["intro1", "intro2", "intro3", "setup", "secret", "player", "onboardQuests", "onboardDrain", "onboardDemo"].includes(cur)) { close(); return true; }
   if (state.visible) return false;
   if (pageKey && TAB(pageKey) !== pageKey) { show(TAB(pageKey)); return true; }
   if (pageKey && pageKey !== "status") { show("status"); return true; }
@@ -2573,7 +2615,8 @@ document.querySelectorAll(".nav").forEach(b => b.onclick = () => {
 // lost its handler when the app moved onto pages in 98bc364, and nothing reconnected it).
 document.getElementById("lanternBtn").onclick = () => { fx("click"); lightLantern(); };
 // Developer previews (Settings): every window, including the ones that appear over other apps.
-const PREVIEW = ["arise", "drain", "encounter", "passend", "pzone", "mana", "secret", "player", "arrived", "penalty", "levelup", "forge", "fuel", "body", "lantern"];
+const PREVIEW = ["arise", "drain", "encounter", "passend", "pzone", "mana", "secret", "player", "arrived", "penalty", "levelup", "forge", "fuel", "body", "lantern",
+  "intro1", "onboardQuests", "onboardDrain", "onboardDemo"];
 const setupDone = () => { try { return localStorage.getItem("cheyme.setup") === "1"; } catch { return false; } };
 
 const OVERLAY = param("overlay") === "1";
@@ -2889,10 +2932,10 @@ if (OVERLAY){
   // permissions; after that it opens on Status, or on the setup if something was revoked.
   document.body.classList.add("app"); document.getElementById("gate").remove();
   A.init(); resize(); requestAnimationFrame(frame);
-  show(!setupDone() ? "secret" : setupReady() ? "status" : "setup");
+  show(!setupDone() ? "intro1" : setupReady() ? "status" : "setup");
 } else {
   document.getElementById("gate").addEventListener("click", e => {
-    A.init(); e.currentTarget.remove(); show("secret");
+    A.init(); e.currentTarget.remove(); show("intro1");
   }, { once: true });
   resize(); requestAnimationFrame(frame);
 }
