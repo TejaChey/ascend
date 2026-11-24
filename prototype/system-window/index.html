@@ -162,28 +162,36 @@ body.paged #page{display:block}
 #pgBody .xpbar i{border-radius:2px;background:rgb(var(--tint));box-shadow:none}
 #pgBody .stat{min-height:44px;font-size:17px;border-bottom:.5px solid var(--sep);padding:6px 0;margin:0}
 #pgBody .stat:last-of-type{border-bottom:0}
-#pgBody .plus{height:30px;width:30px;border-radius:15px;border:0;background:rgba(var(--tint),.2);color:rgb(var(--tint));text-shadow:none;font:600 17px var(--sys);flex:none}
+#pgBody .plus{height:30px;width:30px;border-radius:15px;border:0;background:rgba(var(--tint),.2);color:rgb(var(--tint));text-shadow:none;font:600 17px var(--sys);flex:none;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.22)}
 /* Hunter's ability strips (doc 14 §5.1 card language, "all in cards you can scroll horizontally"):
    one card per stat, shadow or trophy — an icon/portrait up top, a bracket value, its detail below.
-   Three strips (Stats, Shadow Army, Trophies) share this one card shape so the page reads as one system. */
+   Each card carries its own colour (--rgb, one of GCOL's six) so the strip reads as alive, not a grey
+   list; liquid-glass (blur + a soft gradient border) is the same recipe as site/index.html's landing
+   page, just re-themed per card instead of an SVG displacement filter, which WebView renders badly. */
 #pgBody .hscroll{display:flex;gap:12px;padding:14px 16px 18px;margin:0 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;
   scroll-snap-type:x proximity;scrollbar-width:none}
 #pgBody .hscroll::-webkit-scrollbar{display:none}
-#pgBody .hcard{flex:none;width:144px;scroll-snap-align:start;background:var(--material);border-radius:18px;
-  padding:14px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+#pgBody .hcard{--rgb:var(--tint);flex:none;width:144px;scroll-snap-align:start;position:relative;overflow:hidden;
+  background:radial-gradient(120% 130% at 50% -12%,rgba(var(--rgb),.32),transparent 62%),var(--material);
+  border-radius:18px;padding:14px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:inset 0 1px 1px rgba(255,255,255,.08)}
+#pgBody .hcard::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.1px;pointer-events:none;
+  background:linear-gradient(165deg,rgba(var(--rgb),.65),rgba(255,255,255,.06) 40%,rgba(255,255,255,0) 65%,rgba(var(--rgb),.4));
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 #pgBody .hcard.locked{opacity:.5}
 #pgBody .hcard .hc-ic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;
-  background:rgba(var(--tint),.14);color:rgb(var(--tint))}
+  background:rgba(var(--rgb),.22);color:rgb(var(--rgb))}
 #pgBody .hcard .hc-ic svg{width:24px;height:24px}
 #pgBody .hcard .hc-ic.q{background:rgba(120,120,128,.24);color:var(--label3);font:600 18px var(--sys)}
 #pgBody .hcard .por{width:48px;height:48px}
 #pgBody .hcard .hc-name{font:500 13px/16px var(--sys);color:var(--label);max-width:100%;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#pgBody .hcard .hc-val{font:600 1.15em var(--sys);color:rgb(var(--tint));font-variant-numeric:tabular-nums}
+#pgBody .hcard .hc-val{font:600 1.15em var(--sys);color:rgb(var(--rgb));font-variant-numeric:tabular-nums}
 #pgBody .hcard .hc-bar{width:100%;height:4px;border-radius:2px;background:rgba(120,120,128,.32);overflow:hidden;margin:1px 0 2px}
-#pgBody .hcard .hc-bar i{display:block;height:100%;background:rgb(var(--tint))}
+#pgBody .hcard .hc-bar i{display:block;height:100%;background:rgb(var(--rgb))}
 #pgBody .hcard .hc-sub{font:400 12px/15px var(--sys);color:var(--label2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#pgBody .hcard .hc-plus{margin-top:2px;height:26px;width:26px;border-radius:13px;border:0;background:rgba(var(--tint),.22);color:rgb(var(--tint));font:600 15px var(--sys)}
+#pgBody .hcard .hc-plus{margin-top:2px;height:26px;width:26px;border-radius:13px;border:0;background:rgba(var(--rgb),.28);color:rgb(var(--rgb));font:600 15px var(--sys)}
 #pgBody .opt{border-radius:10px;padding:0 14px;font:500 15px/20px var(--sys);min-height:36px;display:inline-flex;align-items:center;
   background:rgba(120,120,128,.24);border:0;color:var(--label);text-shadow:none;box-shadow:none}
 #pgBody .opt.on{background:rgb(var(--tint));color:#fff;box-shadow:none}
@@ -355,11 +363,20 @@ body.paged #page{display:block}
 .portal.lg{width:40px;height:40px}
 .dimrow .portal{opacity:.55;box-shadow:none}
 
-/* buttons: one prominent (tinted background) per view, the rest plain (buttons.md) */
+/* buttons: one prominent (tinted background) per view, the rest plain (buttons.md). The prominent one
+   is liquid-glass (blur + a thin gradient border, site/index.html's recipe) — not the pasted React
+   component's SVG feDisplacementMap filter, which renders unreliably on Android WebView; this gets the
+   same frosted look with plain CSS, so every button in the app can use it without that risk. */
 .pgactions{display:flex;gap:12px;margin:8px 0 0}
 .pbtn{flex:1;min-height:50px;border-radius:25px;border:0;background:rgba(120,120,128,.24);color:var(--label);
   font:600 17px/22px var(--sys);cursor:pointer;transition:transform .12s var(--ease),opacity .12s}
-.pbtn.primary{background:rgb(var(--tint));color:#fff}
+.pbtn.primary{position:relative;overflow:hidden;color:#fff;
+  background:linear-gradient(165deg,rgba(var(--tint),.75),rgba(var(--tint),.4));
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.2),0 2px 18px -4px rgba(var(--tint),.65)}
+.pbtn.primary::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.06) 38%,rgba(255,255,255,0) 62%,rgba(255,255,255,.3));
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .pbtn:active,#pgBody .row[data-id]:active,#pgBody .gcard[data-type]:active{transform:scale(.97);opacity:.85}
 .pbtn.hold{position:relative;overflow:hidden}
 /* transitions: tabs swap almost instantly; sub-screens push in from the right and back out (motion.md) */
@@ -1661,10 +1678,14 @@ function guildAlert(){
 /* Your Shadow Army: every shadow you've extracted, on Status where you see it daily. Tap for their Codex entries. */
 /* Shadow Army as a horizontal strip of cards (doc 14 §5.1): one card per extracted shadow, its
    portrait and what it represents; locked slots keep the strip from looking bare at zero shadows. */
+/* Shared card colour, reusing GCOL (already the app's one palette, from Guilds) so nothing introduces
+   a second colour language — each stat/shadow/trophy just picks one of the six. */
+const HC_SHADOW_RGB = GCOL.violet;
+const HC_TROPHY_RGB = Gates.RED.join(",");
 function armyHtml(){
   const sh = Gates.CAST.filter(c => c.kind === "shadow" && known(c));
   const locked = Math.max(0, 4 - sh.length);
-  const cards = sh.map(c => `<div class="hcard">${por(c, null)}<span class="hc-name">${esc(c.name)}</span>
+  const cards = sh.map(c => `<div class="hcard" style="--rgb:${HC_SHADOW_RGB}">${por(c, null)}<span class="hc-name">${esc(c.name)}</span>
       <span class="hc-sub">${esc(c.represents)}</span></div>`).join("")
     + Array.from({ length: locked }).map(() => `<div class="hcard locked"><span class="hc-ic q">?</span>
       <span class="hc-name">Locked</span><span class="hc-sub">Defeat a boss to extract it</span></div>`).join("");
@@ -1672,7 +1693,8 @@ function armyHtml(){
     ${sh.length ? "" : `<p class="center dim" style="margin:-14px 16px 24px;font-size:.8em">Defeat a boss, then extract its shadow.</p>`}`;
 }
 /* Stats as a horizontal strip (the ask: "all in cards you can scroll horizontally"): one card per
-   stat, an icon, the bracket readout, a bar and a + when there are points to spend. */
+   stat, an icon, the bracket readout, a bar and a + when there are points to spend. Each stat keeps
+   its own colour from GCOL so the strip reads as five distinct abilities, not one grey list. */
 const STAT_ICON = {
   STR: '<path d="M6.5 17.5l11-11M14 4l6 6M4 14l6 6M9 15l-2 2M15 9l2-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>',
   VIT: '<path d="M12 20s-7-4.4-7-10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 21 7c0 5.6-9 13-9 13z" stroke="currentColor" stroke-width="1.6" fill="none"/>',
@@ -1680,11 +1702,12 @@ const STAT_ICON = {
   INT: '<path d="M12 4a5 5 0 0 0-3 9v3h6v-3a5 5 0 0 0-3-9z" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M10 19h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   SEN: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.6" fill="none"/>',
 };
+const STAT_RGB = { STR: GCOL.red, VIT: GCOL.green, AGI: GCOL.cyan, INT: GCOL.violet, SEN: GCOL.gold };
 function statsScrollHtml(){
   const fp = Engine.state.player.freePoints;
   const cap = w => w.charAt(0) + w.slice(1).toLowerCase();   // Title Case labels on app pages (writing.md)
   const card = s => { const v = Engine.displayStat(s), pct = Math.max(4, Math.min(100, v));
-    return `<div class="hcard"><span class="hc-ic"><svg viewBox="0 0 24 24" fill="none">${STAT_ICON[s]}</svg></span>
+    return `<div class="hcard" style="--rgb:${STAT_RGB[s]}"><span class="hc-ic"><svg viewBox="0 0 24 24" fill="none">${STAT_ICON[s]}</svg></span>
       <span class="hc-name">${cap(Engine.STAT_NAMES[s])}</span><b class="hc-val br">[ ${v} ]</b>
       <div class="hc-bar"><i style="width:${pct}%"></i></div>
       ${fp ? `<button class="hc-plus plus" data-stat="${s}">+</button>` : `<span class="hc-sub">&nbsp;</span>`}</div>`; };
@@ -1697,7 +1720,7 @@ function trophiesHtml(){
   const defeated = Gates.state.defeated || [];
   const drops = defeated.map(id => ({ c: Gates.cast(id), drop: Gates.cast(id)?.drop })).filter(x => x.c && x.drop);
   if (!drops.length) return "";
-  const card = ({ c, drop }) => `<div class="hcard">${por(c, Gates.RED)}<span class="hc-name">${esc(c.name)}</span>
+  const card = ({ c, drop }) => `<div class="hcard" style="--rgb:${HC_TROPHY_RGB}">${por(c, Gates.RED)}<span class="hc-name">${esc(c.name)}</span>
     <span class="hc-sub">${esc(drop)}</span></div>`;
   return `<p class="sechead">Trophies</p><div class="hscroll">${drops.map(card).join("")}</div>`;
 }
