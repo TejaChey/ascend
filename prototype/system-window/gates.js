@@ -76,11 +76,11 @@ const Gates = (() => {
 
     { id: "s-igris", kind: "shadow", tier: "boss", name: "Igris", glyph: "I", represents: "Your Job Change, beaten", unlock: "Defeat Igris", from: "igris",
       passive: "Captain: appears on low-Mana days with your army" },
-    { id: "s-iron", kind: "shadow", tier: "boss", name: "Iron", glyph: "Fe", represents: "Your first life-Gate boss, beaten", unlock: "Clear a life Gate",
+    { id: "s-iron", kind: "shadow", tier: "boss", name: "Iron", glyph: "Fe", represents: "A comeback after failing once", unlock: "Clear a Gate after retreating from one", earned: s => s.retreats >= 1 && s.clears >= 1,
       passive: "Absorbs one Penalty a month" },
     { id: "s-tusk", kind: "shadow", tier: "boss", name: "Tusk", glyph: "T", represents: "Procrastination, beaten", unlock: "Defeat Kargalgan", from: "kargalgan",
       passive: "Protection: Minimum days never break your combo" },
-    { id: "s-beru", kind: "shadow", tier: "boss", name: "Beru", glyph: "β", represents: "Too many commitments, beaten", unlock: "Defeat the Ant King", from: "antking",
+    { id: "s-beru", kind: "shadow", tier: "boss", name: "Beru", glyph: "β", represents: "Too many commitments, beaten", unlock: "Defeat the Ant King in a Guild Raid", from: "antking",
       passive: "+1 stat point per level" },
     { id: "s-tank", kind: "shadow", tier: "boss", name: "Tank", glyph: "T", represents: "Your first Red Gate, beaten", unlock: "Defeat Baruka", from: "baruka",
       passive: "+10% Gate loot" },
