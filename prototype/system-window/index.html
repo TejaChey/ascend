@@ -458,14 +458,25 @@ body.paged.speaking #stage{background:rgba(2,4,10,.62);-webkit-backdrop-filter:b
    Selected tab: tinted icon, labels stay monochrome, no glow (tab-bars.md, liquid-glass.md › Color on glass). */
 body.paged .dock,body.app .dock{left:50%;right:auto;transform:translateX(-50%);width:min(calc(100% - 2 * var(--m)),440px);
   bottom:calc(10px + env(safe-area-inset-bottom));height:64px;padding:0 6px;
-  border-radius:32px;background:rgba(36,38,48,.48);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);
+  border-radius:32px;background:rgba(16,18,24,.24);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);
   border:.5px solid rgba(255,255,255,.14);box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:6}
 .dock{flex-direction:row !important;justify-content:space-around;align-items:center;gap:0 !important}
-.nav{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;background:none;border:0;cursor:pointer;
-  color:rgba(235,235,245,.6);font:500 10px/12px var(--sys);letter-spacing:.01em;border-radius:24px;transition:background .15s}
-.nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
-.nav.active{color:var(--label);background:rgba(255,255,255,.08)}
-.nav.active svg{color:rgb(var(--tint));stroke:rgb(var(--tint))}
+.navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:24px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.1),0 6px 16px -8px rgba(0,0,0,.45);
+  -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);
+  transition:left .38s var(--ease),width .38s var(--ease)}
+.nav{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;background:none;border:0;cursor:pointer;
+  color:rgba(235,235,245,.6);font:500 10px/12px var(--sys);letter-spacing:.01em}
+.nav svg{width:24px;height:24px;fill:none;stroke:rgb(var(--c));stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;opacity:.72;transition:opacity .2s}
+.nav span{display:none}
+.nav.active span{display:block;color:var(--label)}
+.nav.active svg{opacity:1}
+.nav[data-k="status"]{--c:10,132,255}
+.nav[data-k="forge"]{--c:255,196,70}
+.nav[data-k="gates"]{--c:150,90,255}
+.nav[data-k="guild"]{--c:48,209,88}
+.nav[data-k="hunter"]{--c:100,210,255}
 @media (prefers-reduced-transparency:reduce){body.paged .dock,body.app .dock{background:#1c1e26;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (prefers-contrast:more){body.paged .dock,body.app .dock{border-color:rgba(255,255,255,.5)}}
 body.app #gate{display:none}
@@ -683,6 +694,7 @@ body.overlay #stage{inset:0}
 
 <!-- Doc 14 D1: Today · Quests · Gates · Guild · Hunter (Codex and Settings move inside Hunter). -->
 <nav class="dock" aria-label="The System">
+  <span class="navpill" aria-hidden="true"></span>
   <button class="nav" data-k="status"><svg viewBox="0 0 24 24"><path d="M4 11L12 4l8 7M6 10v9h12v-9"/></svg><span>Today</span></button>
   <button class="nav" data-k="forge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l6 6-2.5 2.5-6-6z"/><path d="M12.5 5.5L5 13c-1 1-1 3 0 4l2 2c1 1 3 1 4 0l7.5-7.5"/><path d="M4 20l2.5-2.5"/></svg><span>Forge</span></button>
   <button class="nav" data-k="gates"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="6" ry="9"/><path d="M12 6c2 2 2 10 0 12M12 6c-2 2-2 10 0 12"/></svg><span>Gates</span></button>
@@ -696,7 +708,6 @@ body.overlay #stage{inset:0}
 <script src="ai.js"></script>
 <script src="gates.js"></script>
 <script src="warp-carousel.js"></script>
-<script src="liquid-navbar.js"></script>
 <script src="canon/skin.js" onerror="0"></script>
 <script>
 /* =========================================================
@@ -1256,15 +1267,19 @@ const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", 
    (the daily-quest sub-flows and notifications) highlights Today now, since that's where the list lives. */
 const TAB = k => ({ quest: "status", routine: "status", acquired: "status", clear: "status", returned: "status", brief: "gates", entered: "gates",
   dungeon: "gates", gclear: "gates", codex: "hunter", info: "hunter", settings: "hunter", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
-/* The dock's own 5 buttons, left to right — LiquidNav.setActive() takes an index into this list. */
-const NAV_KEYS = ["status", "forge", "gates", "guild", "hunter"];
-let liquidNavHandle = null;
+/* The glass pill slides under the active tab; only the active tab shows its label. */
+function placeNavPill(){
+  const pill = document.querySelector(".navpill"), act = document.querySelector(".nav.active");
+  if (!pill || !act) return;
+  pill.style.left = act.offsetLeft + "px";
+  pill.style.width = act.offsetWidth + "px";
+}
 function syncNavActive(key){
   const tab = TAB(key);
   document.querySelectorAll(".nav").forEach(c => c.classList.toggle("active", c.dataset.k === tab));
-  const i = NAV_KEYS.indexOf(tab);
-  if (i >= 0) liquidNavHandle?.setActive(i);
+  placeNavPill();
 }
+window.addEventListener("resize", placeNavPill);
 let pageKey = null, lastPage = null;
 // The large title collapses into a small bar title once it scrolls under the top edge.
 document.getElementById("pgScroll").addEventListener("scroll", e => {
@@ -3131,13 +3146,6 @@ document.querySelectorAll(".nav").forEach(b => b.onclick = () => {
   if (cur === k && state.visible) return;
   state.visible ? close(() => show(k)) : show(k);
 });
-// The water-blob nav (doc: "implement this to the nav bar"), ported from the pasted React component to
-// plain JS/Canvas/WebGL — see liquid-navbar.js. The dock's own pill is already the glass; this adds the
-// blob that stretches toward whichever tab is active and ripples on tap.
-if (typeof LiquidNav !== "undefined") {
-  const dock = document.querySelector(".dock");
-  if (dock) liquidNavHandle = LiquidNav.mount(dock, { fx: ["glow", "pop", "spin", "wave", "drop"], activeIndex: 0 });
-}
 // "I'm not okay": always reachable, from every page and every window (bug fix 2026-11-23: this
 // lost its handler when the app moved onto pages in 98bc364, and nothing reconnected it).
 document.getElementById("lanternBtn").onclick = () => { fx("click"); lightLantern(); };
