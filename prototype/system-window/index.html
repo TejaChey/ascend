@@ -458,25 +458,23 @@ body.paged.speaking #stage{background:rgba(2,4,10,.62);-webkit-backdrop-filter:b
    Selected tab: tinted icon, labels stay monochrome, no glow (tab-bars.md, liquid-glass.md › Color on glass). */
 body.paged .dock,body.app .dock{left:50%;right:auto;transform:translateX(-50%);width:min(calc(100% - 2 * var(--m)),440px);
   bottom:calc(10px + env(safe-area-inset-bottom));height:64px;padding:0 6px;
-  border-radius:32px;background:rgba(16,18,24,.24);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);
+  border-radius:32px;background:rgba(16,18,24,.12);-webkit-backdrop-filter:none;backdrop-filter:none;
   border:.5px solid rgba(255,255,255,.14);box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:6}
 .dock{flex-direction:row !important;justify-content:space-around;align-items:center;gap:0 !important}
 .navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:24px;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.1),0 6px 16px -8px rgba(0,0,0,.45);
-  -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.05));
+  -webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(255,255,255,.08),0 8px 20px -10px rgba(0,0,0,.5);
   transition:left .38s var(--ease),width .38s var(--ease)}
+.navpill::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.1px;
+  background:linear-gradient(165deg,rgba(255,255,255,.75),rgba(255,255,255,.1) 40%,rgba(255,255,255,0) 60%,rgba(255,255,255,.4));
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .nav{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;background:none;border:0;cursor:pointer;
   color:rgba(235,235,245,.6);font:500 10px/12px var(--sys);letter-spacing:.01em}
-.nav svg{width:24px;height:24px;fill:none;stroke:rgb(var(--c));stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;opacity:.72;transition:opacity .2s}
+.nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .nav span{display:none}
-.nav.active span{display:block;color:var(--label)}
-.nav.active svg{opacity:1}
-.nav[data-k="status"]{--c:10,132,255}
-.nav[data-k="forge"]{--c:255,196,70}
-.nav[data-k="gates"]{--c:150,90,255}
-.nav[data-k="guild"]{--c:48,209,88}
-.nav[data-k="hunter"]{--c:100,210,255}
+.nav.active span{display:block}
+.nav.active{color:var(--label)}
 @media (prefers-reduced-transparency:reduce){body.paged .dock,body.app .dock{background:#1c1e26;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (prefers-contrast:more){body.paged .dock,body.app .dock{border-color:rgba(255,255,255,.5)}}
 body.app #gate{display:none}
