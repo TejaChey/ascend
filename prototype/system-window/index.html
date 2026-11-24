@@ -1941,11 +1941,11 @@ const QUEST_ART = [
   [/plant|garden|grow/i, 'quests/plant.svg'],
   [/morning|wake|sun/i, 'quests/morning.svg'],
 ];
-const questArt = name => {
+/* A task's name picks its picture; a name with no match falls back to the picture for its main stat. */
+const STAT_ART = { STR: 'canon/art/jinwoo-3.webp', AGI: 'quests/run.svg', VIT: 'quests/water.svg', INT: 'quests/read.svg', SEN: 'quests/journal.svg' };
+const questArt = (name, stat) => {
   const hit = QUEST_ART.find(([re]) => re.test(name));
-  if (hit) return hit[1];
-  let h = 0; for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return QUEST_ART[h % QUEST_ART.length][1];
+  return hit ? hit[1] : (STAT_ART[stat] || null);
 };
 const questSchedule = t => ({ daily: "Daily", weekdays: "Weekdays", perWeek: "Weekly" })[(t.schedule || {}).type || "daily"];
 const questDifficulty = t => ({ easy: "Easy", normal: "Normal", hard: "Hard" })[t.difficulty || "normal"];
@@ -1954,7 +1954,7 @@ let todayTab = "todo";
 function questCard(t){
   const v = Engine.value(t.id), done = isQuestDone(t), locked = isLockedNow(t);
   const adjustable = t.measurement.type !== "boolean" && t.measurement.type !== "checklist";
-  const art = questArt(t.name);
+  const art = questArt(t.name, questDomStat(t));
   return `<div class="taskcard ${done ? "done" : ""} ${locked ? "locked" : ""}" data-id="${t.id}">
     ${art ? `<div class="taskcard-art" style="background-image:url('${art}')"></div>` : ""}
     <span class="taskcard-meta">${esc(questDomStat(t))} · ${questSchedule(t)} · ${questDifficulty(t)}</span>
@@ -1968,7 +1968,7 @@ function questCard(t){
   </div>`;
 }
 function demoQuestCard(q){
-  const i = DEMO_QUESTS.indexOf(q), art = questArt(q.name), done = demoIsDone(q);
+  const i = DEMO_QUESTS.indexOf(q), art = questArt(q.name, q.stat), done = demoIsDone(q);
   const sub = `[${q.value}/${q.target}${q.unit ? " " + q.unit : ""}]`, pct = Math.round(q.value / q.target * 100);
   return `<div class="taskcard demo ${done ? "done" : ""}">
     ${art ? `<div class="taskcard-art" style="background-image:url('${art}')"></div>` : ""}
