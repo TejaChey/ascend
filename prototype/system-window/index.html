@@ -1717,21 +1717,31 @@ const STAT_MESH = {
 const STAT_NUMERAL = { STR: ["#ff7a45", "#ffd3a0"], VIT: ["#36d873", "#c8ffd9"], AGI: ["#3fd0ff", "#d8f8ff"],
   INT: ["#b57bff", "#ecd9ff"], SEN: ["#ffcf5c", "#fff3d0"] };
 const STAT_DETAIL = { STR: "slider", VIT: "ring", AGI: "wave", INT: "cross", SEN: "slider" };
-function statWarpCards(){
-  const cap = w => w.charAt(0) + w.slice(1).toLowerCase();
-  return Engine.STATS.map(s => {
-    const v = Engine.displayStat(s);
-    return {
-      title: cap(Engine.STAT_NAMES[s]), value: String(v), unit: "", footer: "Drag or use the + / −",
-      mesh: STAT_MESH[s], numeral: STAT_NUMERAL[s], accent: STAT_NUMERAL[s][0],
-      glow: `rgb(${STAT_RGB[s]})`, detail: STAT_DETAIL[s],
-      labels: STAT_DETAIL[s] === "slider" ? ["0", "100"] : STAT_DETAIL[s] === "cross" ? [s] : undefined,
-    };
-  });
+/** The growth from clearing quests is already automatic (Engine.award() spends each task's own
+ * statMap weights into its stats the moment it's logged — see engine.js log()/award()); the only
+ * manual part is the free-point bonus from levelling up, which this card's +/- spends. The footer
+ * names whichever active task feeds this stat most, so that automatic half is visible, not hidden. */
+function statFeederName(s){
+  const ts = Engine.state.trackables.filter(t => t.lifecycle === "active" && (t.statMap[s] || 0) > 0)
+    .sort((a, b) => b.statMap[s] - a.statMap[s]);
+  return ts[0]?.name || null;
 }
+function statWarpCard(s){
+  const cap = w => w.charAt(0) + w.slice(1).toLowerCase();
+  const v = Engine.displayStat(s);
+  const feeder = statFeederName(s);
+  return {
+    title: cap(Engine.STAT_NAMES[s]), value: String(v), unit: "",
+    footer: feeder ? `Fed by ${feeder}`.slice(0, 26) : "Add a quest to grow it",
+    mesh: STAT_MESH[s], numeral: STAT_NUMERAL[s], accent: STAT_NUMERAL[s][0],
+    glow: `rgb(${STAT_RGB[s]})`, detail: STAT_DETAIL[s],
+    labels: STAT_DETAIL[s] === "slider" ? ["0", "100"] : STAT_DETAIL[s] === "cross" ? [s] : undefined,
+  };
+}
+function statWarpCards(){ return Engine.STATS.map(statWarpCard); }
+function statsHeadText(){ const fp = Engine.state.player.freePoints; return `Stats${fp ? ` · ${fp} to spend` : ""}`; }
 function statsShellHtml(){
-  const fp = Engine.state.player.freePoints;
-  return `<p class="sechead">Stats${fp ? ` · ${fp} to spend` : ""}</p>
+  return `<p class="sechead" id="statsHead">${statsHeadText()}</p>
     <div id="statsWarp" style="height:380px;margin:0 0 24px;background:${WARP_STAGE_BG}"></div>`;
 }
 /* Trophies as a Warp Carousel strip: the real unlock text already attached to each defeated boss
@@ -1836,9 +1846,16 @@ function bindHunterPage(){
   };
   mountIfCurrent("statsWarp", {
     cards: statWarpCards(), background: WARP_STAGE_BG, autoplay: false, warp: 1, adjustable: true,
+    // Repaint just the one card that changed (setCardData) instead of rerender()'s full page
+    // teardown/remount — that kept recreating all three WebGL contexts and resetting drag position
+    // on every single tap, just to update one number.
     onAdjust: (i, delta) => { const s = Engine.STATS[i]; if (!s) return;
       const ok = delta > 0 ? Engine.allocate(s) : Engine.deallocate(s);
-      if (ok) { fx("count"); rerender(); } },
+      if (!ok) return;
+      fx("count");
+      carouselHandle[0]?.setCardData(i, statWarpCard(s));
+      const head = document.getElementById("statsHead"); if (head) head.textContent = statsHeadText();
+    },
   });
   armyWarpCards().then(cards => mountIfCurrent("armyWarp", { cards, background: WARP_STAGE_BG, autoplay: false, warp: 1 }));
   if (document.getElementById("trophyWarp")) trophyWarpCards().then(cards => {

@@ -1279,6 +1279,21 @@ function mount(container, opts = {}){
       wrap.remove();
     },
     setIndex(i){ applyIndex(i); updateLive(); },
+    /** Repaints one card's texture in place — no teardown/remount, no reset of drag position or
+     * autoplay timing. Use this when a card's own data changes (e.g. a stat was just allocated). */
+    setCardData(index, data){
+      if (index < 0 || index >= list.length || !cardCanvases[index]) return;
+      list[index] = { ...list[index], ...data };
+      paintCard(cardCanvases[index], list[index], font);
+      if (gls) {
+        const { gl, tex } = gls;
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, index, cardCanvases[index].width, cardCanvases[index].height, 1, gl.RGBA, gl.UNSIGNED_BYTE, cardCanvases[index]);
+        gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+      }
+      updateLive();
+      draw(performance.now() / 1000);
+    },
   };
 }
 
