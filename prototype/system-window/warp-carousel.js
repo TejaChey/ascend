@@ -892,7 +892,7 @@ function mount(container, opts = {}){
   wrap.tabIndex = 0;
   Object.assign(wrap.style, {
     position: "relative", width: "100%", height: "100%", overflow: "hidden",
-    background, touchAction: "pan-y", userSelect: "none", cursor: "grab", outline: "none",
+    background: "transparent", touchAction: "pan-y", userSelect: "none", cursor: "grab", outline: "none",
   });
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
