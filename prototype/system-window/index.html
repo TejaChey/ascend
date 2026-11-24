@@ -222,6 +222,7 @@ body.paged #page{display:block}
 #pgBody .taskcard-tick.on{background:rgb(var(--rgb));border-color:transparent;color:#fff;box-shadow:0 0 10px -2px rgba(var(--rgb),.85)}
 #pgBody .taskcard-name{font:500 15px/19px var(--sys);color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pgBody .taskcard.done .taskcard-name{color:var(--label2);text-decoration:line-through;text-decoration-color:rgba(var(--rgb),.7)}
+#pgBody .taskcard.done .taskcard-adj{opacity:.35;pointer-events:none}
 #pgBody .taskcard-sub{font:400 12px/16px var(--sys);color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pgBody .taskcard-bar{height:4px;border-radius:2px;background:rgba(120,120,128,.3);overflow:hidden;margin-top:2px}
 #pgBody .taskcard-bar i{display:block;height:100%;border-radius:2px;background:rgb(var(--rgb));transition:width .25s var(--ease)}
@@ -1944,18 +1945,20 @@ function bindToday(){
       e.stopPropagation(); if (isLockedNow(t)) return;
       fx("check"); logAndReact(t, fullTaskValue(t), card);
     });
+    const isDone = () => Engine.credit(t, Engine.value(t.id)) >= 1;
     card.querySelector("[data-plus]")?.addEventListener("click", e => {
-      e.stopPropagation(); if (isLockedNow(t)) return;
+      e.stopPropagation(); if (isLockedNow(t) || isDone()) return;
       fx("count"); logAndReact(t, nextValue(t, Engine.value(t.id)), card);
     });
     card.querySelector("[data-minus]")?.addEventListener("click", e => {
-      e.stopPropagation(); if (isLockedNow(t)) return;
+      e.stopPropagation(); if (isLockedNow(t) || isDone()) return;
       const m = t.measurement, step = m.step || Math.max(1, Math.round((m.target || 1) / 4));
       fx("count"); logAndReact(t, Math.max(0, (Engine.value(t.id) || 0) - step), card);
     });
     card.onclick = () => {
       if (isLockedNow(t)) return;
-      if (t.measurement.type === "checklist"){ fx("click"); routineId = t.id; close(() => show("routine")); return; }
+      if (t.measurement.type === "checklist"){ fx("click"); routineId = t.id; close(() => show("routine")); return; }   // always reviewable
+      if (isDone()) return;
       fx("count"); logAndReact(t, nextValue(t, Engine.value(t.id)), card);
     };
   });
