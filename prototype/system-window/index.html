@@ -648,6 +648,7 @@ body.overlay #stage{inset:0}
 <script src="ai.js"></script>
 <script src="gates.js"></script>
 <script src="warp-carousel.js"></script>
+<script src="liquid-navbar.js"></script>
 <script src="canon/skin.js" onerror="0"></script>
 <script>
 /* =========================================================
@@ -1205,6 +1206,15 @@ const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", 
    (the daily-quest sub-flows and notifications) highlights Today now, since that's where the list lives. */
 const TAB = k => ({ quest: "status", routine: "status", acquired: "status", clear: "status", returned: "status", brief: "gates", entered: "gates",
   dungeon: "gates", gclear: "gates", codex: "hunter", settings: "hunter", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
+/* The dock's own 5 buttons, left to right — LiquidNav.setActive() takes an index into this list. */
+const NAV_KEYS = ["status", "forge", "gates", "guild", "hunter"];
+let liquidNavHandle = null;
+function syncNavActive(key){
+  const tab = TAB(key);
+  document.querySelectorAll(".nav").forEach(c => c.classList.toggle("active", c.dataset.k === tab));
+  const i = NAV_KEYS.indexOf(tab);
+  if (i >= 0) liquidNavHandle?.setActive(i);
+}
 let pageKey = null, lastPage = null;
 // The large title collapses into a small bar title once it scrolls under the top edge.
 document.getElementById("pgScroll").addEventListener("scroll", e => {
@@ -1222,7 +1232,7 @@ function showPage(key){
   timers.forEach(clearTimeout); timers = [];
   document.body.classList.add("paged");
   document.body.classList.toggle("lanternpage", key === "lantern");   // warm, quiet, no game art
-  document.querySelectorAll(".nav").forEach(c => c.classList.toggle("active", c.dataset.k === TAB(key)));
+  syncNavActive(key);
   setAccent(val(v.accent)); portalRgb = null;
   // Today drops the manhwa painting backdrop for the plain Ink tone behind it (the liquid-glass pass):
   // the page is now a list of live cards, not a full-bleed illustration with cards floating over it.
@@ -1297,7 +1307,7 @@ function show(key){
   Engine.reload(); syncClear();
   document.body.classList.toggle("calm", !!v.calm);
   timers.forEach(clearTimeout); timers = [];
-  document.querySelectorAll(".nav").forEach(c => c.classList.toggle("active", c.dataset.k === TAB(key)));
+  syncNavActive(key);
   win.classList.remove("on", "off"); void win.offsetWidth;
   const val = x => typeof x === "function" ? x() : x;
   setAccent(val(v.accent)); portalRgb = val(v.portal) || null;
@@ -2868,6 +2878,13 @@ document.querySelectorAll(".nav").forEach(b => b.onclick = () => {
   if (cur === k && state.visible) return;
   state.visible ? close(() => show(k)) : show(k);
 });
+// The water-blob nav (doc: "implement this to the nav bar"), ported from the pasted React component to
+// plain JS/Canvas/WebGL — see liquid-navbar.js. The dock's own pill is already the glass; this adds the
+// blob that stretches toward whichever tab is active and ripples on tap.
+if (typeof LiquidNav !== "undefined") {
+  const dock = document.querySelector(".dock");
+  if (dock) liquidNavHandle = LiquidNav.mount(dock, { fx: ["glow", "pop", "spin", "wave", "drop"], activeIndex: 0 });
+}
 // "I'm not okay": always reachable, from every page and every window (bug fix 2026-11-23: this
 // lost its handler when the app moved onto pages in 98bc364, and nothing reconnected it).
 document.getElementById("lanternBtn").onclick = () => { fx("click"); lightLantern(); };
