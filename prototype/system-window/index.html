@@ -1916,16 +1916,28 @@ const DEMO_QUESTS = [
   { name: "Inbox to zero", stat: "INT", sub: "[12 left]", pct: 40 },
   { name: "Call a friend", stat: "SEN", sub: "[0/1]", pct: 0 },
 ];
-/* Task art: one photo per kind of task, dropped into canon/quests/ under these names. Until a file is
-   there the card keeps its matte backdrop. */
+/* One picture per kind of task, drawn in quests/ in the System's own line-art style. A task with no match keeps the matte backdrop. */
 const QUEST_ART = [
-  [/walk|run|jog|hike/i, "canon/quests/walk.webp"],
-  [/stretch|yoga|mobility/i, "canon/quests/stretch.webp"],
-  [/read|book|page/i, "canon/quests/read.webp"],
-  [/water|drink/i, "canon/quests/water.webp"],
-  [/sleep|bed/i, "canon/quests/sleep.webp"],
-  [/lift|gym|weight|push/i, "canon/quests/lift.webp"],
-  [/journal|diary|write/i, "canon/quests/journal.webp"],
+  [/walk|step/i, 'quests/walk.svg'],
+  [/run|jog|hike/i, 'quests/run.svg'],
+  [/stretch|yoga|mobility/i, 'quests/stretch.svg'],
+  [/water|drink/i, 'quests/water.svg'],
+  [/read|book|page/i, 'quests/read.svg'],
+  [/sleep|bed/i, 'quests/sleep.svg'],
+  [/lift|gym|weight|push|squat/i, 'quests/lift.svg'],
+  [/journal|diary|write/i, 'quests/journal.svg'],
+  [/meditat|breath|mindful/i, 'quests/meditate.svg'],
+  [/cook|meal|eat|food|protein/i, 'quests/cook.svg'],
+  [/learn|study|course|language/i, 'quests/learn.svg'],
+  [/focus|sprint|pomodoro|deep/i, 'quests/focus.svg'],
+  [/inbox|email|mail/i, 'quests/inbox.svg'],
+  [/call|friend|family/i, 'quests/call.svg'],
+  [/code|build|project/i, 'quests/code.svg'],
+  [/bike|cycle|ride/i, 'quests/bike.svg'],
+  [/swim|pool/i, 'quests/swim.svg'],
+  [/clean|tidy|laundry|dish/i, 'quests/clean.svg'],
+  [/plant|garden|grow/i, 'quests/plant.svg'],
+  [/morning|wake|sun/i, 'quests/morning.svg'],
 ];
 const questArt = name => (QUEST_ART.find(([re]) => re.test(name)) || [])[1] || null;
 const questSchedule = t => ({ daily: "Daily", weekdays: "Weekdays", perWeek: "Weekly" })[(t.schedule || {}).type || "daily"];
