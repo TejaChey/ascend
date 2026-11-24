@@ -224,6 +224,11 @@ body.paged #page{display:block}
 #pgBody .taskcard-adj button{flex:1;height:32px;border-radius:10px;border:0;background:rgba(255,255,255,.07);color:var(--label);
   font:500 16px var(--sys);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);transition:background-color .15s var(--ease)}
 #pgBody .taskcard-adj button:active{background:rgba(255,255,255,.14)}
+/* Today's section headers and the Guild row use neutral chrome: colour lives in the quest bars and the Mana bar. */
+#pgBody .today .sechead{margin:16px 16px 8px}
+#pgBody .today [data-guild] .gico{background:rgba(255,255,255,.07)}
+#pgBody .today [data-guild] .gico svg{stroke:var(--label2)}
+#pgBody .today .crown{background:rgba(255,255,255,.12);color:var(--label)}
 /* Mana as one colourful horizontal liquid bar instead of the old narrow vertical gauge. */
 #pgBody .manabar-wrap{padding:14px 16px}
 #pgBody .manabar-head{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
@@ -1949,11 +1954,11 @@ function todayStoryCard(tip){
    themselves instead of showing their real value. Normal content returns on the very next render. */
 function todayHtml(){
   let first = false; try { first = !localStorage.getItem("cheyme.todayTips"); localStorage.setItem("cheyme.todayTips", "1"); } catch {}
-  return `${watcherBanner()}
+  return `<div class="today">${watcherBanner()}
     <p class="sechead">Daily Quest</p>${todayTasksHtml(first ? "Tap a task to log progress." : null)}
     <p class="sechead">Mana</p><div class="group">${todayManaBar(first ? "Drain apps cost Mana per minute" : null)}</div>
     ${guildCardHtml()}
-    <p class="sechead">Next boss</p><div class="group">${todayStoryCard(first ? "Defeat bosses to grow your Shadow Army" : null)}</div>`;
+    <p class="sechead">Next boss</p><div class="group">${todayStoryCard(first ? "Defeat bosses to grow your Shadow Army" : null)}</div></div>`;
 }
 function bindToday(){
   bindWatcher(); checkWatcher();
