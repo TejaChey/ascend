@@ -1147,6 +1147,8 @@ const V = {
     buttons: () => [["Codex", () => { CX.tab = "shadow"; CX.open = (shadowOf(lastLoot) || Gates.cast("s-igris")).id; show("codex"); }]] },
   codex: { label: "Codex", title: "CODEX", accent: [70,160,255], noType: true,
     html: codexHtml, after: bindCodex, buttons: () => [["Hunter", () => show("hunter")]] },
+  info: { hidden: true, title: () => (infoItem?.name || "Info").toUpperCase(), accent: [70,160,255], noType: true,
+    html: infoHtml, buttons: () => [["Hunter", () => show("hunter")]] },
   drainset: { hidden: true, title: "DRAIN APPS", accent: [70,160,255], noType: true,
     html: drainHtml, after: bindDrain, buttons: () => [["Done", () => show("settings")]] },
   settings: { label: "Settings", title: "SETTINGS", accent: [70,160,255], noType: true,
@@ -1220,7 +1222,7 @@ const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", 
    now its own nav tab instead of grouping under it. Anything that used to land on the old quest tab
    (the daily-quest sub-flows and notifications) highlights Today now, since that's where the list lives. */
 const TAB = k => ({ quest: "status", routine: "status", acquired: "status", clear: "status", returned: "status", brief: "gates", entered: "gates",
-  dungeon: "gates", gclear: "gates", codex: "hunter", settings: "hunter", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
+  dungeon: "gates", gclear: "gates", codex: "hunter", info: "hunter", settings: "hunter", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
 /* The dock's own 5 buttons, left to right — LiquidNav.setActive() takes an index into this list. */
 const NAV_KEYS = ["status", "forge", "gates", "guild", "hunter"];
 let liquidNavHandle = null;
@@ -1760,11 +1762,13 @@ function loadArt(c){
 /* Shadow Army as a Warp Carousel strip (doc 14 §5.1): one card per extracted shadow, its own portrait
    and what it represents; locked slots keep the strip from looking bare at zero shadows. No +/- here —
    shadows are collected, not allocated. */
+// Demo: show every shadow in the Army until real extraction is wired up. Set to false to go back to earned-only.
+const SHADOW_DEMO = true;
 async function armyWarpCards(){
-  const sh = Gates.CAST.filter(c => c.kind === "shadow" && known(c));
+  const sh = Gates.CAST.filter(c => c.kind === "shadow" && (SHADOW_DEMO || known(c)));
   const locked = Math.max(0, 4 - sh.length);
   const real = await Promise.all(sh.map(async c => ({
-    title: c.name, footer: c.represents, image: await loadArt(c),
+    title: c.name, footer: c.represents, image: await loadArt(c), info: { kind: "shadow", id: c.id, name: c.name },
     mesh: ["#140a28", "#241240", "#3c1d66", "#6a3bc9", "#b98bff", "#0a0518"], glow: `rgb(${HC_SHADOW_RGB})`,
   })));
   const lockedCards = Array.from({ length: locked }).map(() => ({
@@ -1804,7 +1808,7 @@ function statWarpCard(s){
   const v = Engine.displayStat(s);
   const feeder = statFeederName(s);
   return {
-    title: cap(Engine.STAT_NAMES[s]), value: String(v), unit: "",
+    title: cap(Engine.STAT_NAMES[s]), value: String(v), unit: "", info: { kind: "stat", stat: s, name: cap(Engine.STAT_NAMES[s]) },
     footer: feeder ? `Fed by ${feeder}`.slice(0, 26) : "Add a quest to grow it",
     mesh: STAT_MESH[s], numeral: STAT_NUMERAL[s], accent: STAT_NUMERAL[s][0],
     glow: `rgb(${STAT_RGB[s]})`,
@@ -1824,7 +1828,7 @@ async function bossWarpCards(){
   const ladder = Gates.CAST.filter(c => c.kind === "boss" && c.order && known(c)).sort((a, b) => a.order - b.order);
   return Promise.all(ladder.map(async c => {
     const dead = Gates.state.defeated.includes(c.id);
-    return { title: c.name, footer: dead ? "Defeated" : `${Gates.bossHp(c)} / ${c.hp} HP left`, image: await loadArt(c),
+    return { title: c.name, footer: dead ? "Defeated" : `${Gates.bossHp(c)} / ${c.hp} HP left`, image: await loadArt(c), info: { kind: "boss", id: c.id, name: c.name },
       mesh: BOSS_MESH, glow: `rgb(${GCOL.blue})` };
   }));
 }
@@ -1839,7 +1843,7 @@ async function trophyWarpCards(){
   const defeated = Gates.state.defeated || [];
   const drops = defeated.map(id => ({ c: Gates.cast(id), drop: Gates.cast(id)?.drop })).filter(x => x.c && x.drop);
   return Promise.all(drops.map(async ({ c, drop }) => ({
-    title: c.name, footer: drop, image: await loadArt(c),
+    title: c.name, footer: drop, image: await loadArt(c), info: { kind: "boss", id: c.id, name: c.name },
     mesh: ["#3a0508", "#59090d", "#7a1013", "#b8201c", "#ff6a4c", "#1c0304"], glow: `rgb(${HC_TROPHY_RGB})`,
   })));
 }
@@ -2006,8 +2010,9 @@ function bindHunterPage(){
     const el = document.getElementById(id);
     if (el && typeof WarpCarousel !== "undefined") carouselHandle.push(WarpCarousel.mount(el, opts));
   };
+  const statCards = statWarpCards();
   mountIfCurrent("statsWarp", {
-    cards: statWarpCards(), background: WARP_STAGE_BG, autoplay: false, warp: 1, ambient: false, halo: false, adjustable: true,
+    cards: statCards, onTap: i => openInfo(statCards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 1, ambient: false, halo: false, adjustable: true,
     // Repaint just the one card that changed (setCardData) instead of rerender()'s full page
     // teardown/remount — that kept recreating all three WebGL contexts and resetting drag position
     // on every single tap, just to update one number.
@@ -2019,10 +2024,10 @@ function bindHunterPage(){
       const head = document.getElementById("statsHead"); if (head) head.textContent = statsHeadText();
     },
   });
-  armyWarpCards().then(cards => mountIfCurrent("armyWarp", { cards, background: WARP_STAGE_BG, autoplay: false, warp: 1, halo: false }));
-  bossWarpCards().then(cards => mountIfCurrent("bossWarp", { cards, background: WARP_STAGE_BG, autoplay: false, warp: 1, halo: false }));
+  armyWarpCards().then(cards => mountIfCurrent("armyWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 1, halo: false }));
+  bossWarpCards().then(cards => mountIfCurrent("bossWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 1, halo: false }));
   if (document.getElementById("trophyWarp")) trophyWarpCards().then(cards => {
-    if (cards.length) mountIfCurrent("trophyWarp", { cards, background: WARP_STAGE_BG, autoplay: false, warp: 1 });
+    if (cards.length) mountIfCurrent("trophyWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 1 });
   });
 }
 
@@ -2551,6 +2556,48 @@ function bindCodex(){
   body.querySelectorAll("[data-open]").forEach(el => el.onclick = () => { const id = el.dataset.open, opening = CX.open !== id;
     CX.open = opening ? id : null; rerender();
     const c = Gates.cast(id); if (opening && c && (c.kind === "boss" || c.kind === "shadow")) { A.init(); A.voice(id); } else fx("click"); });
+}
+
+/* Info sheet for a card tapped on the Hunter page: what it is, and whether it's achieved. */
+let infoItem = null;
+function openInfo(item){ if (!item) return; infoItem = item; fx("click"); show("info"); }
+const STAT_INFO = {
+  STR: "Physical power. Grows from quests tagged to strength, like training and protein.",
+  VIT: "Endurance and recovery. Grows from quests tagged to vitality, like sleep and health habits.",
+  AGI: "Speed and precision. Grows from quests tagged to agility, like focus sprints and routines.",
+  INT: "Learning and planning. Grows from quests tagged to intelligence, like study, reading and planning.",
+  SEN: "Awareness. Grows from quests tagged to sense, like reflection, journaling and noticing.",
+};
+function infoRows(rows){
+  return `<div class="group">${rows.map(([k, v]) => `<div class="lrow"><div class="lt"><div class="ln">${esc(k)}</div><div class="ls">${esc(v)}</div></div></div>`).join("")}</div>`;
+}
+function infoHtml(){
+  const it = infoItem; if (!it) return "";
+  if (it.kind === "stat"){
+    const fp = Engine.state.player.freePoints, feeder = statFeederName(it.stat);
+    return `<p class="center">${esc(STAT_INFO[it.stat])}</p>${infoRows([
+      ["Current", `Level ${Engine.displayStat(it.stat)}`],
+      ["Fed by", feeder || "No active quest yet"],
+      ["Free points", fp ? `${fp} to spend with +` : "None right now"],
+    ])}`;
+  }
+  const c = Gates.cast(it.id); if (!c) return "";
+  if (c.kind === "shadow"){
+    const from = Gates.cast(c.from), got = !!c.from && Gates.state.defeated.includes(c.from);
+    return `<p class="center">${esc(c.represents)}</p>${infoRows([
+      ["Status", got ? "Achieved · extracted" : "Not extracted yet"],
+      ["Earned by", from ? `Defeat ${from.name}` : c.unlock],
+      ["Passive", c.passive],
+    ])}`;
+  }
+  const dead = Gates.state.defeated.includes(c.id);
+  const status = dead ? "Achieved · defeated" : Gates.nextBoss().id === c.id ? "Next up"
+    : (Gates.state.damage[c.id] || 0) > 0 ? "In progress" : "Not yet";
+  const rows = [["Status", status]];
+  if (c.hp) rows.push(["HP", `${Gates.bossHp(c)} / ${c.hp}`]);
+  if (c.metric) rows.push(["Beat it by", c.metric]);
+  if (c.drop) rows.push(["Reward", c.drop]);
+  return `<p class="center">${esc(c.represents)}</p>${infoRows(rows)}`;
 }
 
 /* Drain apps and sites: your Contract. Adding is instant; removing takes 72 hours (the Ratchet). */
