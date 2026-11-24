@@ -863,6 +863,7 @@ function mount(container, opts = {}){
     glow,
     warp = 1,
     ambient = true,
+    halo = true,
     font = DEFAULT_FONT,
     ariaLabel = "Stat cards",
     onIndexChange,
@@ -1069,7 +1070,7 @@ function mount(container, opts = {}){
       glowArr[j * 3] = gc[0] / 255;
       glowArr[j * 3 + 1] = gc[1] / 255;
       glowArr[j * 3 + 2] = gc[2] / 255;
-      const gs = s.layer >= 0 && ambient ? glowShape(s.pose) : [0, 1, 0];
+      const gs = s.layer >= 0 && halo ? glowShape(s.pose) : [0, 1, 0];
       shapeArr[j * 3] = gs[0];
       shapeArr[j * 3 + 1] = gs[1];
       shapeArr[j * 3 + 2] = gs[2];
@@ -1126,10 +1127,10 @@ function mount(container, opts = {}){
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     } else if (ctx2d) {
       const css = `rgb(${bg[0]}, ${bg[1]}, ${bg[2]})`;
-      drawFallback(ctx2d, W, H, unit, setA, cardCanvases, css, ambient ? glowCols : null);
+      drawFallback(ctx2d, W, H, unit, setA, cardCanvases, css, halo ? glowCols : null);
       if (mix > 0) {
         ctx2d.globalAlpha = mix;
-        drawFallback(ctx2d, W, H, unit, poseSet(Pb), cardCanvases, css, ambient ? glowCols : null);
+        drawFallback(ctx2d, W, H, unit, poseSet(Pb), cardCanvases, css, halo ? glowCols : null);
         ctx2d.globalAlpha = 1;
       }
     }

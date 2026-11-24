@@ -2007,7 +2007,7 @@ function bindHunterPage(){
     if (el && typeof WarpCarousel !== "undefined") carouselHandle.push(WarpCarousel.mount(el, opts));
   };
   mountIfCurrent("statsWarp", {
-    cards: statWarpCards(), background: WARP_STAGE_BG, autoplay: false, warp: 1, ambient: false, adjustable: true,
+    cards: statWarpCards(), background: WARP_STAGE_BG, autoplay: false, warp: 1, ambient: false, halo: false, adjustable: true,
     // Repaint just the one card that changed (setCardData) instead of rerender()'s full page
     // teardown/remount — that kept recreating all three WebGL contexts and resetting drag position
     // on every single tap, just to update one number.
@@ -2019,8 +2019,8 @@ function bindHunterPage(){
       const head = document.getElementById("statsHead"); if (head) head.textContent = statsHeadText();
     },
   });
-  armyWarpCards().then(cards => mountIfCurrent("armyWarp", { cards, background: WARP_STAGE_BG, autoplay: false, warp: 1 }));
-  bossWarpCards().then(cards => mountIfCurrent("bossWarp", { cards, background: WARP_STAGE_BG, autoplay: false, warp: 1 }));
+  armyWarpCards().then(cards => mountIfCurrent("armyWarp", { cards, background: WARP_STAGE_BG, autoplay: false, warp: 1, halo: false }));
+  bossWarpCards().then(cards => mountIfCurrent("bossWarp", { cards, background: WARP_STAGE_BG, autoplay: false, warp: 1, halo: false }));
   if (document.getElementById("trophyWarp")) trophyWarpCards().then(cards => {
     if (cards.length) mountIfCurrent("trophyWarp", { cards, background: WARP_STAGE_BG, autoplay: false, warp: 1 });
   });
