@@ -1824,8 +1824,10 @@ function statsShellHtml(){
    (known() already admits exactly those). Each card shows the boss's own portrait and either its
    defeat or the HP still left to take. */
 const BOSS_MESH = ["#02081c", "#06194a", "#0c3180", "#1f6ae0", "#8cc2ff", "#01040d"];
+// Demo: list the whole boss ladder and not just defeated + next up, until real progress is wired up.
+const BOSS_DEMO = true;
 async function bossWarpCards(){
-  const ladder = Gates.CAST.filter(c => c.kind === "boss" && c.order && known(c)).sort((a, b) => a.order - b.order);
+  const ladder = Gates.CAST.filter(c => c.kind === "boss" && c.order && (BOSS_DEMO || known(c))).sort((a, b) => a.order - b.order);
   return Promise.all(ladder.map(async c => {
     const dead = Gates.state.defeated.includes(c.id);
     return { title: c.name, footer: dead ? "Defeated" : `${Gates.bossHp(c)} / ${c.hp} HP left`, image: await loadArt(c), info: { kind: "boss", id: c.id, name: c.name },
@@ -1844,10 +1846,10 @@ const TROPHY_DEMO = true;
 async function trophyWarpCards(){
   const ids = TROPHY_DEMO ? Gates.CAST.filter(c => c.kind === "boss").map(c => c.id) : (Gates.state.defeated || []);
   const drops = ids.map(id => ({ c: Gates.cast(id), drop: Gates.cast(id)?.drop })).filter(x => x.c && x.drop);
-  return Promise.all(drops.map(async ({ c, drop }) => ({
-    title: c.name, footer: drop, image: await loadArt(c), info: { kind: "boss", id: c.id, name: c.name },
+  return drops.map(({ c, drop }) => ({
+    title: drop.split(" · ")[0].replace(/ \(.*\)$/, ""), footer: `From ${c.name}`, info: { kind: "boss", id: c.id, name: c.name },
     mesh: ["#3a0508", "#59090d", "#7a1013", "#b8201c", "#ff6a4c", "#1c0304"], glow: `rgb(${HC_TROPHY_RGB})`,
-  })));
+  }));
 }
 function trophyShellHtml(){
   return `<p class="sechead">Trophies</p>
@@ -2052,7 +2054,7 @@ function bindHunterPage(){
   armyWarpCards().then(cards => mountIfCurrent("armyWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 1, halo: false }));
   bossWarpCards().then(cards => mountIfCurrent("bossWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 1, halo: false }));
   if (document.getElementById("trophyWarp")) trophyWarpCards().then(cards => {
-    if (cards.length) mountIfCurrent("trophyWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 1 });
+    if (cards.length) mountIfCurrent("trophyWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 1, halo: false });
   });
 }
 
