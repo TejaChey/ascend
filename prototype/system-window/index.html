@@ -207,8 +207,8 @@ body.paged #page{display:block}
 @media (min-width:640px){#pgBody .taskgrid{grid-template-columns:repeat(2,1fr)}}
 #pgBody .taskcard{position:relative;overflow:hidden;isolation:isolate;border-radius:16px;min-height:132px;padding:16px 16px 20px;
   display:flex;flex-direction:column;gap:6px;background:#17191f}
-#pgBody .taskcard-art{position:absolute;inset:0;z-index:-2;background:#17191f center/cover no-repeat}
-#pgBody .taskcard::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(9,10,13,.35),rgba(9,10,13,.9))}
+#pgBody .taskcard-art{position:absolute;inset:0;z-index:-2;background:#17191f center/cover no-repeat;opacity:.62}
+#pgBody .taskcard::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(9,10,13,.12),rgba(9,10,13,.72))}
 #pgBody .taskcard::before{content:'';position:absolute;inset:0;z-index:2;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.6),rgba(255,255,255,.1) 35%,rgba(255,255,255,.03) 60%,rgba(255,255,255,.38));-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 #pgBody .taskcard.done::before{opacity:.45}
 #pgBody .taskcard.locked{opacity:.45;pointer-events:none}
