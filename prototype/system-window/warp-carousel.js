@@ -283,6 +283,45 @@ function paintCard(cv, card, family){
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, w, h);
   paintMesh(ctx, w, h, card.mesh);
+
+  // Portrait mode (Shadow Army / Trophies): a photo fills the card, same frame and type as the
+  // numeral cards so the three strips read as one system, just with an image instead of a stat.
+  if (card.image){
+    const iw = card.image.naturalWidth || card.image.width;
+    const ih = card.image.naturalHeight || card.image.height;
+    if (iw && ih){
+      const cardAr = w / h, imgAr = iw / ih;
+      let sx, sy, sw, sh;
+      if (imgAr > cardAr) { sh = ih; sw = ih * cardAr; sx = (iw - sw) / 2; sy = 0; }
+      else { sw = iw; sh = iw / cardAr; sx = 0; sy = (ih - sh) / 2; }
+      ctx.drawImage(card.image, sx, sy, sw, sh, 0, 0, w, h);
+    }
+    const scrim = ctx.createLinearGradient(0, h * 0.55, 0, h);
+    scrim.addColorStop(0, "rgba(5,6,10,0)");
+    scrim.addColorStop(1, "rgba(5,6,10,0.92)");
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, 0, w, h);
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.textBaseline = "alphabetic";
+    const white = [255, 255, 255];
+    const nm = sizeForCap(ctx, 600, family, 13, "H");
+    ctx.font = fontStr(600, nm, family);
+    ctx.fillStyle = rgba(white, 0.96);
+    ctx.fillText(card.title || "", 17, 260);
+    if (card.footer){
+      const fp = sizeForCap(ctx, 300, family, 8.4, "H");
+      ctx.font = fontStr(300, fp, family);
+      ctx.fillStyle = rgba(white, 0.78);
+      // wrap the footer onto up to two lines so a long drop/represents string isn't cut off
+      const words = card.footer.split(" "); let line = "", ly = 280, lines2 = [];
+      for (const word of words){ const t = line ? line + " " + word : word;
+        if (ctx.measureText(t).width > CW - 34 && line){ lines2.push(line); line = word; } else line = t; }
+      lines2.push(line);
+      lines2.slice(0, 2).forEach((ln, i) => ctx.fillText(ln, 17, ly + i * 13));
+    }
+    return;
+  }
+
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.textBaseline = "alphabetic";
   const white = [255, 255, 255];
@@ -851,6 +890,46 @@ function mount(container, opts = {}){
   live.setAttribute("aria-live", "polite");
   Object.assign(live.style, { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)" });
   wrap.appendChild(live);
+
+  // Per-card +/- (Stats only, via opts.adjustable): one real DOM control per visible slot (at most
+  // 4 cards show at once), repositioned every frame onto that card's projected screen point. Only
+  // shown while the card faces the viewer close enough to read.
+  const adjustable = !!opts.adjustable;
+  const ovl = document.createElement("div");
+  Object.assign(ovl.style, { position: "absolute", inset: "0", pointerEvents: "none" });
+  const ctrls = adjustable ? [0, 1, 2, 3].map(() => {
+    const box = document.createElement("div");
+    Object.assign(box.style, {
+      position: "absolute", display: "none", pointerEvents: "auto", transform: "translate(-50%,-50%)",
+      gap: "10px", alignItems: "center",
+    });
+    box.style.display = "none";
+    const mkBtn = (label, delta) => {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.type = "button";
+      Object.assign(b.style, {
+        width: "28px", height: "28px", borderRadius: "14px", border: "none", cursor: "pointer",
+        font: "600 16px system-ui, sans-serif", color: "#fff", background: "rgba(255,255,255,.14)",
+        backdropFilter: "blur(6px)", boxShadow: "inset 0 1px 1px rgba(255,255,255,.3)",
+      });
+      b.addEventListener("pointerdown", e => e.stopPropagation());
+      b.addEventListener("click", e => {
+        e.stopPropagation();
+        const layer = +box.dataset.layer;
+        if (!Number.isNaN(layer)) opts.onAdjust?.(layer, delta);
+      });
+      return b;
+    };
+    const minus = mkBtn("−", -1), plus = mkBtn("+", 1);
+    box.style.display = "none";
+    box.style.flexDirection = "row";
+    box.appendChild(minus);
+    box.appendChild(plus);
+    ovl.appendChild(box);
+    return box;
+  }) : [];
+  wrap.appendChild(ovl);
   container.appendChild(wrap);
 
   let gls = createGL(canvas);
@@ -876,10 +955,10 @@ function mount(container, opts = {}){
     if (gls) uploadCards(gls, cardCanvases);
   };
 
-  let W = 0, H = 0, unit = 1;
+  let W = 0, H = 0, unit = 1, dpr = 1;
   const resize = () => {
     const r = wrap.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = Math.max(2, Math.round(r.width * dpr));
     H = Math.max(2, Math.round(r.height * dpr));
     if (canvas.width !== W) canvas.width = W;
@@ -982,10 +1061,34 @@ function mount(container, opts = {}){
     });
   };
 
+  const positionControls = (setA) => {
+    if (!adjustable) return;
+    const unitCss = unit / dpr;
+    ctrls.forEach((box, i) => {
+      const s = setA[i];
+      if (!s || s.layer < 0) { box.style.display = "none"; return; }
+      const [X, Z, psi] = s.pose;
+      const facing = Math.cos(psi);
+      if (facing < 0.35) { box.style.display = "none"; return; }
+      const ly = -(CH / 2 - 34);
+      const wx = X, wz = Z; // local offset is 0 on the card's own centre line
+      const D = FOCAL + wz;
+      const sx = (W / 2 + (wx * FOCAL / D) * unit) / dpr;
+      const sy = (H / 2 - (ly * FOCAL / D) * unit) / dpr;
+      box.dataset.layer = String(s.layer);
+      box.style.display = "flex";
+      box.style.left = sx + "px";
+      box.style.top = sy + "px";
+      box.style.opacity = String(Math.max(0.15, facing));
+      box.style.transform = `translate(-50%,-50%) scale(${Math.max(0.55, Math.min(1, (FOCAL / D) * 1.3))})`;
+    });
+  };
+
   const draw = (now) => {
     if (disposed) return;
     const { P, Pb, mix } = progressAt(now);
     const setA = poseSet(P);
+    positionControls(setA);
     if (gls) {
       const { gl, prog, loc } = gls;
       gl.viewport(0, 0, W, H);

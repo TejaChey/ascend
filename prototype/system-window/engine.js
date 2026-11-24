@@ -201,6 +201,15 @@ const Engine = (() => {
     S.player.freePoints--; const need = Math.pow(displayStat(stat) - 9, 2) - (S.player.statPoints[stat] || 0);
     S.player.statPoints[stat] = (S.player.statPoints[stat] || 0) + Math.max(1, need); save(); return true;
   }
+  /** Undo the last point spent on a stat (a respec, not a penalty): refunds one free point and drops
+   * the stat to the minimal raw total for its previous displayed level, the same threshold allocate()
+   * itself targets — so +/- stay exact inverses. Never goes below the base of 10. */
+  function deallocate(stat) {
+    const cur = displayStat(stat);
+    if (cur <= 10) return false;
+    S.player.statPoints[stat] = Math.pow(cur - 11, 2);
+    S.player.freePoints++; save(); return true;
+  }
   function reset() { S = blank(); save(); }
 
   return {
@@ -212,6 +221,6 @@ const Engine = (() => {
     clearedToday: () => !!day().cleared,
     levelInfo, displayStat, credit, progressText, todaysObjectives, split, impactPreview,
     isDue: (spec, d = new Date()) => isDue({ lifecycle: "active", ...spec }, d),
-    log, create, archive, setTarget, allocate, reset, dayKey, isTrial, value: id => day().values[id],
+    log, create, archive, setTarget, allocate, deallocate, reset, dayKey, isTrial, value: id => day().values[id],
   };
 })();
