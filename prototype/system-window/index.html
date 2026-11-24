@@ -239,18 +239,34 @@ body.paged #page{display:block}
 #pgBody .today [data-guild] .gico{background:rgba(255,255,255,.07)}
 #pgBody .today [data-guild] .gico svg{stroke:var(--label2)}
 #pgBody .today .crown{background:rgba(255,255,255,.12);color:var(--label)}
-/* Mana as one colourful horizontal liquid bar instead of the old narrow vertical gauge. */
-#pgBody .manabar-wrap{padding:14px 16px}
-#pgBody .manabar-head{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
-#pgBody .manabar{height:14px;border-radius:7px;background:rgba(120,120,128,.24);overflow:hidden;position:relative}
-#pgBody .manabar i{display:block;height:100%;border-radius:7px;transition:width .3s var(--ease);
-  background:linear-gradient(90deg,rgb(var(--tint)),#7fe8ff 55%,#ffe08a);
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.4),0 0 16px -2px rgba(var(--tint),.65)}
-#pgBody .manabar.warn i{background:linear-gradient(90deg,#ffb23a,#ffe08a)}
-#pgBody .manabar.low i{background:linear-gradient(90deg,#ff5a5f,#ff9a6a);box-shadow:inset 0 1px 1px rgba(255,255,255,.4),0 0 16px -2px rgba(255,90,95,.65)}
-/* The small placeholder under the bar: where it actually goes (Drain app settings), not just a bar. */
-#pgBody .manabar-link{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px;
-  border-top:.5px solid var(--sep);font:400 13px/18px var(--sys);color:var(--label3)}
+/* Today's top mana card and the streak grid share one liquid-glass recipe: a material tile with a gradient edge. */
+#pgBody .glasscard{position:relative;isolation:isolate;overflow:hidden;border-radius:18px;padding:16px;background:var(--material);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 1px rgba(255,255,255,.08)}
+#pgBody .glasscard::before{content:'';position:absolute;inset:0;z-index:2;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,.08) 35%,rgba(255,255,255,.02) 60%,rgba(255,255,255,.32));
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+#pgBody .manacard{margin:8px 16px 20px}
+#pgBody .manacard-top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+#pgBody .manacard-val{font:600 28px/32px var(--display);color:#fff;font-variant-numeric:tabular-nums}
+#pgBody .manacard-val small{font:400 15px var(--sys);color:var(--label2);margin-left:6px}
+#pgBody .manacard-label{font:500 13px/18px var(--sys);color:var(--label2)}
+#pgBody .manacard-bar{position:relative;height:14px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+#pgBody .manacard-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.55));
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.9);transition:width .3s var(--ease)}
+#pgBody .manacard.low .manacard-bar i{opacity:.4}
+#pgBody .manacard-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;font:400 13px/18px var(--sys);color:var(--label2)}
+#pgBody .manacard-link{color:var(--label);font:500 13px/18px var(--sys);cursor:pointer;white-space:nowrap}
+#pgBody .streakcard{margin:8px 16px 24px}
+#pgBody .streak-top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
+#pgBody .streak-num{font:600 44px/44px var(--display);color:#fff;font-variant-numeric:tabular-nums}
+#pgBody .streak-unit{font:500 15px/20px var(--sys);color:var(--label2);margin-left:8px}
+#pgBody .streak-meta{font:400 12px/16px var(--sys);color:var(--label2);text-align:right;font-variant-numeric:tabular-nums}
+#pgBody .hm-grid{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+#pgBody .hm{display:block;aspect-ratio:1;border-radius:4px;background:rgba(255,255,255,.07)}
+#pgBody .hm.l1{background:rgba(255,255,255,.3)}
+#pgBody .hm.l2{background:rgba(255,255,255,.92)}
+#pgBody .streak-legend{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:12px;font:400 11px/14px var(--sys);color:var(--label3)}
+#pgBody .streak-legend .hm{width:10px;height:10px;aspect-ratio:auto;margin:0 2px}
 #pgBody .lrow{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;position:relative}
 #pgBody .lrow+.lrow::before{content:"";position:absolute;top:0;right:0;left:68px;border-top:.5px solid var(--sep)}
 #pgBody .lrow.tap{cursor:pointer}
@@ -1871,16 +1887,39 @@ function trophyShellHtml(){
     <div id="trophyWarp" style="height:340px;margin:0 0 24px"></div>`;
 }
 /* ---------- Today (doc 14 §5.1): the home dashboard. One job per card, one primary action. ---------- */
-/* Mana as one full-width liquid bar (the ask: "horizontal liquid design bar whch is colourful"),
-   instead of the old narrow vertical gauge + bracket readout squeezed into a card row. */
+/* Mana: a monochrome liquid-glass card at the top of Today. The fill is the share of today's allowance left. */
 function todayManaBar(tip){
   const m = mana(), pct = Math.max(0, Math.min(100, Math.round(m.crystals / Math.max(1, m.allowance) * 100)));
-  const sub = tip || (m.lantern ? "The Lantern is lit — nothing is spending" : m.penalty ? "Penalty Zone — clear the Daily Quest to unseal" : `of ${m.allowance} today`);
-  const warn = m.penalty || pct <= 20 ? "low" : pct <= 50 ? "warn" : "";
-  return `<div class="manabar-wrap">
-    <div class="manabar-head"><b class="br">[ ${m.crystals} ]</b><span class="ls">Mana · ${esc(sub)}</span></div>
-    <div class="manabar ${warn}"><i style="width:${pct}%"></i></div>
-    <div class="manabar-link tap" data-go-mana><span>Drain apps</span><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>
+  const sub = tip || (m.lantern ? "The Lantern is lit, nothing is spending" : m.penalty ? "Penalty Zone, clear the Daily Quest to unseal" : `of ${m.allowance} today`);
+  return `<div class="glasscard manacard ${m.penalty || pct <= 20 ? "low" : ""}">
+    <div class="manacard-top"><span class="manacard-val">${m.crystals}<small>/ ${m.allowance}</small></span><span class="manacard-label">Mana</span></div>
+    <div class="manacard-bar"><i style="width:${pct}%"></i></div>
+    <div class="manacard-foot"><span>${esc(sub)}</span><span class="manacard-link tap" data-go-mana>Drain apps ›</span></div>
+  </div>`;
+}
+/* Streak: the days the Daily Quest was cleared, from the engine's own day ledger (the day runs 04:00 to 04:00). */
+const dayKeyAgo = n => Engine.dayKey(new Date(Date.now() - n * 864e5));
+const dayLevel = k => { const d = Engine.state.days[k]; return !d ? 0 : d.cleared ? 2 : Object.values(d.awarded || {}).some(x => x > 0) ? 1 : 0; };
+function streakStats(){
+  const days = Engine.state.days, cleared = k => !!days[k]?.cleared;
+  let n = cleared(dayKeyAgo(0)) ? 0 : 1, current = 0;
+  while (cleared(dayKeyAgo(n))) { current++; n++; }
+  const keys = Object.keys(days).filter(cleared).sort();
+  let best = 0, run = 0, prev = null;
+  for (const k of keys) { run = prev && Date.parse(k) - Date.parse(prev) === 864e5 ? run + 1 : 1; best = Math.max(best, run); prev = k; }
+  return { current, best, total: keys.length };
+}
+function streakGridHtml(){
+  const cells = Array.from({ length: 84 }, (_, i) => { const k = dayKeyAgo(83 - i); return `<i class="hm l${dayLevel(k)}" title="${k}"></i>`; });
+  return `<div class="hm-grid">${cells.join("")}</div>`;
+}
+function streakCardHtml(){
+  const s = streakStats();
+  return `<div class="glasscard streakcard">
+    <div class="streak-top"><div><span class="streak-num">${s.current}</span><span class="streak-unit">day streak</span></div>
+      <span class="streak-meta">Best ${s.best}<br>${s.total} cleared</span></div>
+    ${streakGridHtml()}
+    <div class="streak-legend"><span>Less</span><i class="hm l0"></i><i class="hm l1"></i><i class="hm l2"></i><span>More</span></div>
   </div>`;
 }
 /* Whether a task is locked until its own time — always false today (doc 14's deferred scheduling
@@ -2025,8 +2064,9 @@ function todayStoryCard(tip){
 function todayHtml(){
   let first = false; try { first = !localStorage.getItem("cheyme.todayTips"); localStorage.setItem("cheyme.todayTips", "1"); } catch {}
   return `<div class="today">${watcherBanner()}
+    ${todayManaBar(first ? "Drain apps cost Mana per minute" : null)}
+    <p class="sechead">Streak</p>${streakCardHtml()}
     <p class="sechead">Daily Quest</p>${todayTasksHtml(first ? "Tap a task to log progress." : null)}
-    <p class="sechead">Mana</p><div class="group">${todayManaBar(first ? "Drain apps cost Mana per minute" : null)}</div>
     ${guildCardHtml()}
     <p class="sechead">Next boss</p><div class="group">${todayStoryCard(first ? "Defeat bosses to grow your Shadow Army" : null)}</div></div>`;
 }
@@ -2083,7 +2123,7 @@ function bindToday(){
 function hunterPageHtml(){
   const L = Engine.levelInfo();
   const hasTrophies = TROPHY_DEMO || (Gates.state.defeated || []).some(id => Gates.cast(id)?.drop);
-  return `${heroHtml(L)}${statsShellHtml()}${armyShellHtml()}${bossShellHtml()}${hasTrophies ? trophyShellHtml() : ""}
+  return `${heroHtml(L)}${statsShellHtml()}<p class="sechead">Streak</p>${streakCardHtml()}${armyShellHtml()}${bossShellHtml()}${hasTrophies ? trophyShellHtml() : ""}
     <p class="sechead">More</p>
     <div class="group">
       <div class="lrow tap" data-go-codex><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg></span>
