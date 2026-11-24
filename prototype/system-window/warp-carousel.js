@@ -628,21 +628,26 @@ vec4 glowAt(vec2 pu, float halfH, int base){
   return sum;
 }
 
-vec3 stage(vec2 pu, float halfH, int base){
+/* rgb unchanged from the original (still blended against uBg, so the card/glow math is bit-for-bit
+ * what already shipped); .a is new — the real coverage at this pixel, so main() can strip uBg back out
+ * and hand the browser a true straight-alpha pixel instead of an opaque rectangle. */
+vec4 stage(vec2 pu, float halfH, int base){
   vec4 g = glowAt(pu, halfH, base);
-  if (g.a <= 0.0) return uBg;
+  if (g.a <= 0.0) return vec4(uBg, 0.0);
   float I = clamp(g.a, 0.0, 1.0);
   vec3 drop = uBg - g.rgb / g.a;
-  return uBg - drop * pow(vec3(I), vec3(0.8, 1.6, 1.0));
+  return vec4(uBg - drop * pow(vec3(I), vec3(0.8, 1.6, 1.0)), I);
 }
 
-vec3 render(vec2 pu, float halfH, int base){
+vec4 render(vec2 pu, float halfH, int base){
   float au = min(abs(pu.x), 360.0);
   float px = 1.0 / uUnit;
-  vec3 bg = stage(pu, halfH, base);
+  vec4 bgv = stage(pu, halfH, base);
+  vec3 bg = bgv.rgb;
   if (au < 236.0 || uWarp <= 0.0) {
     vec4 c = scene(pu, px, px, base);
-    return c.rgb + (1.0 - c.a) * bg;
+    float a = c.a + (1.0 - c.a) * bgv.a;
+    return vec4(c.rgb + (1.0 - c.a) * bg, a);
   }
   float e = 0.064 * uWarp * smoothstep(275.0, 360.0, au);
   float S0 = lensS(au);
@@ -650,7 +655,7 @@ vec3 render(vec2 pu, float halfH, int base){
   float blur = 1.0 + 30.0 * pow(smoothstep(240.0, 340.0, au), 1.5) * uWarp;
   float fyb = 1.0 + 15.0 * smoothstep(280.0, 352.0, au) * uWarp;
   float gain = 1.0 + 0.17 * smoothstep(285.0, 350.0, au) * uWarp;
-  vec3 acc;
+  vec3 acc; float accA = bgv.a;
   for (int ch = 0; ch < 3; ch++){
     float off = uWarp * (ch == 0 ? -20.92 : (ch == 1 ? 0.0 : 11.91));
     float h = lensH(au) + off * smoothstep(289.8, 344.9, au);
@@ -661,21 +666,29 @@ vec3 render(vec2 pu, float halfH, int base){
     vec4 c = scene(vec2(sg * h, pu.y / S), fx, px / S * fyb, base);
     c.rgb = min(c.rgb * gain, vec3(c.a));
     acc[ch] = (c.rgb + (1.0 - c.a) * bg)[ch];
+    if (ch == 1) accA = c.a + (1.0 - c.a) * bgv.a;   // the centre channel stands in for all three
   }
-  return acc;
+  return vec4(acc, accA);
 }
 
 void main(){
   vec2 fc = gl_FragCoord.xy;
   vec2 pu = (fc - 0.5 * uRes) / uUnit;
   float halfH = 0.5 * uRes.y / uUnit;
-  vec3 col = render(pu, halfH, 0);
+  vec4 col = render(pu, halfH, 0);
   if (uMix > 0.0) col = mix(col, render(pu, halfH, 4), uMix);
-  outColor = vec4(col, 1.0);
+  // col.rgb was composited as if uBg were opaque behind it (same formula the shader always used);
+  // strip that back out now that we have real coverage, so empty space is truly transparent, not a
+  // solid rectangle, and the actual page (with its own HUD background) shows through underneath.
+  float a = clamp(col.a, 0.0, 1.0);
+  vec3 straight = a > 0.002 ? (col.rgb - (1.0 - a) * uBg) / a : uBg;
+  outColor = vec4(straight, a);
 }`;
 
 function createGL(canvas){
-  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
+  // alpha:true + straight (non-premultiplied) output, so empty space is real transparency and the
+  // page's own background shows through instead of a solid uBg-coloured rectangle behind the cards.
+  const gl = canvas.getContext("webgl2", { antialias: false, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: false });
   if (!gl) return null;
   const sh = (type, src) => {
     const s = gl.createShader(type);
@@ -738,8 +751,7 @@ function uploadCards(st, canvases){
 
 function drawFallback(ctx, w, h, unit, poses, canvases, bg, glows){
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
+  ctx.clearRect(0, 0, w, h);   // transparent, not an opaque bg rect — same "no box" fix as the WebGL path
   const gH = Math.min(h / 2 / unit, 288);
   for (const p of poses) {
     if (p.layer < 0) continue;

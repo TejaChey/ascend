@@ -1775,7 +1775,7 @@ async function armyWarpCards(){
 }
 function armyShellHtml(){
   return `<p class="sechead">Shadow Army</p>
-    <div id="armyWarp" style="height:340px;margin:0 0 24px;background:${WARP_STAGE_BG}"></div>`;
+    <div id="armyWarp" style="height:340px;margin:0 0 24px"></div>`;
 }
 /* Stats as a Warp Carousel strip (the ask: "all in cards you can scroll horizontally"): one card per
    stat, its own mesh colour, a numeral and an under-numeral graphic. +/- sit on the card itself and
@@ -1816,7 +1816,7 @@ function statWarpCards(){ return Engine.STATS.map(statWarpCard); }
 function statsHeadText(){ const fp = Engine.state.player.freePoints; return `Stats${fp ? ` · ${fp} to spend` : ""}`; }
 function statsShellHtml(){
   return `<p class="sechead" id="statsHead">${statsHeadText()}</p>
-    <div id="statsWarp" style="height:380px;margin:0 0 24px;background:${WARP_STAGE_BG}"></div>`;
+    <div id="statsWarp" style="height:380px;margin:0 0 24px"></div>`;
 }
 /* Trophies as a Warp Carousel strip: the real unlock text already attached to each defeated boss
    (Gates.cast(id).drop — a title, a shadow, a dagger, an orb), not a fabricated item/equipment system —
@@ -1831,7 +1831,7 @@ async function trophyWarpCards(){
 }
 function trophyShellHtml(){
   return `<p class="sechead">Trophies</p>
-    <div id="trophyWarp" style="height:340px;margin:0 0 24px;background:${WARP_STAGE_BG}"></div>`;
+    <div id="trophyWarp" style="height:340px;margin:0 0 24px"></div>`;
 }
 /* ---------- Today (doc 14 §5.1): the home dashboard. One job per card, one primary action. ---------- */
 /* Mana as one full-width liquid bar (the ask: "horizontal liquid design bar whch is colourful"),
