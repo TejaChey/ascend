@@ -1905,17 +1905,18 @@ function taskPct(t, v){
    them alone and they can't be logged); the engine's five-objective cap and saved quests are untouched. */
 const TODAY_DEMO = true;
 const DEMO_QUESTS = [
-  { name: "Morning walk", stat: "AGI", sub: "[18/30 min]", pct: 60 },
-  { name: "Read 20 pages", stat: "INT", sub: "[20/20 pages]", pct: 100, done: true },
-  { name: "Drink 2 L water", stat: "VIT", sub: "[1.2/2 L]", pct: 60 },
-  { name: "Lift weights", stat: "STR", sub: "[0/1 session]", pct: 0 },
-  { name: "Journal three lines", stat: "SEN", sub: "[1/1]", pct: 100, done: true },
-  { name: "Sleep before midnight", stat: "VIT", sub: "[Due 23:30]", pct: 0 },
-  { name: "Focus sprint", stat: "AGI", sub: "[2/4 sprints]", pct: 50 },
-  { name: "Cook at home", stat: "STR", sub: "[0/1 meal]", pct: 0 },
-  { name: "Inbox to zero", stat: "INT", sub: "[12 left]", pct: 40 },
-  { name: "Call a friend", stat: "SEN", sub: "[0/1]", pct: 0 },
+  { name: "Morning walk", stat: "AGI", value: 18, target: 30, unit: "min" },
+  { name: "Read 20 pages", stat: "INT", value: 20, target: 20, unit: "pages" },
+  { name: "Drink 2 L water", stat: "VIT", value: 1, target: 2, unit: "L" },
+  { name: "Lift weights", stat: "STR", value: 0, target: 1, unit: "session" },
+  { name: "Journal three lines", stat: "SEN", value: 1, target: 1, unit: "" },
+  { name: "Sleep before midnight", stat: "VIT", value: 0, target: 1, unit: "" },
+  { name: "Focus sprint", stat: "AGI", value: 2, target: 4, unit: "sprints" },
+  { name: "Cook at home", stat: "STR", value: 0, target: 1, unit: "meal" },
+  { name: "Clear 30 emails", stat: "INT", value: 12, target: 30, unit: "" },
+  { name: "Call a friend", stat: "SEN", value: 0, target: 1, unit: "" },
 ];
+const demoIsDone = q => q.value >= q.target;
 /* One picture per kind of task. Panels from the private canon set where a character fits the task (canon/ is
    git-ignored); the rest are drawn in quests/. A task with no match keeps the matte backdrop. */
 const QUEST_ART = [
@@ -1940,7 +1941,12 @@ const QUEST_ART = [
   [/plant|garden|grow/i, 'quests/plant.svg'],
   [/morning|wake|sun/i, 'quests/morning.svg'],
 ];
-const questArt = name => (QUEST_ART.find(([re]) => re.test(name)) || [])[1] || null;
+const questArt = name => {
+  const hit = QUEST_ART.find(([re]) => re.test(name));
+  if (hit) return hit[1];
+  let h = 0; for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return QUEST_ART[h % QUEST_ART.length][1];
+};
 const questSchedule = t => ({ daily: "Daily", weekdays: "Weekdays", perWeek: "Weekly" })[(t.schedule || {}).type || "daily"];
 const questDifficulty = t => ({ easy: "Easy", normal: "Normal", hard: "Hard" })[t.difficulty || "normal"];
 const isQuestDone = t => Engine.credit(t, Engine.value(t.id)) >= 1;
@@ -1962,18 +1968,24 @@ function questCard(t){
   </div>`;
 }
 function demoQuestCard(q){
-  const art = questArt(q.name);
-  return `<div class="taskcard demo ${q.done ? "done" : ""}" style="pointer-events:none">
+  const i = DEMO_QUESTS.indexOf(q), art = questArt(q.name), done = demoIsDone(q);
+  const sub = `[${q.value}/${q.target}${q.unit ? " " + q.unit : ""}]`, pct = Math.round(q.value / q.target * 100);
+  return `<div class="taskcard demo ${done ? "done" : ""}">
     ${art ? `<div class="taskcard-art" style="background-image:url('${art}')"></div>` : ""}
     <span class="taskcard-meta">${q.stat} · Daily · Easy</span>
     <b class="taskcard-name">${esc(q.name)}</b>
     <div class="taskcard-foot">
-      <span class="taskcard-sub">${esc(q.sub)}</span>
-      <div class="taskcard-adj"><button tabindex="-1">−</button><button tabindex="-1">+</button></div>
-      <button class="taskcard-tick ${q.done ? "on" : ""}" aria-hidden="true">${q.done ? TASK_CHECK : ""}</button>
+      <span class="taskcard-sub">${esc(sub)}</span>
+      <div class="taskcard-adj"><button data-dminus="${i}" aria-label="Less">−</button><button data-dplus="${i}" aria-label="More">+</button></div>
+      <button class="taskcard-tick ${done ? "on" : ""}" data-dtick="${i}" aria-label="Mark fully done">${done ? TASK_CHECK : ""}</button>
     </div>
-    <div class="taskcard-bar"><i style="width:${q.pct}%"></i></div>
+    <div class="taskcard-bar"><i style="width:${pct}%"></i></div>
   </div>`;
+}
+function demoAdjust(i, dir){
+  const q = DEMO_QUESTS[i]; if (demoIsDone(q)) return;
+  q.value = Math.max(0, Math.min(q.target, q.value + dir * Math.max(1, Math.round(q.target / 4))));
+  fx("count"); rerender();
 }
 function todayTasksHtml(tip){
   const objs = Engine.todaysObjectives(), m = mana();
@@ -1983,7 +1995,7 @@ function todayTasksHtml(tip){
   const xp = Object.fromEntries(Engine.split(objs).map(x => [x.id, x.xp]));
   const total = Object.values(xp).reduce((a, b) => a + b, 0);
   const todo = objs.filter(t => !isQuestDone(t)), finished = objs.filter(isQuestDone);
-  const demoTodo = TODAY_DEMO ? DEMO_QUESTS.filter(q => !q.done) : [], demoDone = TODAY_DEMO ? DEMO_QUESTS.filter(q => q.done) : [];
+  const demoTodo = TODAY_DEMO ? DEMO_QUESTS.filter(q => !demoIsDone(q)) : [], demoDone = TODAY_DEMO ? DEMO_QUESTS.filter(demoIsDone) : [];
   const onTodo = todayTab !== "done";
   const cards = onTodo ? todo.map(questCard).join("") + demoTodo.map(demoQuestCard).join("")
                        : finished.map(questCard).join("") + demoDone.map(demoQuestCard).join("");
@@ -2013,6 +2025,9 @@ function todayHtml(){
 function bindToday(){
   bindWatcher(); checkWatcher();
   body.querySelectorAll("[data-qtab]").forEach(b => b.onclick = () => { fx("click"); todayTab = b.dataset.qtab; rerender(); });
+  body.querySelectorAll("[data-dplus]").forEach(b => b.onclick = () => demoAdjust(+b.dataset.dplus, 1));
+  body.querySelectorAll("[data-dminus]").forEach(b => b.onclick = () => demoAdjust(+b.dataset.dminus, -1));
+  body.querySelectorAll("[data-dtick]").forEach(b => b.onclick = () => { const q = DEMO_QUESTS[+b.dataset.dtick]; q.value = demoIsDone(q) ? 0 : q.target; fx("check"); rerender(); });
   body.querySelector("[data-guild]")?.addEventListener("click", () => { fx("click"); show("guild"); });
   body.querySelector("[data-go-mana]")?.addEventListener("click", () => { fx("click"); show("drainset"); });
   body.querySelector("[data-go-story]")?.addEventListener("click", ev => { fx("click"); CX.tab = "boss"; CX.open = ev.currentTarget.dataset.boss; show("codex"); });
