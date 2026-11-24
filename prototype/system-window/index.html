@@ -256,17 +256,19 @@ body.paged #page{display:block}
 #pgBody .manacard.low .manacard-bar i{opacity:.4}
 #pgBody .manacard-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;font:400 13px/18px var(--sys);color:var(--label2)}
 #pgBody .manacard-link{color:var(--label);font:500 13px/18px var(--sys);cursor:pointer;white-space:nowrap}
-#pgBody .streakcard{margin:8px 16px 24px}
-#pgBody .streak-top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
-#pgBody .streak-num{font:600 44px/44px var(--display);color:#fff;font-variant-numeric:tabular-nums}
-#pgBody .streak-unit{font:500 15px/20px var(--sys);color:var(--label2);margin-left:8px}
-#pgBody .streak-meta{font:400 12px/16px var(--sys);color:var(--label2);text-align:right;font-variant-numeric:tabular-nums}
-#pgBody .hm-grid{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
-#pgBody .hm{display:block;aspect-ratio:1;border-radius:4px;background:rgba(255,255,255,.07)}
+#pgBody .streakcard{margin:8px 16px 20px;padding:12px}
+#pgBody .streak-top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px}
+#pgBody .streak-num{font:600 22px/24px var(--display);color:#fff;font-variant-numeric:tabular-nums}
+#pgBody .streak-unit{font:500 12px/16px var(--sys);color:var(--label2);margin-left:6px}
+#pgBody .streak-meta{font:400 11px/14px var(--sys);color:var(--label2);text-align:right;font-variant-numeric:tabular-nums}
+#pgBody .hm-scroll{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+#pgBody .hm-scroll::-webkit-scrollbar{display:none}
+#pgBody .hm-grid{display:grid;grid-template-rows:repeat(7,9px);grid-auto-flow:column;grid-auto-columns:9px;gap:3px;width:max-content}
+#pgBody .hm{display:block;border-radius:3px;background:rgba(255,255,255,.07)}
 #pgBody .hm.l1{background:rgba(255,255,255,.3)}
 #pgBody .hm.l2{background:rgba(255,255,255,.92)}
 #pgBody .streak-legend{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:12px;font:400 11px/14px var(--sys);color:var(--label3)}
-#pgBody .streak-legend .hm{width:10px;height:10px;aspect-ratio:auto;margin:0 2px}
+#pgBody .streak-legend .hm{width:8px;height:8px;margin:0 1px}
 #pgBody .lrow{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;position:relative}
 #pgBody .lrow+.lrow::before{content:"";position:absolute;top:0;right:0;left:68px;border-top:.5px solid var(--sep)}
 #pgBody .lrow.tap{cursor:pointer}
@@ -1910,8 +1912,8 @@ function streakStats(){
   return { current, best, total: keys.length };
 }
 function streakGridHtml(){
-  const cells = Array.from({ length: 84 }, (_, i) => { const k = dayKeyAgo(83 - i); return `<i class="hm l${dayLevel(k)}" title="${k}"></i>`; });
-  return `<div class="hm-grid">${cells.join("")}</div>`;
+  const cells = Array.from({ length: 364 }, (_, i) => { const k = dayKeyAgo(363 - i); return `<i class="hm l${dayLevel(k)}" title="${k}"></i>`; });
+  return `<div class="hm-scroll"><div class="hm-grid">${cells.join("")}</div></div>`;
 }
 function streakCardHtml(){
   const s = streakStats();
@@ -2072,6 +2074,7 @@ function todayHtml(){
 }
 function bindToday(){
   bindWatcher(); checkWatcher();
+  body.querySelectorAll(".hm-scroll").forEach(el => el.scrollLeft = el.scrollWidth);
   body.querySelectorAll("[data-qtab]").forEach(b => b.onclick = () => { fx("click"); todayTab = b.dataset.qtab; rerender(); });
   body.querySelectorAll("[data-dplus]").forEach(b => b.onclick = () => demoAdjust(+b.dataset.dplus, 1));
   body.querySelectorAll("[data-dminus]").forEach(b => b.onclick = () => demoAdjust(+b.dataset.dminus, -1));
@@ -2138,6 +2141,7 @@ function hunterPageHtml(){
    page has already moved on by the time they resolve, mountIfCurrent bails instead of mounting onto a
    detached container. */
 function bindHunterPage(){
+  body.querySelectorAll(".hm-scroll").forEach(el => el.scrollLeft = el.scrollWidth);
   body.querySelector("[data-go-codex]")?.addEventListener("click", () => { fx("click"); show("codex"); });
   body.querySelector("[data-go-settings]")?.addEventListener("click", () => { fx("click"); show("settings"); });
   teardownCarousel();
