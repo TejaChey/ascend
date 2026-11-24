@@ -1251,7 +1251,8 @@ const EYEBROW = { status: () => `Level ${Engine.levelInfo().level} · ${profile.
   hunter: () => "Your form, stats and army",
   lantern: () => mana().lantern || lanternLocal.lit ? "Everything is paused" : "Always here",
   guild: () => { const g = guildPick(); return g ? `Season ${g.season?.number || 1} · Week ${g.season?.week || 1} of ${g.season?.of || 4}` : "Compete with your friends"; } };
-function showPage(key){
+function showPage(key, keep = false){
+  const same = keep || key === pageKey;
   teardownCarousel();
   const v = V[key], val = x => typeof x === "function" ? x() : x;
   cur = key; pageKey = key;
@@ -1276,12 +1277,11 @@ function showPage(key){
   // Transitions (motion.md): tabs swap almost instantly; a sub-screen pushes in from the right;
   // going back to its tab slides the other way.
   const prev = lastPage; lastPage = key;
-  const kind = !prev || prev === key ? "tabin" : TAB(key) !== key && TAB(key) === TAB(prev) && TAB(prev) === prev ? "push"
+  const kind = same ? null : !prev || prev === key ? "tabin" : TAB(key) !== key && TAB(key) === TAB(prev) && TAB(prev) === prev ? "push"
              : TAB(prev) !== prev && TAB(prev) === key ? "pop" : "tabin";
   const head = document.querySelector(".pghead");
-  for (const el of [pgBody, head]) { el.classList.remove("tabin", "push", "pop"); void el.offsetWidth; el.classList.add(kind); }
-  const sc = document.getElementById("pgScroll"); sc.scrollTop = 0;
-  document.getElementById("page").classList.remove("collapsed");
+  if (kind) for (const el of [pgBody, head]) { el.classList.remove("tabin", "push", "pop"); void el.offsetWidth; el.classList.add(kind); }
+  if (!same){ document.getElementById("pgScroll").scrollTop = 0; document.getElementById("page").classList.remove("collapsed"); }
   pgActions.innerHTML = "";
   (val(v.buttons) || []).forEach(([label, fn, opt = {}], k) => {
     const b = document.createElement("button"); b.className = "pbtn" + (k === 0 ? " primary" : "");
@@ -1374,7 +1374,7 @@ function show(key){
 
 /* Re-render the current window's content in place (no open animation). */
 function rerender(){
-  if (cur === pageKey && !state.visible) return showPage(cur);
+  if (cur === pageKey && !state.visible) return showPage(cur, true);
   teardownCarousel();
   const v = V[cur]; const val = x => typeof x === "function" ? x() : x;
   titleEl.textContent = val(v.title); body.innerHTML = val(v.html);
