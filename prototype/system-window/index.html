@@ -1922,32 +1922,33 @@ const DEMO_QUESTS = [
   { name: "Call a friend", stat: "SEN", value: 0, target: 1, unit: "" },
 ];
 const demoIsDone = q => q.value >= q.target;
-/* One picture per kind of task. Panels from the private canon set where a character fits the task (canon/ is
-   git-ignored); the rest are drawn in quests/. A task with no match keeps the matte backdrop. */
+/* The manhwa panels offered for quest cards and in the Forge picker. Cropped from the private canon set (git-ignored). */
+const PANELS = [
+  ['canon/art/jinwoo-1.webp', 'Jinwoo 1'], ['canon/art/jinwoo-2.webp', 'Jinwoo 2'], ['canon/art/jinwoo-3.webp', 'Jinwoo 3'],
+  ['canon/art/jinwoo-4.webp', 'Jinwoo 4'], ['canon/art/jinwoo-5.webp', 'Jinwoo 5'], ['canon/art/jinwoo-6.webp', 'Jinwoo 6'],
+  ['canon/art/igris.webp', 'Igris'], ['canon/art/s-igris.webp', 'Igris shadow'], ['canon/art/s-iron.webp', 'Iron'],
+  ['canon/art/s-tusk.webp', 'Tusk'], ['canon/art/s-beru.webp', 'Beru'], ['canon/art/raikan.webp', 'Raikan'],
+  ['canon/art/rasaka.webp', 'Kasaka'], ['canon/art/cerberus.webp', 'Cerberus'], ['canon/art/kargalgan.webp', 'Kargalgan'],
+  ['canon/art/vulcan.webp', 'Vulcan'], ['canon/art/baran.webp', 'Baran'], ['canon/art/antking.webp', 'Ant King'],
+  ['canon/art/baruka.webp', 'Baruka'], ['canon/art/kaisel.webp', 'Kaisel'], ['canon/art/woo.webp', 'Woo'],
+  ['canon/art/choi.webp', 'Choi'], ['canon/art/gunhee.webp', 'Gunhee'], ['canon/art/juhee.webp', 'Ju-hee'],
+  ['canon/art/jinho.webp', 'Jin-ho'],
+];
+/* A panel per kind of task where a character fits it. Tasks with no match fall back to their main stat's panel. */
 const QUEST_ART = [
-  [/walk|step/i, 'quests/walk.svg', 'Walk'],
-  [/run|jog|hike/i, 'canon/art/baruka.webp', 'Run'],
-  [/stretch|yoga|mobility/i, 'quests/stretch.svg', 'Stretch'],
-  [/water|drink/i, 'quests/water.svg', 'Water'],
-  [/read|book|page/i, 'quests/read.svg', 'Read'],
-  [/sleep|bed/i, 'canon/art/jinwoo-1.webp', 'Sleep'],
-  [/lift|gym|weight|push|squat/i, 'canon/art/jinwoo-3.webp', 'Lift'],
-  [/journal|diary|write/i, 'canon/art/woo.webp', 'Journal'],
-  [/meditat|breath|mindful/i, 'canon/art/jinwoo-2.webp', 'Meditate'],
-  [/cook|meal|eat|food|protein/i, 'canon/art/juhee.webp', 'Cook'],
-  [/learn|study|course|language/i, 'canon/art/choi.webp', 'Learn'],
-  [/focus|sprint|pomodoro|deep/i, 'canon/art/igris.webp', 'Focus'],
-  [/inbox|email|mail/i, 'quests/inbox.svg', 'Inbox'],
-  [/call|friend|family/i, 'canon/art/jinho.webp', 'Call'],
-  [/code|build|project/i, 'quests/code.svg', 'Code'],
-  [/bike|cycle|ride/i, 'canon/art/kaisel.webp', 'Bike'],
-  [/swim|pool/i, 'quests/swim.svg', 'Swim'],
-  [/clean|tidy|laundry|dish/i, 'quests/clean.svg', 'Clean'],
-  [/plant|garden|grow/i, 'quests/plant.svg', 'Plant'],
-  [/morning|wake|sun/i, 'quests/morning.svg', 'Morning'],
+  [/run|jog|hike/i, 'canon/art/baruka.webp'],
+  [/sleep|bed/i, 'canon/art/jinwoo-1.webp'],
+  [/lift|gym|weight|push|squat/i, 'canon/art/jinwoo-3.webp'],
+  [/journal|diary|write/i, 'canon/art/woo.webp'],
+  [/meditat|breath|mindful/i, 'canon/art/jinwoo-2.webp'],
+  [/cook|meal|eat|food|protein/i, 'canon/art/juhee.webp'],
+  [/learn|study|course|language/i, 'canon/art/choi.webp'],
+  [/focus|sprint|pomodoro|deep/i, 'canon/art/igris.webp'],
+  [/call|friend|family/i, 'canon/art/jinho.webp'],
+  [/bike|cycle|ride/i, 'canon/art/kaisel.webp'],
 ];
 /* A task's name picks its picture; a name with no match falls back to the picture for its main stat. */
-const STAT_ART = { STR: 'canon/art/jinwoo-3.webp', AGI: 'quests/run.svg', VIT: 'quests/water.svg', INT: 'quests/read.svg', SEN: 'quests/journal.svg' };
+const STAT_ART = { STR: 'canon/art/raikan.webp', AGI: 'canon/art/kaisel.webp', VIT: 'canon/art/juhee.webp', INT: 'canon/art/choi.webp', SEN: 'canon/art/woo.webp' };
 const questArt = (name, stat) => {
   const hit = QUEST_ART.find(([re]) => re.test(name));
   return hit ? hit[1] : (STAT_ART[stat] || null);
@@ -2213,7 +2214,7 @@ function forgeHtml(){
     <div class="f"><div class="k">Name</div><input class="in" id="fName" maxlength="40" placeholder="e.g. Pull day, Guitar, Skincare" value="${esc(F.name)}"></div>
     <div class="f"><div class="k">Picture</div><div class="artpick">
       ${opt(!F.art, 'data-art=""', "Auto")}
-      ${QUEST_ART.map(([, path, label]) => '<button type="button" class="artpick-item ' + (F.art === path ? 'on' : '') + '" data-art="' + path + '" style="background-image:url(\'' + path + '\')" aria-label="' + label + '"><span>' + label + '</span></button>').join("")}
+      ${PANELS.map(([path, label]) => '<button type="button" class="artpick-item ' + (F.art === path ? 'on' : '') + '" data-art="' + path + '" style="background-image:url(\'' + path + '\')" aria-label="' + label + '"><span>' + label + '</span></button>').join("")}
     </div></div>
     <div class="f"><div class="k">Measured as</div><div class="opts">${types.map(([k, l]) => opt(F.type === k, `data-type="${k}"`, l)).join("")}</div></div>
     ${F.type === "checklist"
