@@ -192,7 +192,32 @@ body.paged #page{display:block}
 #pgBody .statgrid span{font:400 13px/18px var(--sys);color:var(--label2)}
 #pgBody .sechead{font:400 13px/18px var(--sys);color:var(--label2);margin:0 16px 6px}
 #pgBody .secfoot{font:400 13px/18px var(--sys);color:var(--label2);margin:-12px 16px 24px}
-#pgBody .group{background:var(--material);border-radius:16px;margin:0 0 24px;overflow:hidden}
+/* The one shared card container (Today, Hunter's "More", Guild, Settings rows…) is liquid-glass —
+   blur + a thin gradient-mask border, the same recipe as site/index.html and the app's buttons — so
+   "cards" and "buttons" read as one material everywhere instead of two different looks. */
+#pgBody .group{position:relative;overflow:hidden;border-radius:16px;margin:0 0 24px;
+  background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.015)),var(--material);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 1px rgba(255,255,255,.08)}
+#pgBody .group::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(165deg,rgba(255,255,255,.3),rgba(255,255,255,.04) 45%,rgba(255,255,255,0) 65%,rgba(255,255,255,.18));
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+/* Today's full task list (replacing the old one-line "Daily Quest" summary card + separate Quests tab). */
+#pgBody .taskrow{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 16px;border-bottom:.5px solid var(--sep)}
+#pgBody .taskrow:last-child{border-bottom:0}
+#pgBody .taskrow.locked{opacity:.4;pointer-events:none}
+#pgBody .taskcheck{width:26px;height:26px;border-radius:50%;border:1.6px solid rgba(var(--tint),.55);flex:none;
+  display:grid;place-items:center;color:#fff}
+#pgBody .taskcheck.on{background:rgb(var(--tint));border-color:transparent;box-shadow:0 0 10px -2px rgba(var(--tint),.85)}
+#pgBody .taskrow.done .todaycard-body b{color:var(--label2);text-decoration:line-through;text-decoration-color:rgba(48,209,88,.7)}
+/* Mana as one colourful horizontal liquid bar instead of the old narrow vertical gauge. */
+#pgBody .manabar-wrap{padding:14px 16px}
+#pgBody .manabar-head{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+#pgBody .manabar{height:14px;border-radius:7px;background:rgba(120,120,128,.24);overflow:hidden;position:relative}
+#pgBody .manabar i{display:block;height:100%;border-radius:7px;transition:width .3s var(--ease);
+  background:linear-gradient(90deg,rgb(var(--tint)),#7fe8ff 55%,#ffe08a);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.4),0 0 16px -2px rgba(var(--tint),.65)}
+#pgBody .manabar.warn i{background:linear-gradient(90deg,#ffb23a,#ffe08a)}
+#pgBody .manabar.low i{background:linear-gradient(90deg,#ff5a5f,#ff9a6a);box-shadow:inset 0 1px 1px rgba(255,255,255,.4),0 0 16px -2px rgba(255,90,95,.65)}
 #pgBody .lrow{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;position:relative}
 #pgBody .lrow+.lrow::before{content:"";position:absolute;top:0;right:0;left:68px;border-top:.5px solid var(--sep)}
 #pgBody .lrow.tap{cursor:pointer}
@@ -592,7 +617,7 @@ body.overlay #stage{inset:0}
 <!-- Doc 14 D1: Today · Quests · Gates · Guild · Hunter (Codex and Settings move inside Hunter). -->
 <nav class="dock" aria-label="The System">
   <button class="nav" data-k="status"><svg viewBox="0 0 24 24"><path d="M4 11L12 4l8 7M6 10v9h12v-9"/></svg><span>Today</span></button>
-  <button class="nav" data-k="quest"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5z M8 8h6M8 12h6M8 16h6"/><path d="M16 7h2v2h-2zM16 11h2v2h-2zM16 15h2v2h-2z"/></svg><span>Quests</span></button>
+  <button class="nav" data-k="forge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l6 6-2.5 2.5-6-6z"/><path d="M12.5 5.5L5 13c-1 1-1 3 0 4l2 2c1 1 3 1 4 0l7.5-7.5"/><path d="M4 20l2.5-2.5"/></svg><span>Forge</span></button>
   <button class="nav" data-k="gates"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="6" ry="9"/><path d="M12 6c2 2 2 10 0 12M12 6c-2 2-2 10 0 12"/></svg><span>Gates</span></button>
   <button class="nav" data-k="guild"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg><span>Guild</span></button>
   <button class="nav" data-k="hunter"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.5 3.5-8 8-8s8 3.5 8 8"/></svg><span>Hunter</span></button>
@@ -1013,8 +1038,7 @@ const V = {
     html: () => `<p class="center">${esc(param("text") || "[Your Guild has news.]")}</p>`,
     buttons: () => OVERLAY ? [] : [["Guild", () => show("guild")], ["Close", () => null]] },
   status: { label: "Today", title: "TODAY", accent: [70,160,255], noType: true,
-    html: todayHtml, after: bindToday,
-    buttons: () => [["Daily Quest", () => show("quest")]] },
+    html: todayHtml, after: bindToday, buttons: () => [] },   // the quest list lives on the page now; no redundant CTA
   hunter: { label: "Hunter", title: "HUNTER", accent: [70,160,255], noType: true,
     html: hunterPageHtml, after: bindHunterPage, buttons: () => [] },
   quest: { label: "Daily Quest", title: "DAILY QUEST", accent: [70,160,255],
@@ -1157,7 +1181,10 @@ const big = document.getElementById("bigcheck"), appbg = document.getElementById
 /* The app's own screens render as pages (matte painting + glass cards). The System speaking (quest clears,
    level ups, warnings, the story) and everything over other apps stays a System window. */
 const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", "codex", "settings", "ailink", "drainset", "fuel", "body", "lantern", "guild", "hunter"]);
-const TAB = k => ({ routine: "quest", forge: "quest", acquired: "quest", clear: "quest", returned: "quest", brief: "gates", entered: "gates",
+/* "quest" is no longer its own tab (merged into Today/status, doc 14 §... Today redesign); "forge" is
+   now its own nav tab instead of grouping under it. Anything that used to land on the old quest tab
+   (the daily-quest sub-flows and notifications) highlights Today now, since that's where the list lives. */
+const TAB = k => ({ quest: "status", routine: "status", acquired: "status", clear: "status", returned: "status", brief: "gates", entered: "gates",
   dungeon: "gates", gclear: "gates", codex: "hunter", settings: "hunter", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
 let pageKey = null, lastPage = null;
 // The large title collapses into a small bar title once it scrolls under the top edge.
@@ -1178,7 +1205,9 @@ function showPage(key){
   document.body.classList.toggle("lanternpage", key === "lantern");   // warm, quiet, no game art
   document.querySelectorAll(".nav").forEach(c => c.classList.toggle("active", c.dataset.k === TAB(key)));
   setAccent(val(v.accent)); portalRgb = null;
-  const bg = (window.SKIN_BG || {})[TAB(key)];
+  // Today drops the manhwa painting backdrop for the plain Ink tone behind it (the liquid-glass pass):
+  // the page is now a list of live cards, not a full-bleed illustration with cards floating over it.
+  const bg = TAB(key) === "status" ? null : (window.SKIN_BG || {})[TAB(key)];
   document.getElementById("pgBg").style.backgroundImage = bg ? `url(${bg})` : "";
   body = pgBody; titleEl = pgTitle; actions = pgActions;
   // Title Case for the large title ("DAILY QUEST" → "Daily Quest")
@@ -1760,33 +1789,38 @@ function trophyShellHtml(){
     <div id="trophyWarp" style="height:340px;margin:0 0 24px;background:${WARP_STAGE_BG}"></div>`;
 }
 /* ---------- Today (doc 14 §5.1): the home dashboard. One job per card, one primary action. ---------- */
-function todayQuestCard(tip){
-  const objs = Engine.todaysObjectives(), m = mana();
-  if (!objs.length) return `<div class="todaycard tap" data-go-quest><div class="todaycard-body"><b>Daily Quest</b>
-    <span class="ls">No objectives are due today. Forge one to begin.</span></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`;
-  let done = 0, next = null;
-  for (const t of objs){ if (Engine.credit(t, Engine.value(t.id)) >= 1) done++; else if (!next) next = t; }
-  const total = objs.length, pct = total ? Math.round(done / total * 360) : 0, cleared = m.cleared;
-  return `<div class="todaycard tap" data-go-quest>
-    <div class="todayring" style="--pct:${pct}deg"><span>${done}/${total}</span></div>
-    <div class="todaycard-body"><b>${cleared ? "Daily Quest cleared" : "Daily Quest"}</b>
-      <span class="ls">${tip || (cleared ? "Back tomorrow at 04:00" : next ? `Next: ${esc(next.name)}` : "Finishing up…")}</span></div>
-    <svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`;
-}
-function todayManaCard(tip){
+/* Mana as one full-width liquid bar (the ask: "horizontal liquid design bar whch is colourful"),
+   instead of the old narrow vertical gauge + bracket readout squeezed into a card row. */
+function todayManaBar(tip){
   const m = mana(), pct = Math.max(0, Math.min(100, Math.round(m.crystals / Math.max(1, m.allowance) * 100)));
   const sub = tip || (m.lantern ? "The Lantern is lit — nothing is spending" : m.penalty ? "Penalty Zone — clear the Daily Quest to unseal" : `of ${m.allowance} today`);
-  return `<div class="todaycard tap" data-go-mana>
-    <div class="todaygauge ${m.penalty ? "low" : pct <= 20 ? "low" : pct <= 50 ? "warn" : ""}"><i style="height:${pct}%"></i></div>
-    <div class="todaycard-body"><b class="br">[ ${m.crystals} ]</b><span class="ls">Mana · ${sub}</span></div></div>`;
+  const warn = m.penalty || pct <= 20 ? "low" : pct <= 50 ? "warn" : "";
+  return `<div class="manabar-wrap tap" data-go-mana>
+    <div class="manabar-head"><b class="br">[ ${m.crystals} ]</b><span class="ls">Mana · ${esc(sub)}</span></div>
+    <div class="manabar ${warn}"><i style="width:${pct}%"></i></div></div>`;
 }
-function todayGateCard(tip){
-  const a = Gates.state.active;
-  if (!a) return `<div class="todaycard tap" data-go-gates><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="12" rx="6" ry="9"/><path d="M12 6c2 2 2 10 0 12M12 6c-2 2-2 10 0 12"/></svg></span>
-    <div class="todaycard-body"><b>Enter a Gate</b><span class="ls">${tip || "A focus session. Drain apps stay sealed."}</span></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`;
-  return `<div class="todaycard tap" data-go-dungeon><span class="portal lg" style="--rk:${activeRgb().join(",")}"></span>
-    <div class="todaycard-body"><b>${esc(Gates.TYPES[a.type].name)}</b><span class="ls">${clock(Gates.remainingMs())} left · ${esc(Gates.cast(a.boss).name)}</span></div>
-    <svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`;
+/* Whether a task is locked until its own time — always false today (doc 14's deferred scheduling
+   pass: recurring/interval and fixed-time quests need their own schedule-model work and a System-window
+   notification to go with it). Wired here now so the visual state is ready the moment that lands. */
+function isLockedNow(t){ return false; }
+const TASK_CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>';
+/* The full Daily Quest list, merged onto Today itself (doc 14 redesign: "let the today page show all
+   the tasks for today") instead of a one-line summary card that pushed you to a separate Quests tab. */
+function todayTasksHtml(tip){
+  const objs = Engine.todaysObjectives(), m = mana();
+  const stake = m.penalty ? `<p class="center r" style="font-size:.78em;margin:0 16px 10px">Penalty Zone — clear this to unseal your Drain apps.</p>` : "";
+  if (!objs.length) return `${stake}<div class="group"><div class="taskrow"><div class="todaycard-body"><b>No objectives due today</b>
+    <span class="ls">Forge one from the tab below.</span></div></div></div>`;
+  const xp = Object.fromEntries(Engine.split(objs).map(x => [x.id, x.xp]));
+  const total = Object.values(xp).reduce((a, b) => a + b, 0);
+  const row = t => { const v = Engine.value(t.id), done = Engine.credit(t, v) >= 1, locked = isLockedNow(t);
+    return `<div class="taskrow ${done ? "done" : ""} ${locked ? "locked" : ""}" data-id="${t.id}">
+      <span class="taskcheck ${done ? "on" : ""}">${done ? TASK_CHECK : ""}</span>
+      <div class="todaycard-body"><b>${esc(t.name)}${Engine.isTrial(t) ? '<span class="tag">TRIAL</span>' : ""}</b>
+        <span class="ls">${locked ? "Locked until its time" : Engine.progressText(t, v)}</span></div></div>`; };
+  return `${stake}<div class="group">${objs.map(row).join("")}</div>
+    <p class="center dim" style="font-size:.74em;margin:-14px 16px 24px">
+      ${m.cleared ? "Cleared today — back tomorrow at 04:00." : tip || `Reward ${total} XP + ${Engine.RULES.clearBonus} XP clear bonus. Leaving it incomplete brings a penalty.`}</p>`;
 }
 function todayStoryCard(tip){
   const nb = Gates.nextBoss();
@@ -1797,23 +1831,29 @@ function todayStoryCard(tip){
 /* A one-time pass of tips (doc 14 §5.3 step 6): the first time Today ever renders, card subtitles explain
    themselves instead of showing their real value. Normal content returns on the very next render. */
 function todayHtml(){
-  const L = Engine.levelInfo();
   let first = false; try { first = !localStorage.getItem("cheyme.todayTips"); localStorage.setItem("cheyme.todayTips", "1"); } catch {}
-  return `${heroHtml(L)}${watcherBanner()}
-    <p class="sechead">Daily Quest</p><div class="group">${todayQuestCard(first ? "Tap to log progress and clear it" : null)}</div>
-    <p class="sechead">Mana</p><div class="group">${todayManaCard(first ? "Drain apps cost Mana per minute" : null)}</div>
-    <p class="sechead">Gate</p><div class="group">${todayGateCard(first ? "A focused session, Drain apps sealed" : null)}</div>
+  return `${watcherBanner()}
+    <p class="sechead">Daily Quest</p>${todayTasksHtml(first ? "Tap a task to log progress." : null)}
+    <p class="sechead">Mana</p><div class="group">${todayManaBar(first ? "Drain apps cost Mana per minute" : null)}</div>
     ${guildCardHtml()}
     <p class="sechead">Next boss</p><div class="group">${todayStoryCard(first ? "Defeat bosses to grow your Shadow Army" : null)}</div>`;
 }
 function bindToday(){
   bindWatcher(); checkWatcher();
   body.querySelector("[data-guild]")?.addEventListener("click", () => { fx("click"); show("guild"); });
-  body.querySelector("[data-go-quest]")?.addEventListener("click", () => { fx("click"); show("quest"); });
   body.querySelector("[data-go-mana]")?.addEventListener("click", () => { fx("click"); show("drainset"); });
-  body.querySelector("[data-go-gates]")?.addEventListener("click", () => { fx("click"); show("gates"); });
-  body.querySelector("[data-go-dungeon]")?.addEventListener("click", () => { fx("click"); show("dungeon"); });
   body.querySelector("[data-go-story]")?.addEventListener("click", ev => { fx("click"); CX.tab = "boss"; CX.open = ev.currentTarget.dataset.boss; show("codex"); });
+  body.querySelectorAll(".taskrow[data-id]").forEach(r => r.onclick = () => {
+    const t = Engine.state.trackables.find(x => x.id === r.dataset.id);
+    if (!t || isLockedNow(t)) return;
+    if (t.measurement.type === "checklist"){ fx("click"); routineId = t.id; close(() => show("routine")); return; }
+    const ev = Engine.log(t.id, nextValue(t, Engine.value(t.id)));
+    const v = Engine.value(t.id), done = Engine.credit(t, v) >= 1;
+    r.querySelector(".ls").textContent = Engine.progressText(t, v);
+    r.classList.toggle("done", done);
+    const chk = r.querySelector(".taskcheck"); chk.classList.toggle("on", done); chk.innerHTML = done ? TASK_CHECK : "";
+    if (!reentryCheck(t)) react(ev);
+  });
 }
 
 /* ---------- Hunter (doc 14 §5.1): your character — form, stats, Shadow Army, Codex, Settings. ---------- */
