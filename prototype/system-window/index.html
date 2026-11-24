@@ -227,6 +227,11 @@ body.paged #page{display:block}
 #pgBody .taskcard-bar{position:absolute;left:16px;right:16px;bottom:0;height:3px;border-radius:2px 2px 0 0;background:rgba(255,255,255,.12);overflow:hidden}
 #pgBody .taskcard-bar i{display:block;height:100%;background:#fff;transition:width .25s var(--ease)}
 #pgBody .taskgrid-empty{grid-column:1/-1;margin:8px 0}
+.artpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-top:.4em}
+.artpick .opt{align-self:center}
+.artpick-item{position:relative;aspect-ratio:1;border-radius:10px;border:0;padding:0;overflow:hidden;cursor:pointer;background:#17191f center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.artpick-item.on{box-shadow:inset 0 0 0 2px #fff}
+.artpick-item span{position:absolute;left:0;right:0;bottom:0;padding:2px 4px;font:500 10px/14px var(--sys);color:#fff;background:rgba(9,10,13,.72)}
 /* Today's section headers and the Guild row use neutral chrome: colour lives in the quest bars and the Mana bar. */
 #pgBody .today .sechead{margin:16px 16px 8px}
 #pgBody .today [data-guild] .gico{background:rgba(255,255,255,.07)}
@@ -1920,26 +1925,26 @@ const demoIsDone = q => q.value >= q.target;
 /* One picture per kind of task. Panels from the private canon set where a character fits the task (canon/ is
    git-ignored); the rest are drawn in quests/. A task with no match keeps the matte backdrop. */
 const QUEST_ART = [
-  [/walk|step/i, 'quests/walk.svg'],
-  [/run|jog|hike/i, 'canon/art/baruka.webp'],
-  [/stretch|yoga|mobility/i, 'quests/stretch.svg'],
-  [/water|drink/i, 'quests/water.svg'],
-  [/read|book|page/i, 'quests/read.svg'],
-  [/sleep|bed/i, 'canon/art/jinwoo-1.webp'],
-  [/lift|gym|weight|push|squat/i, 'canon/art/jinwoo-3.webp'],
-  [/journal|diary|write/i, 'canon/art/woo.webp'],
-  [/meditat|breath|mindful/i, 'canon/art/jinwoo-2.webp'],
-  [/cook|meal|eat|food|protein/i, 'canon/art/juhee.webp'],
-  [/learn|study|course|language/i, 'canon/art/choi.webp'],
-  [/focus|sprint|pomodoro|deep/i, 'canon/art/igris.webp'],
-  [/inbox|email|mail/i, 'quests/inbox.svg'],
-  [/call|friend|family/i, 'canon/art/jinho.webp'],
-  [/code|build|project/i, 'quests/code.svg'],
-  [/bike|cycle|ride/i, 'canon/art/kaisel.webp'],
-  [/swim|pool/i, 'quests/swim.svg'],
-  [/clean|tidy|laundry|dish/i, 'quests/clean.svg'],
-  [/plant|garden|grow/i, 'quests/plant.svg'],
-  [/morning|wake|sun/i, 'quests/morning.svg'],
+  [/walk|step/i, 'quests/walk.svg', 'Walk'],
+  [/run|jog|hike/i, 'canon/art/baruka.webp', 'Run'],
+  [/stretch|yoga|mobility/i, 'quests/stretch.svg', 'Stretch'],
+  [/water|drink/i, 'quests/water.svg', 'Water'],
+  [/read|book|page/i, 'quests/read.svg', 'Read'],
+  [/sleep|bed/i, 'canon/art/jinwoo-1.webp', 'Sleep'],
+  [/lift|gym|weight|push|squat/i, 'canon/art/jinwoo-3.webp', 'Lift'],
+  [/journal|diary|write/i, 'canon/art/woo.webp', 'Journal'],
+  [/meditat|breath|mindful/i, 'canon/art/jinwoo-2.webp', 'Meditate'],
+  [/cook|meal|eat|food|protein/i, 'canon/art/juhee.webp', 'Cook'],
+  [/learn|study|course|language/i, 'canon/art/choi.webp', 'Learn'],
+  [/focus|sprint|pomodoro|deep/i, 'canon/art/igris.webp', 'Focus'],
+  [/inbox|email|mail/i, 'quests/inbox.svg', 'Inbox'],
+  [/call|friend|family/i, 'canon/art/jinho.webp', 'Call'],
+  [/code|build|project/i, 'quests/code.svg', 'Code'],
+  [/bike|cycle|ride/i, 'canon/art/kaisel.webp', 'Bike'],
+  [/swim|pool/i, 'quests/swim.svg', 'Swim'],
+  [/clean|tidy|laundry|dish/i, 'quests/clean.svg', 'Clean'],
+  [/plant|garden|grow/i, 'quests/plant.svg', 'Plant'],
+  [/morning|wake|sun/i, 'quests/morning.svg', 'Morning'],
 ];
 /* A task's name picks its picture; a name with no match falls back to the picture for its main stat. */
 const STAT_ART = { STR: 'canon/art/jinwoo-3.webp', AGI: 'quests/run.svg', VIT: 'quests/water.svg', INT: 'quests/read.svg', SEN: 'quests/journal.svg' };
@@ -1954,7 +1959,7 @@ let todayTab = "todo";
 function questCard(t){
   const v = Engine.value(t.id), done = isQuestDone(t), locked = isLockedNow(t);
   const adjustable = t.measurement.type !== "boolean" && t.measurement.type !== "checklist";
-  const art = questArt(t.name, questDomStat(t));
+  const art = t.art || questArt(t.name, questDomStat(t));
   return `<div class="taskcard ${done ? "done" : ""} ${locked ? "locked" : ""}" data-id="${t.id}">
     ${art ? `<div class="taskcard-art" style="background-image:url('${art}')"></div>` : ""}
     <span class="taskcard-meta">${esc(questDomStat(t))} · ${questSchedule(t)} · ${questDifficulty(t)}</span>
@@ -2186,7 +2191,7 @@ function react(ev, quiet){
 }
 
 /* ---------- Forge a Quest ---------- */
-const F = { tpl: "", name: "", type: "count", target: 10, unit: "", items: [{ name: "", target: 10 }], sched: "daily", days: [1, 3, 5], stats: ["STR"], difficulty: "normal", effort: 20 };
+const F = { tpl: "", name: "", art: null, type: "count", target: 10, unit: "", items: [{ name: "", target: 10 }], sched: "daily", days: [1, 3, 5], stats: ["STR"], difficulty: "normal", effort: 20 };
 const DAYS = ["S", "M", "T", "W", "T", "F", "S"];
 function forgeSpec(){
   const m = F.type === "boolean" ? { type: "boolean" }
@@ -2195,7 +2200,7 @@ function forgeSpec(){
   const statMap = F.stats.length > 1 ? { [F.stats[0]]: .7, [F.stats[1]]: .3 } : { [F.stats[0] || "INT"]: 1 };
   return { name: F.name.trim() || "New quest", kind: F.type === "checklist" ? "routine" : "habit", measurement: m, statMap,
     schedule: F.sched === "daily" ? { type: "daily" } : { type: "weekdays", days: [...F.days] },
-    difficulty: F.difficulty, effortMinutes: +F.effort || 10 };
+    difficulty: F.difficulty, effortMinutes: +F.effort || 10, art: F.art };
 }
 const opt = (on, attrs, label) => `<span class="opt ${on ? "on" : ""}" ${attrs}>${label}</span>`;
 function forgeHtml(){
@@ -2206,6 +2211,10 @@ function forgeHtml(){
       <div class="opts" style="margin-top:.4em"><span class="opt" id="fDraft">Draft with AI</span></div><div class="msg dim" id="fDraftMsg"></div></div>` : ""}
     <div class="f"><div class="k">Start from</div><div class="opts">${opt(!F.tpl, 'data-tpl=""', "Custom")}${TEMPLATES.map(t => opt(F.tpl === t.key, `data-tpl="${t.key}"`, esc(t.label))).join("")}</div></div>
     <div class="f"><div class="k">Name</div><input class="in" id="fName" maxlength="40" placeholder="e.g. Pull day, Guitar, Skincare" value="${esc(F.name)}"></div>
+    <div class="f"><div class="k">Picture</div><div class="artpick">
+      ${opt(!F.art, 'data-art=""', "Auto")}
+      ${QUEST_ART.map(([, path, label]) => '<button type="button" class="artpick-item ' + (F.art === path ? 'on' : '') + '" data-art="' + path + '" style="background-image:url(\'' + path + '\')" aria-label="' + label + '"><span>' + label + '</span></button>').join("")}
+    </div></div>
     <div class="f"><div class="k">Measured as</div><div class="opts">${types.map(([k, l]) => opt(F.type === k, `data-type="${k}"`, l)).join("")}</div></div>
     ${F.type === "checklist"
       ? `<div class="f"><div class="k">Exercises · target per session</div>${F.items.map((it, i) => `<div class="ex"><input class="in" data-item="${i}" placeholder="Exercise" value="${esc(it.name)}"><input class="in" data-itarget="${i}" type="number" min="1" value="${it.target}"><span class="opt" data-del="${i}">×</span></div>`).join("")}<span class="opt" id="fAdd">+ Add exercise</span></div>`
@@ -2247,6 +2256,7 @@ function bindForge(){
   on("[data-day]", el => { const d = +el.dataset.day; F.days = F.days.includes(d) ? F.days.filter(x => x !== d) : [...F.days, d].sort(); });
   on("[data-stat]", el => { const s = el.dataset.stat; F.stats = F.stats.includes(s) ? F.stats.filter(x => x !== s) : [...F.stats, s].slice(-2); });
   on("[data-diff]", el => F.difficulty = el.dataset.diff);
+  on("[data-art]", el => F.art = el.dataset.art || null);
   on("[data-del]", el => { F.items.splice(+el.dataset.del, 1); if (!F.items.length) F.items.push({ name: "", target: 10 }); });
   on("#fAdd", () => F.items.push({ name: "", target: 10 }));
   const input = (sel, fn) => body.querySelectorAll(sel).forEach(el => el.oninput = () => { fn(el); renderImpact(); });
@@ -2270,7 +2280,7 @@ function forgeSubmit(){
   if (!F.name.trim()){ fx("glitch"); const n = document.getElementById("fName"); n.focus(); n.style.borderColor = "rgb(255,59,92)"; return; }
   if (spec.measurement.type === "checklist" && !spec.measurement.items.length){ fx("glitch"); return; }
   Engine.create(spec); lastCreated = spec.name;
-  Object.assign(F, { tpl: "", name: "", items: [{ name: "", target: 10 }] });
+  Object.assign(F, { tpl: "", name: "", art: null, items: [{ name: "", target: 10 }] });
   close(() => show("acquired"));
 }
 
