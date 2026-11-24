@@ -46,13 +46,13 @@ void main(){
  float rim=dm*(1.-smoothstep(0.,8.,-dd));
  float cres=dm*smoothstep(.12,.55,dot(n.xy,normalize(vec2(.55,.85))))*smoothstep(0.,3.,-dd);
  float body=.5+.5*clamp(-n.y*3.,-1.,1.);
- float da=dm*(.26+.14*body)*(1.-.35*uDark);vec3 dc=mix(tint,vec3(1.),body*.6);
+ float da=dm*(.14+.08*body)*(1.-.35*uDark);vec3 dc=mix(tint,vec3(1.),body*.6);
  float la=rim*.22;vec3 lc=uTint*.8;dc=lc*la+dc*da*(1.-la);da=la+da*(1.-la);
  la=clamp(cres*.7+smoothstep(.6,1.,cs)*.08*th*dm,0.,1.);dc=vec3(1.)*la+dc*(1.-la);da=la+da*(1.-la);
  la=clamp(dm*(spec*1.2+spec2*.5),0.,1.);dc=vec3(1.)*la+dc*(1.-la);da=la+da*(1.-la);
  la=dm*smoothstep(-2.,0.,dd)*.4;dc=mix(vec3(1.),irid,.35)*la+dc*(1.-la);da=la+da*(1.-la);
  c=dc+c*(1.-da);a=da+a*(1.-da);
- gl_FragColor=vec4(c,a*uAlpha);
+ gl_FragColor=vec4(c*uAlpha,a*uAlpha);
 }`;
 
 function initGL(canvas){
@@ -104,7 +104,7 @@ function makeState(){
 const NAV_CSS = `
 .nv-water{position:absolute;z-index:0;pointer-events:none}
 .nv-drop{display:none;position:absolute;border-radius:999px;z-index:0;pointer-events:none;will-change:transform,width;
-  background:radial-gradient(120% 140% at 30% 0%,rgba(255,255,255,.2),rgba(255,255,255,0) 55%),rgba(var(--tint),.14);
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.03));
   backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
   box-shadow:inset 0 1px 1px rgba(255,255,255,.5),inset 0 -2px 6px rgba(var(--tint),.2),0 6px 16px -6px rgba(0,70,140,.3)}
 nav.liquid-ready[data-gl="off"] .nv-drop{display:block}
@@ -145,7 +145,7 @@ function mount(navEl, opts = {}){
   const itemSelector = opts.itemSelector || ".nav";
   const items = Array.from(navEl.querySelectorAll(itemSelector));
   const fxList = opts.fx || [];
-  const alpha = opts.alpha ?? 0.5;   // the bubble reads as glassy water, not an opaque blob
+  const alpha = opts.alpha ?? 0.6;   // the bubble reads as glassy water, not an opaque blob
   const reduce = (() => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } })();
 
   // Wrap each item's icon svg in a .nv-ico span so the per-tap CSS animation has something to replay
