@@ -628,6 +628,7 @@ body.overlay #stage{inset:0}
 <script src="food.js"></script>
 <script src="ai.js"></script>
 <script src="gates.js"></script>
+<script src="warp-carousel.js"></script>
 <script src="canon/skin.js" onerror="0"></script>
 <script>
 /* =========================================================
@@ -1194,6 +1195,7 @@ const EYEBROW = { status: () => `Level ${Engine.levelInfo().level} · ${profile.
   lantern: () => mana().lantern || lanternLocal.lit ? "Everything is paused" : "Always here",
   guild: () => { const g = guildPick(); return g ? `Season ${g.season?.number || 1} · Week ${g.season?.week || 1} of ${g.season?.of || 4}` : "Compete with your friends"; } };
 function showPage(key){
+  teardownCarousel();
   const v = V[key], val = x => typeof x === "function" ? x() : x;
   cur = key; pageKey = key;
   timers.forEach(clearTimeout); timers = [];
@@ -1231,6 +1233,11 @@ function showPage(key){
 }
 let cur = null, timers = [];
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+/* The Warp Carousel (Hunter's Stats) owns a WebGL context and a rAF loop outside the normal
+   innerHTML-swap lifecycle — it must be torn down explicitly before any page's HTML is replaced,
+   or it keeps animating a detached canvas forever. */
+let carouselHandle = null;
+function teardownCarousel(){ if (carouselHandle){ try { carouselHandle.destroy(); } catch {} carouselHandle = null; } }
 
 function charify(el){
   // wrap every visible character in a span so it can "light up" as it types
@@ -1307,6 +1314,7 @@ function show(key){
 /* Re-render the current window's content in place (no open animation). */
 function rerender(){
   if (cur === pageKey && !state.visible) return showPage(cur);
+  teardownCarousel();
   const v = V[cur]; const val = x => typeof x === "function" ? x() : x;
   titleEl.textContent = val(v.title); body.innerHTML = val(v.html);
   charify(body).forEach(c => c.classList.add("lit")); v.after && v.after();
@@ -1704,15 +1712,37 @@ const STAT_ICON = {
   SEN: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.6" fill="none"/>',
 };
 const STAT_RGB = { STR: GCOL.red, VIT: GCOL.green, AGI: GCOL.cyan, INT: GCOL.violet, SEN: GCOL.gold };
+/* Each stat's own mesh gradient, numeral tone and under-numeral graphic — the Warp Carousel paints
+   these onto a texture per card, so the strip cascades through a real colour per ability, the way the
+   reference demo's cards each have their own identity, not a shared tint. */
+const STAT_MESH = {
+  STR: ["#3a0a05", "#6e1708", "#b8320a", "#ff5a1f", "#ffb23a", "#2a0502"],
+  VIT: ["#04210f", "#0a3d1d", "#136b33", "#28a855", "#8fe6a8", "#02140a"],
+  AGI: ["#021826", "#033246", "#0a5872", "#19a6c9", "#9fe9fb", "#010d14"],
+  INT: ["#1a0b2e", "#301253", "#5a1f91", "#9450e0", "#dcb8ff", "#0f0518"],
+  SEN: ["#2a1d02", "#4d3604", "#7a580a", "#c99a1c", "#ffe08a", "#160e01"],
+};
+const STAT_NUMERAL = { STR: ["#ff7a45", "#ffd3a0"], VIT: ["#36d873", "#c8ffd9"], AGI: ["#3fd0ff", "#d8f8ff"],
+  INT: ["#b57bff", "#ecd9ff"], SEN: ["#ffcf5c", "#fff3d0"] };
+const STAT_DETAIL = { STR: "slider", VIT: "ring", AGI: "wave", INT: "cross", SEN: "slider" };
+function statWarpCards(){
+  const fp = Engine.state.player.freePoints;
+  const cap = w => w.charAt(0) + w.slice(1).toLowerCase();
+  return Engine.STATS.map(s => {
+    const v = Engine.displayStat(s);
+    return {
+      title: cap(Engine.STAT_NAMES[s]), value: String(v), unit: "",
+      footer: fp ? "Tap to spend a point" : "Grows as you level",
+      mesh: STAT_MESH[s], numeral: STAT_NUMERAL[s], accent: STAT_NUMERAL[s][0],
+      glow: `rgb(${STAT_RGB[s]})`, detail: STAT_DETAIL[s],
+      labels: STAT_DETAIL[s] === "slider" ? ["0", "100"] : STAT_DETAIL[s] === "cross" ? [s] : undefined,
+    };
+  });
+}
 function statsScrollHtml(){
   const fp = Engine.state.player.freePoints;
-  const cap = w => w.charAt(0) + w.slice(1).toLowerCase();   // Title Case labels on app pages (writing.md)
-  const card = s => { const v = Engine.displayStat(s), pct = Math.max(4, Math.min(100, v));
-    return `<div class="hcard" style="--rgb:${STAT_RGB[s]}"><span class="hc-ic"><svg viewBox="0 0 24 24" fill="none">${STAT_ICON[s]}</svg></span>
-      <span class="hc-name">${cap(Engine.STAT_NAMES[s])}</span><b class="hc-val br">[ ${v} ]</b>
-      <div class="hc-bar"><i style="width:${pct}%"></i></div>
-      ${fp ? `<button class="hc-plus plus" data-stat="${s}">+</button>` : `<span class="hc-sub">&nbsp;</span>`}</div>`; };
-  return `<p class="sechead">Stats${fp ? ` · ${fp} to spend` : ""}</p><div class="hscroll">${Engine.STATS.map(card).join("")}</div>`;
+  return `<p class="sechead">Stats${fp ? ` · ${fp} to spend — tap a card to spend one` : ""}</p>
+    <div id="statsWarp" style="height:380px;margin:0 0 24px;border-radius:18px;overflow:hidden"></div>`;
 }
 /* Trophies as a horizontal strip: the real unlock text already attached to each defeated boss
    (Gates.cast(id).drop — a title, a shadow, a dagger, an orb), not a fabricated item/equipment system —
@@ -1799,6 +1829,14 @@ function bindHunterPage(){
   body.querySelectorAll(".plus").forEach(p => p.onclick = () => { if (Engine.allocate(p.dataset.stat)){ fx("count"); rerender(); } });
   body.querySelector("[data-go-codex]")?.addEventListener("click", () => { fx("click"); show("codex"); });
   body.querySelector("[data-go-settings]")?.addEventListener("click", () => { fx("click"); show("settings"); });
+  teardownCarousel();
+  const el = body.querySelector("#statsWarp");
+  if (el && window.WarpCarousel){
+    carouselHandle = WarpCarousel.mount(el, {
+      cards: statWarpCards(), background: "#11141c", interval: 4.2, warp: 1,
+      onTap: i => { const s = Engine.STATS[i]; if (s && Engine.allocate(s)){ fx("count"); rerender(); } },
+    });
+  }
 }
 
 function questHtml(){
