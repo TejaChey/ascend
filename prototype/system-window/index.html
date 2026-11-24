@@ -1818,6 +1818,22 @@ function statsShellHtml(){
   return `<p class="sechead" id="statsHead">${statsHeadText()}</p>
     <div id="statsWarp" style="height:380px;margin:0 0 24px"></div>`;
 }
+/* Bosses as a Warp Carousel strip: the ladder in story order, defeated bosses and the one now up
+   (known() already admits exactly those). Each card shows the boss's own portrait and either its
+   defeat or the HP still left to take. */
+const BOSS_MESH = ["#02081c", "#06194a", "#0c3180", "#1f6ae0", "#8cc2ff", "#01040d"];
+async function bossWarpCards(){
+  const ladder = Gates.CAST.filter(c => c.kind === "boss" && c.order && known(c)).sort((a, b) => a.order - b.order);
+  return Promise.all(ladder.map(async c => {
+    const dead = Gates.state.defeated.includes(c.id);
+    return { title: c.name, footer: dead ? "Defeated" : `${Gates.bossHp(c)} / ${c.hp} HP left`, image: await loadArt(c),
+      mesh: BOSS_MESH, glow: `rgb(${GCOL.blue})` };
+  }));
+}
+function bossShellHtml(){
+  return `<p class="sechead">Bosses</p>
+    <div id="bossWarp" style="height:340px;margin:0 0 24px"></div>`;
+}
 /* Trophies as a Warp Carousel strip: the real unlock text already attached to each defeated boss
    (Gates.cast(id).drop — a title, a shadow, a dagger, an orb), not a fabricated item/equipment system —
    Cheyme has no inventory model yet, so this surfaces what's actually been earned, portrait and all. */
@@ -1968,7 +1984,7 @@ function bindToday(){
 function hunterPageHtml(){
   const L = Engine.levelInfo();
   const hasTrophies = (Gates.state.defeated || []).some(id => Gates.cast(id)?.drop);
-  return `${heroHtml(L)}${statsShellHtml()}${armyShellHtml()}${hasTrophies ? trophyShellHtml() : ""}
+  return `${heroHtml(L)}${statsShellHtml()}${armyShellHtml()}${bossShellHtml()}${hasTrophies ? trophyShellHtml() : ""}
     <p class="sechead">More</p>
     <div class="group">
       <div class="lrow tap" data-go-codex><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg></span>
@@ -2006,6 +2022,7 @@ function bindHunterPage(){
     },
   });
   armyWarpCards().then(cards => mountIfCurrent("armyWarp", { cards, background: WARP_STAGE_BG, autoplay: false, warp: 1 }));
+  bossWarpCards().then(cards => mountIfCurrent("bossWarp", { cards, background: WARP_STAGE_BG, autoplay: false, warp: 1 }));
   if (document.getElementById("trophyWarp")) trophyWarpCards().then(cards => {
     if (cards.length) mountIfCurrent("trophyWarp", { cards, background: WARP_STAGE_BG, autoplay: false, warp: 1 });
   });
