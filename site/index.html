@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cheyme — Level Up Your Daily Life</title>
+<meta name="description" content="Your habits become quests. Your effort becomes Mana. Cheyme is the System for your real life.">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Jost:wght@300;400;500;600&display=swap');
+
+:root{
+  --bg:#0b0d14; --deepest:#07080d; --card:#11141c; --raised:#1a1e28;
+  --fg:#eef0f5; --fg-secondary:#a3a9b8; --fg-muted:#7a8296;
+  --hair:rgba(238,240,245,.08);
+  --tint:10,132,255;
+}
+body{font-family:'Jost',sans-serif;background-color:var(--bg);margin:0;padding:0;color:var(--fg);}
+.font-serif-instrument{font-family:'Instrument Serif',serif;}
+html{scroll-behavior:smooth;}
+
+/* Liquid glass, tuned for Cheyme's Ink palette: the same recipe as the Observe draft,
+   but on --card/--raised instead of pure black so it sits next to the rest of the app. */
+.liquid-glass{
+  background:rgba(17,20,28,.55);
+  background-blend-mode:luminosity;
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  border:none; box-shadow:inset 0 1px 1px rgba(255,255,255,.08);
+  position:relative; overflow:hidden;
+}
+.liquid-glass::before{
+  content:''; position:absolute; inset:0; border-radius:inherit; padding:1.4px;
+  background:linear-gradient(180deg,rgba(255,255,255,.35) 0%,rgba(255,255,255,.08) 20%,rgba(255,255,255,0) 40%,
+              rgba(255,255,255,0) 60%,rgba(255,255,255,.08) 80%,rgba(255,255,255,.35) 100%);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor; mask-composite:exclude; pointer-events:none;
+}
+.liquid-glass-circle{
+  background:rgba(17,20,28,.5); background-blend-mode:luminosity;
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  border:none; box-shadow:inset 0 1px 1px rgba(255,255,255,.08);
+  position:relative; overflow:hidden;
+}
+.liquid-glass-circle::before{
+  content:''; position:absolute; inset:0; border-radius:inherit; padding:1.4px;
+  background:linear-gradient(180deg,rgba(255,255,255,.35) 0%,rgba(255,255,255,.18) 30%,rgba(255,255,255,.12) 50%,
+              rgba(255,255,255,.18) 70%,rgba(255,255,255,.35) 100%);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor; mask-composite:exclude; pointer-events:none;
+}
+.glow-text-sm{text-shadow:0 0 12px rgba(var(--tint),.5);}
+.glow-text-lg{text-shadow:0 0 30px rgba(0,0,0,.4),0 4px 12px rgba(0,0,0,.2);}
+.tint{color:rgb(var(--tint));}
+.cta-pill{
+  background:#fff; color:#07080d;
+  box-shadow:0 0 0 0 rgba(var(--tint),0); transition:box-shadow .3s,transform .3s;
+}
+.cta-pill:hover{box-shadow:0 0 28px 2px rgba(var(--tint),.45); transform:scale(1.03);}
+
+/* An honest, scaled-down slice of the real Today page (prototype/system-window/index.html),
+   not a fabricated "Strength/Agility" mock — same class names and colour tokens, smaller. */
+.sys-mock{background:var(--card);}
+.sys-mock .header{border-bottom:1px solid var(--hair); padding:10px 20px; background:rgba(255,255,255,.03);}
+.sys-mock .hero{background:var(--raised); border-radius:16px; padding:16px; margin:16px;}
+.sys-mock .ring{position:relative; flex:none; width:44px; height:44px; border-radius:50%; display:grid; place-items:center;
+  background:conic-gradient(rgb(var(--tint)) 220deg, rgba(118,118,128,.28) 0deg);}
+.sys-mock .ring::after{content:''; position:absolute; inset:4px; border-radius:50%; background:var(--raised);}
+.sys-mock .ring span{position:relative; z-index:1; font:600 11px/1 var(--sys,sans-serif); color:var(--fg);}
+.sys-mock .br{font-weight:600; letter-spacing:.02em; color:rgb(var(--tint)); font-variant-numeric:tabular-nums;}
+.sys-mock .row{display:flex; align-items:center; gap:12px; padding:12px 16px; margin:0 16px; border-radius:14px; background:var(--card); border:1px solid var(--hair);}
+.sys-mock .xpbar{height:4px; border-radius:2px; background:rgba(118,118,128,.28); overflow:hidden; margin-top:8px;}
+.sys-mock .xpbar i{display:block; height:100%; background:rgb(var(--tint)); border-radius:2px;}
+</style>
+</head>
+<body>
+<div class="min-h-screen selection:bg-white selection:text-black overflow-x-hidden">
+
+  <!-- HERO -->
+  <section class="relative h-screen flex flex-col overflow-hidden">
+    <video id="hero-video" class="absolute inset-0 w-full h-full object-cover" muted autoplay loop playsinline preload="auto"></video>
+    <div class="absolute inset-0 bg-[#07080d]/35"></div>
+
+    <nav class="relative z-20 px-6 py-6">
+      <div class="liquid-glass rounded-full max-w-6xl mx-auto pl-6 pr-1.5 py-1.5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="w-6 h-6 tint">
+            <path d="M4.21 16.5 A9 9 0 0 1 16.5 4.21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M16.5 4.21 A9 9 0 0 1 19.79 16.5" stroke="currentColor" stroke-width="2" stroke-dasharray="2.4 2.3"/>
+            <path d="M19.79 16.5 A9 9 0 0 1 4.21 16.5" stroke="currentColor" stroke-width="2.6" stroke-dasharray="0.01 4.7"/>
+            <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
+          </svg>
+          <span class="font-semibold text-lg tracking-tight">Cheyme</span>
+          <div class="hidden lg:flex gap-8 ml-8">
+            <a id="nav-quest" href="#features" class="text-white/70 hover:text-white text-sm font-medium transition-colors">Daily Quest</a>
+            <a id="nav-leveling" href="#showcase" class="text-white/70 hover:text-white text-sm font-medium transition-colors">The System</a>
+            <a id="nav-rewards" href="#cta" class="text-white/70 hover:text-white text-sm font-medium transition-colors">Guild</a>
+            <a id="nav-contact" href="#" class="text-white/70 hover:text-white text-sm font-medium transition-colors">Contact</a>
+          </div>
+        </div>
+        <div class="flex items-center gap-4">
+          <button id="btn-signin" class="text-white/90 text-sm font-medium hover:text-white transition-colors">Sign In</button>
+          <button id="btn-join-nav" class="cta-pill rounded-full px-5 py-2 text-sm font-medium whitespace-nowrap">Join Waitlist</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="relative z-10 flex-1 flex flex-col items-center justify-center px-6 text-center -translate-y-[6%]">
+      <h1 class="text-6xl md:text-8xl font-serif-instrument tracking-tight mb-6"
+          style="text-shadow:0 0 72px rgba(0,0,0,.5),0 4px 28px rgba(0,0,0,.3);">
+        Level up your <em class="italic">daily</em> life
+      </h1>
+      <p class="text-white/80 text-lg leading-relaxed max-w-2xl mb-12 glow-text-lg">
+        Your habits become a Daily Quest. Your effort becomes Mana. Miss a day and the System
+        never deletes your progress — it just asks for one more push.
+      </p>
+      <div class="max-w-xl w-full">
+        <div class="liquid-glass rounded-full pl-6 pr-1.5 py-1.5 flex items-center gap-3">
+          <input type="email" id="waitlist-email" placeholder="Enter your player ID (email)"
+                 class="bg-transparent border-none outline-none flex-1 text-white placeholder:text-white/50 text-sm">
+          <button id="btn-join-hero" class="cta-pill rounded-full px-8 py-4 text-sm font-medium whitespace-nowrap">Start Leveling</button>
+        </div>
+      </div>
+      <div class="flex gap-4 mt-16">
+        <button id="social-ig" class="liquid-glass-circle w-14 h-14 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/5 transition-all">
+          <iconify-icon icon="lucide:instagram" class="text-xl"></iconify-icon>
+        </button>
+        <button id="social-tw" class="liquid-glass-circle w-14 h-14 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/5 transition-all">
+          <iconify-icon icon="lucide:twitter" class="text-xl"></iconify-icon>
+        </button>
+        <button id="social-dc" class="liquid-glass-circle w-14 h-14 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/5 transition-all">
+          <iconify-icon icon="lucide:globe" class="text-xl"></iconify-icon>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features" class="py-32 px-6" style="background:var(--bg)">
+    <div class="max-w-6xl mx-auto">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="liquid-glass rounded-[40px] p-10 flex flex-col items-start gap-6">
+          <div class="w-12 h-12 flex items-center justify-center rounded-full" style="background:rgba(var(--tint),.14)">
+            <iconify-icon icon="lucide:zap" class="text-2xl tint"></iconify-icon>
+          </div>
+          <h3 class="text-2xl font-semibold tracking-tight">Daily Quest</h3>
+          <p class="leading-relaxed" style="color:var(--fg-secondary)">Your habits become one Daily Quest with real-time
+            tracking. Clear it for XP and Mana. Leave it incomplete and you get one harder task the next
+            morning — never lost progress, just more work with a clear end.</p>
+        </div>
+        <div class="liquid-glass rounded-[40px] p-10 flex flex-col items-start gap-6">
+          <div class="w-12 h-12 flex items-center justify-center rounded-full" style="background:rgba(var(--tint),.14)">
+            <iconify-icon icon="lucide:door-open" class="text-2xl tint"></iconify-icon>
+          </div>
+          <h3 class="text-2xl font-semibold tracking-tight">Enter a Gate</h3>
+          <p class="leading-relaxed" style="color:var(--fg-secondary)">A focused session where your Drain apps —
+            Instagram, YouTube, X — stay sealed behind Mana you've earned. Step in, do the work, step out
+            stronger.</p>
+        </div>
+        <div class="liquid-glass rounded-[40px] p-10 flex flex-col items-start gap-6">
+          <div class="w-12 h-12 flex items-center justify-center rounded-full" style="background:rgba(var(--tint),.14)">
+            <iconify-icon icon="lucide:users" class="text-2xl tint"></iconify-icon>
+          </div>
+          <h3 class="text-2xl font-semibold tracking-tight">Guild</h3>
+          <p class="leading-relaxed" style="color:var(--fg-secondary)">Friends, boards, duels and Raids. Grow with
+            people who'll notice if you vanish for a week — no shame, just company.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SYSTEM SHOWCASE -->
+  <section id="showcase" class="pb-32 px-6" style="background:var(--bg)">
+    <div class="max-w-6xl mx-auto flex flex-col lg:flex-row gap-16 items-center">
+      <div class="flex-1 w-full">
+        <div class="liquid-glass sys-mock rounded-[32px] overflow-hidden" style="border:1px solid var(--hair)">
+          <div class="header flex justify-between items-center">
+            <div class="flex gap-2">
+              <div class="w-2 h-2 rounded-full bg-white/20"></div>
+              <div class="w-2 h-2 rounded-full bg-white/20"></div>
+              <div class="w-2 h-2 rounded-full bg-white/20"></div>
+            </div>
+            <span class="text-[10px] uppercase tracking-widest font-semibold" style="color:var(--fg-muted)">Today</span>
+          </div>
+          <div class="hero flex items-center gap-4">
+            <div class="ring"><span>0/40</span></div>
+            <div>
+              <div class="text-xs" style="color:var(--fg-muted)">Level 1 · Player</div>
+              <div class="text-lg font-serif-instrument italic">The Weakest Hunter</div>
+            </div>
+          </div>
+          <div class="space-y-3 pb-6">
+            <div class="row justify-between">
+              <span>Daily Quest · 0/4</span>
+              <iconify-icon icon="lucide:chevron-right" style="color:var(--fg-muted)"></iconify-icon>
+            </div>
+            <div class="row justify-between">
+              <span class="br">[ 32 ]</span>
+              <span style="color:var(--fg-secondary)">Mana · of 90 today</span>
+            </div>
+            <div class="row justify-between">
+              <span>Enter a Gate</span>
+              <iconify-icon icon="lucide:chevron-right" style="color:var(--fg-muted)"></iconify-icon>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="flex-1 space-y-8">
+        <h2 class="text-5xl font-serif-instrument italic leading-tight">Designed for the<br>Weakest Hunter.</h2>
+        <p class="text-lg leading-relaxed" style="color:var(--fg-secondary)">Every interaction is built to feel like
+          a System window — your own private interface for becoming someone stronger, one cleared quest at a time.</p>
+        <ul class="space-y-4">
+          <li class="flex items-center gap-4"><iconify-icon icon="lucide:shield-check" class="text-xl tint"></iconify-icon> A companion that watches quietly, never nags</li>
+          <li class="flex items-center gap-4"><iconify-icon icon="lucide:sparkles" class="text-xl tint"></iconify-icon> Ambient effects tied to your real state, not a gimmick</li>
+          <li class="flex items-center gap-4"><iconify-icon icon="lucide:flame" class="text-xl tint"></iconify-icon> A Lantern that's always one tap away when you're not okay</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section id="cta" class="pb-32 px-6" style="background:var(--bg)">
+    <div class="max-w-4xl mx-auto">
+      <div class="liquid-glass rounded-[60px] p-16 text-center space-y-10">
+        <h2 class="text-5xl md:text-6xl font-serif-instrument">Ready to start?</h2>
+        <p class="text-xl max-w-xl mx-auto" style="color:var(--fg-secondary)">The System is opening its Gates.
+          Be among the first Hunters in.</p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+          <button id="btn-final-join" class="cta-pill rounded-full px-12 py-5 text-lg font-semibold w-full sm:w-auto">Claim Your Spot</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const video = document.getElementById('hero-video');
+video.src = "https://designerstephen.github.io/public-assets/videos/observe-hero.mp4";
+video.playbackRate = 0.5; // keeps the hero calm, matches the Observe reference
+
+// Waitlist capture: no backend wired yet. This just confirms the tap and logs the
+// address locally so the form is demonstrable; swap this for a real endpoint
+// (e.g. a Cloudflare Worker + D1 table, matching the Guilds server) before this ships.
+function joinWaitlist(email){
+  if (!email || !email.includes("@")) { alert("Enter a real email first."); return; }
+  console.log("[waitlist] would submit:", email);
+  alert("Not wired to a server yet — this is a design preview. Your email: " + email);
+}
+document.getElementById("btn-join-hero").onclick = () => joinWaitlist(document.getElementById("waitlist-email").value.trim());
+document.getElementById("btn-join-nav").onclick = () => document.getElementById("waitlist-email").scrollIntoView({behavior:"smooth", block:"center"});
+document.getElementById("btn-final-join").onclick = () => document.getElementById("waitlist-email").scrollIntoView({behavior:"smooth", block:"center"});
+</script>
+</body>
+</html>

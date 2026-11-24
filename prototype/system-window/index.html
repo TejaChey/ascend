@@ -162,7 +162,19 @@ body.paged #page{display:block}
 #pgBody .xpbar i{border-radius:2px;background:rgb(var(--tint));box-shadow:none}
 #pgBody .stat{min-height:44px;font-size:17px;border-bottom:.5px solid var(--sep);padding:6px 0;margin:0}
 #pgBody .stat:last-of-type{border-bottom:0}
-#pgBody .plus{height:30px;width:30px;border-radius:15px;border:0;background:rgba(var(--tint),.2);color:rgb(var(--tint));text-shadow:none;font:600 17px var(--sys)}
+/* Hunter's stat cards (doc 14 §5.1 card language): one card per stat, a bracket readout and a bar so a
+   number reads as progress, not just a count. The bar's ceiling is a soft 100, not a real cap — Engine's
+   displayStat keeps growing past it; it just gives the eye something to fill. */
+#pgBody .statcard{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;margin:0 0 1px}
+#pgBody .statcard-body{flex:1;min-width:0}
+#pgBody .statcard-body>.sn{font:400 15px/20px var(--sys);color:var(--label2)}
+#pgBody .statcard .bar{height:4px;border-radius:2px;background:rgba(120,120,128,.32);overflow:hidden;margin-top:6px}
+#pgBody .statcard .bar i{display:block;height:100%;border-radius:2px;background:rgb(var(--tint))}
+#pgBody .plus{height:30px;width:30px;border-radius:15px;border:0;background:rgba(var(--tint),.2);color:rgb(var(--tint));text-shadow:none;font:600 17px var(--sys);flex:none}
+/* Shadow Army's empty state: locked slots instead of one bare row, so there's something to look at at zero. */
+#pgBody .armyslots{display:flex;gap:10px;padding:14px 16px}
+#pgBody .armyslot{flex:none;width:40px;height:40px;border-radius:50%;background:rgba(120,120,128,.18);
+  border:1px dashed var(--sep);display:grid;place-items:center;color:var(--label3);font:600 15px var(--sys)}
 #pgBody .opt{border-radius:10px;padding:0 14px;font:500 15px/20px var(--sys);min-height:36px;display:inline-flex;align-items:center;
   background:rgba(120,120,128,.24);border:0;color:var(--label);text-shadow:none;box-shadow:none}
 #pgBody .opt.on{background:rgb(var(--tint));color:#fff;box-shadow:none}
@@ -1222,7 +1234,8 @@ function show(key){
   body = winBody; titleEl = winTitle; actions = winActions;
   document.body.classList.add("speaking");
   const v = V[key]; cur = key;
-  if (OVERLAY) console.log(`open ${key}`);   // with the phone's "show" log line, this times pop-up lag
+  console.log(`open ${key}`);   // every window, not just over-other-app ones: times pop-up lag, and lets a
+                                 // phone walkthrough (onboarding and otherwise) be followed by log alone
   Engine.reload(); syncClear();
   document.body.classList.toggle("calm", !!v.calm);
   timers.forEach(clearTimeout); timers = [];
@@ -1642,7 +1655,8 @@ function armyHtml(){
   return `<p class="sechead">Shadow Army</p><div class="group army" data-army>${sh.length
     ? `<div class="armyrow">${sh.map(c => `<div class="sol">${por(c, null, "round")}<span>${esc(c.name)}</span></div>`).join("")}</div>
        <div class="armyfoot"><span>${sh.length} shadow${sh.length > 1 ? "s" : ""} · passives active</span><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`
-    : `<div class="lrow"><span class="por round q"><b>?</b></span><div class="lt"><div class="ln">No shadows yet</div>
+    : `<div class="armyslots">${"?".repeat(4).split("").map(() => `<div class="armyslot">?</div>`).join("")}</div>
+       <div class="lrow"><div class="lt"><div class="ln">No shadows yet</div>
        <div class="ls">Defeat a boss, then extract its shadow</div></div></div>`}</div>`;
 }
 /* ---------- Today (doc 14 §5.1): the home dashboard. One job per card, one primary action. ---------- */
@@ -1706,9 +1720,13 @@ function bindToday(){
 function hunterPageHtml(){
   const st = Engine.state, L = Engine.levelInfo(), fp = st.player.freePoints;
   const cap = w => w.charAt(0) + w.slice(1).toLowerCase();   // Title Case labels on app pages (writing.md)
-  return `${heroHtml(L)}${armyHtml()}<div class="scroll">
-    ${Engine.STATS.map(s => `<p class="stat"><span>${cap(Engine.STAT_NAMES[s])}</span><span class="n">${Engine.displayStat(s)}</span>${fp ? `<span class="plus" data-stat="${s}">+</span>` : "<span></span>"}</p>`).join("")}
-    <p class="row" style="margin-top:.7em"><span class="dim">Points to spend</span><span class="n">${fp}</span></p></div>
+  const statBar = s => { const v = Engine.displayStat(s), pct = Math.max(4, Math.min(100, v));
+    return `<div class="statcard"><div class="statcard-body"><span class="sn">${cap(Engine.STAT_NAMES[s])}</span>
+      <div class="bar"><i style="width:${pct}%"></i></div></div><b class="br">[ ${v} ]</b>
+      ${fp ? `<span class="plus" data-stat="${s}">+</span>` : ""}</div>`; };
+  return `${heroHtml(L)}${armyHtml()}<p class="sechead">Stats</p><div class="group">
+    ${Engine.STATS.map(statBar).join("")}
+    <div class="row" style="margin:0 16px"><span class="dim">Points to spend</span><span class="n">${fp}</span></div></div>
     <p class="sechead">More</p>
     <div class="group">
       <div class="lrow tap" data-go-codex><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg></span>
