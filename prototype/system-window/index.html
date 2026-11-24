@@ -1839,9 +1839,11 @@ function bossShellHtml(){
 /* Trophies as a Warp Carousel strip: the real unlock text already attached to each defeated boss
    (Gates.cast(id).drop — a title, a shadow, a dagger, an orb), not a fabricated item/equipment system —
    Cheyme has no inventory model yet, so this surfaces what's actually been earned, portrait and all. */
+// Demo: list every boss reward and always show the Trophies strip until real kills are wired up.
+const TROPHY_DEMO = true;
 async function trophyWarpCards(){
-  const defeated = Gates.state.defeated || [];
-  const drops = defeated.map(id => ({ c: Gates.cast(id), drop: Gates.cast(id)?.drop })).filter(x => x.c && x.drop);
+  const ids = TROPHY_DEMO ? Gates.CAST.filter(c => c.kind === "boss").map(c => c.id) : (Gates.state.defeated || []);
+  const drops = ids.map(id => ({ c: Gates.cast(id), drop: Gates.cast(id)?.drop })).filter(x => x.c && x.drop);
   return Promise.all(drops.map(async ({ c, drop }) => ({
     title: c.name, footer: drop, image: await loadArt(c), info: { kind: "boss", id: c.id, name: c.name },
     mesh: ["#3a0508", "#59090d", "#7a1013", "#b8201c", "#ff6a4c", "#1c0304"], glow: `rgb(${HC_TROPHY_RGB})`,
@@ -1985,7 +1987,7 @@ function bindToday(){
 /* ---------- Hunter (doc 14 §5.1): your character — form, stats, Shadow Army, Codex, Settings. ---------- */
 function hunterPageHtml(){
   const L = Engine.levelInfo();
-  const hasTrophies = (Gates.state.defeated || []).some(id => Gates.cast(id)?.drop);
+  const hasTrophies = TROPHY_DEMO || (Gates.state.defeated || []).some(id => Gates.cast(id)?.drop);
   return `${heroHtml(L)}${statsShellHtml()}${armyShellHtml()}${bossShellHtml()}${hasTrophies ? trophyShellHtml() : ""}
     <p class="sechead">More</p>
     <div class="group">
