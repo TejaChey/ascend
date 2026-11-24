@@ -13,7 +13,7 @@ const PAD = 14; // canvas bleed around the pill, for shadows and ripples
 const VERT = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 const FRAG = `precision highp float;
 uniform vec2 uRes;uniform float uDpr;uniform float uTime;uniform vec4 uPill;
-uniform vec4 uBlob[6];uniform float uSy[6];uniform vec4 uRip[6];uniform vec3 uMouse;uniform float uDark;uniform float uAmb;uniform float uAlpha;
+uniform vec4 uBlob[6];uniform float uSy[6];uniform vec4 uRip[6];uniform vec3 uMouse;uniform float uDark;uniform float uAmb;uniform float uAlpha;uniform vec3 uTint;
 float sdRB(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float sdCap(vec2 p,vec4 B,float sy){p-=B.xy;p.y/=sy;p.x=max(abs(p.x)-B.z,0.);return(length(p)-B.w)*min(1.,sy);}
 float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
@@ -34,21 +34,21 @@ void main(){
  float spec=pow(max(dot(reflect(-normalize(vec3(-.45,-.8,.85)),n),V),0.),70.);
  float spec2=pow(max(dot(reflect(-normalize(vec3(.6,.75,.7)),n),V),0.),22.)*.3;
  float fres=clamp((1.-n.z)*4.,0.,1.);
- vec3 irid=.5+.5*cos(6.2831*(vec3(0.,.33,.67)+fres*.85+p.x*.0028+uTime*.035));
+ vec3 irid=mix(uTint,vec3(1.),.5);
  float pm=smoothstep(1.,-1.,dp);float dm=smoothstep(1.,-1.,dd)*smoothstep(1.,-2.,dp);
  float sh=smoothstep(9.,-9.,dropD(p-vec2(0.,5.)))*(1.-dm)*pm*(.11+.07*uDark);
- vec3 c=vec3(0.,.14,.36)*sh;float a=sh;
- float pa=clamp(pm*(fres*.5+spec*.9+spec2),0.,1.);
+ vec3 c=uTint*.2*sh;float a=sh;
+ float pa=clamp(pm*(fres*.35+spec*.6+spec2*.6),0.,1.);
  c=mix(vec3(1.),irid,.5*fres)*pa+c*(1.-pa);a=pa+a*(1.-pa);
  float th=lens(dd,11.);
  float cs=caus((p+n.xy*th*18.)*.085,uTime*.9);
- vec3 tint=mix(vec3(.80,.95,1.),vec3(.55,.82,1.),uDark);
+ vec3 tint=mix(uTint,vec3(1.),.45);
  float rim=dm*(1.-smoothstep(0.,8.,-dd));
  float cres=dm*smoothstep(.12,.55,dot(n.xy,normalize(vec2(.55,.85))))*smoothstep(0.,3.,-dd);
  float body=.5+.5*clamp(-n.y*3.,-1.,1.);
  float da=dm*(.26+.14*body)*(1.-.35*uDark);vec3 dc=mix(tint,vec3(1.),body*.6);
- float la=rim*.22;vec3 lc=mix(vec3(0.,.42,.78),vec3(.1,.55,.95),uDark);dc=lc*la+dc*da*(1.-la);da=la+da*(1.-la);
- la=clamp(cres*.7+smoothstep(.6,1.,cs)*.28*th*dm,0.,1.);dc=vec3(1.)*la+dc*(1.-la);da=la+da*(1.-la);
+ float la=rim*.22;vec3 lc=uTint*.8;dc=lc*la+dc*da*(1.-la);da=la+da*(1.-la);
+ la=clamp(cres*.7+smoothstep(.6,1.,cs)*.08*th*dm,0.,1.);dc=vec3(1.)*la+dc*(1.-la);da=la+da*(1.-la);
  la=clamp(dm*(spec*1.2+spec2*.5),0.,1.);dc=vec3(1.)*la+dc*(1.-la);da=la+da*(1.-la);
  la=dm*smoothstep(-2.,0.,dd)*.4;dc=mix(vec3(1.),irid,.35)*la+dc*(1.-la);da=la+da*(1.-la);
  c=dc+c*(1.-da);a=da+a*(1.-da);
@@ -80,7 +80,7 @@ function initGL(canvas){
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const u = {};
-  for (const n of ["uRes", "uDpr", "uTime", "uPill", "uBlob", "uSy", "uRip", "uMouse", "uDark", "uAmb", "uAlpha"]) u[n] = gl.getUniformLocation(p, n);
+  for (const n of ["uRes", "uDpr", "uTime", "uPill", "uBlob", "uSy", "uRip", "uMouse", "uDark", "uAmb", "uAlpha", "uTint"]) u[n] = gl.getUniformLocation(p, n);
   return { gl, u };
 }
 
@@ -104,7 +104,7 @@ function makeState(){
 const NAV_CSS = `
 .nv-water{position:absolute;z-index:0;pointer-events:none}
 .nv-drop{display:none;position:absolute;border-radius:999px;z-index:0;pointer-events:none;will-change:transform,width;
-  background:radial-gradient(120% 140% at 30% 0%,rgba(255,255,255,.4),rgba(255,255,255,0) 55%),rgba(var(--tint),.22);
+  background:radial-gradient(120% 140% at 30% 0%,rgba(255,255,255,.2),rgba(255,255,255,0) 55%),rgba(var(--tint),.14);
   backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
   box-shadow:inset 0 1px 1px rgba(255,255,255,.5),inset 0 -2px 6px rgba(var(--tint),.2),0 6px 16px -6px rgba(0,70,140,.3)}
 nav.liquid-ready[data-gl="off"] .nv-drop{display:block}
@@ -118,7 +118,7 @@ nav.liquid-ready[data-gl="off"] .nv-drop{display:block}
 .nv-ico[data-fx="glow"] svg{animation:nvHop .8s cubic-bezier(.3,1.4,.5,1) both;transform-origin:50% 100%}
 @keyframes nvHop{0%{transform:none}30%{transform:translateY(-5px) scale(1.04,.96)}55%{transform:translateY(0) scale(1.12,.88)}75%{transform:translateY(-2px) scale(.98,1.04)}100%{transform:none}}
 .nv-ico[data-fx="glow"] .nv-door{animation:nvDoor 1.3s ease both}
-@keyframes nvDoor{0%{fill:transparent}30%{fill:#FFF3A8}100%{fill:rgba(126,232,255,.6)}}
+@keyframes nvDoor{0%{fill:transparent}30%{fill:currentColor}100%{fill:transparent}}
 .nv-ico[data-fx="wave"] svg{animation:nvWave .9s ease-in-out both;transform-origin:50% 92%}
 @keyframes nvWave{0%{transform:none}20%{transform:rotate(-15deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(4deg)}100%{transform:none}}
 .nv-ico[data-fx="drop"] svg{animation:nvDrop .95s cubic-bezier(.4,0,.3,1) both;transform-origin:50% 100%}
@@ -145,7 +145,7 @@ function mount(navEl, opts = {}){
   const itemSelector = opts.itemSelector || ".nav";
   const items = Array.from(navEl.querySelectorAll(itemSelector));
   const fxList = opts.fx || [];
-  const alpha = opts.alpha ?? 0.68;   // the bubble reads as glassy water, not an opaque blob
+  const alpha = opts.alpha ?? 0.5;   // the bubble reads as glassy water, not an opaque blob
   const reduce = (() => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } })();
 
   // Wrap each item's icon svg in a .nv-ico span so the per-tap CSS animation has something to replay
@@ -240,6 +240,8 @@ function mount(navEl, opts = {}){
       g.uniform4fv(u.uRip, rips);
       g.uniform3f(u.uMouse, s.mouse.x, s.mouse.y, s.mouse.s);
       g.uniform1f(u.uDark, 1);   // the dock is always a dark pill
+      const tc = (getComputedStyle(navEl).getPropertyValue("--tint") || "").split(",").map(v => parseFloat(v) / 255);
+      g.uniform3f(u.uTint, ...(tc.length === 3 && tc.every(Number.isFinite) ? tc : [0.04, 0.52, 1]));
       g.uniform1f(u.uAlpha, alpha);   // less opaque, so the dock's own glass shows through the blob
       g.uniform1f(u.uAmb, s.reduce ? 0 : 1);
       g.clearColor(0, 0, 0, 0);
