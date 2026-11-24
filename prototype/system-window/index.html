@@ -1900,10 +1900,33 @@ function taskPct(t, v){
    the tasks for today") as clean responsive liquid-glass cards, not a plain terminal-style list — each
    with its own stat icon/colour, a progress bar, +/− for incrementable quests, and one tick button that
    fills the whole quest at once (all its reps, or every checklist item) instead of one step at a time. */
+// Demo: extra Daily Quest cards to preview the layout. Display only (no data-id, so bindToday leaves
+// them alone and they can't be logged); the engine's five-objective cap and saved quests are untouched.
+const TODAY_DEMO = true;
+const DEMO_QUESTS = [
+  { name: "Morning walk", stat: "AGI", sub: "[18/30 min]", pct: 60 },
+  { name: "Read 20 pages", stat: "INT", sub: "[20/20 pages]", pct: 100, done: true },
+  { name: "Drink 2 L water", stat: "VIT", sub: "[1.2/2 L]", pct: 60 },
+  { name: "Lift weights", stat: "STR", sub: "[0/1 session]", pct: 0 },
+  { name: "Journal three lines", stat: "SEN", sub: "[1/1]", pct: 100, done: true },
+  { name: "Sleep before midnight", stat: "VIT", sub: "[Due 23:30]", pct: 0 },
+  { name: "Focus sprint", stat: "AGI", sub: "[2/4 sprints]", pct: 50 },
+  { name: "Cook at home", stat: "STR", sub: "[0/1 meal]", pct: 0 },
+  { name: "Inbox to zero", stat: "INT", sub: "[12 left]", pct: 40 },
+  { name: "Call a friend", stat: "SEN", sub: "[0/1]", pct: 0 },
+];
+const demoCard = q => `<div class="taskcard demo ${q.done ? "done" : ""}" style="--rgb:${STAT_RGB[q.stat]};pointer-events:none">
+  <div class="taskcard-top"><span class="taskcard-ic"><svg viewBox="0 0 24 24" fill="none">${QUEST_ICON[q.stat]}</svg></span>
+    <button class="taskcard-tick ${q.done ? "on" : ""}" aria-hidden="true">${q.done ? TASK_CHECK : ""}</button></div>
+  <b class="taskcard-name">${esc(q.name)}</b>
+  <span class="taskcard-sub">${esc(q.sub)}</span>
+  <div class="taskcard-bar"><i style="width:${q.pct}%"></i></div>
+  <div class="taskcard-adj"><button tabindex="-1">−</button><button tabindex="-1">+</button></div>
+</div>`;
 function todayTasksHtml(tip){
   const objs = Engine.todaysObjectives(), m = mana();
   const stake = m.penalty ? `<p class="center r" style="font-size:.78em;margin:0 16px 10px">Penalty Zone — clear this to unseal your Drain apps.</p>` : "";
-  if (!objs.length) return `${stake}<div class="taskgrid"><div class="taskcard"><b class="taskcard-name">No objectives due today</b>
+  if (!objs.length && !TODAY_DEMO) return `${stake}<div class="taskgrid"><div class="taskcard"><b class="taskcard-name">No objectives due today</b>
     <span class="taskcard-sub">Forge one from the tab below.</span></div></div>`;
   const xp = Object.fromEntries(Engine.split(objs).map(x => [x.id, x.xp]));
   const total = Object.values(xp).reduce((a, b) => a + b, 0);
@@ -1919,7 +1942,7 @@ function todayTasksHtml(tip){
       ${adjustable ? `<div class="taskcard-adj"><button data-minus aria-label="Less">−</button><button data-plus aria-label="More">+</button></div>` : ""}
     </div>`;
   };
-  return `${stake}<div class="taskgrid">${objs.map(card).join("")}</div>
+  return `${stake}<div class="taskgrid">${objs.map(card).join("")}${TODAY_DEMO ? DEMO_QUESTS.map(demoCard).join("") : ""}</div>
     <p class="center dim" style="font-size:.74em;margin:-14px 16px 24px">
       ${m.cleared ? "Cleared today — back tomorrow at 04:00." : tip || `Reward ${total} XP + ${Engine.RULES.clearBonus} XP clear bonus. Leaving it incomplete brings a penalty.`}</p>`;
 }
