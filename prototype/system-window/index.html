@@ -201,29 +201,32 @@ body.paged #page{display:block}
 #pgBody .group::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
   background:linear-gradient(165deg,rgba(255,255,255,.3),rgba(255,255,255,.04) 45%,rgba(255,255,255,0) 65%,rgba(255,255,255,.18));
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-/* Today's Daily Quest cards: quiet neutral glass tiles with a hairline edge. The stat colour appears
-   only in each card's progress bar, so the grid reads calm and the numbers carry the screen. */
-#pgBody .taskgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:0 0 24px}
-#pgBody .taskcard{--rgb:var(--tint);position:relative;overflow:hidden;border-radius:16px;padding:16px;
-  display:flex;flex-direction:column;gap:8px;background:var(--material);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+/* Today's Daily Quest cards: full-bleed matte cards, one per task. Each card's art sits under a darkening
+   veil, the title sits on it in the display face, and the check sits at the bottom right. */
+#pgBody .taskgrid{display:grid;grid-template-columns:1fr;gap:12px;margin:0 0 24px}
+@media (min-width:640px){#pgBody .taskgrid{grid-template-columns:repeat(2,1fr)}}
+#pgBody .taskcard{position:relative;overflow:hidden;isolation:isolate;border-radius:16px;min-height:132px;padding:16px 16px 20px;
+  display:flex;flex-direction:column;gap:6px;background:#17191f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+#pgBody .taskcard-art{position:absolute;inset:0;z-index:-2;background:#17191f center/cover no-repeat}
+#pgBody .taskcard::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(9,10,13,.35),rgba(9,10,13,.9))}
 #pgBody .taskcard.locked{opacity:.45;pointer-events:none}
-#pgBody .taskcard-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
-#pgBody .taskcard-stat{font:500 11px/16px ui-monospace,"SF Mono",Menlo,monospace;color:var(--label3);font-variant-numeric:tabular-nums}
-#pgBody .taskcard-tick{width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(255,255,255,.22);background:transparent;
-  color:transparent;display:grid;place-items:center;cursor:pointer;flex:none;
-  transition:background-color .2s var(--ease),border-color .2s var(--ease)}
-#pgBody .taskcard-tick.on{background:var(--label);border-color:transparent;color:#0b0d12}
-#pgBody .taskcard-name{font:500 15px/19px var(--sys);color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pgBody .taskcard.done .taskcard-name{color:var(--label2);text-decoration:line-through;text-decoration-color:var(--label3)}
+#pgBody .taskcard-meta{font:500 12px/16px var(--sys);color:rgba(235,235,245,.7);font-variant-numeric:tabular-nums}
+#pgBody .taskcard-name{font:600 22px/26px var(--display);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgBody .taskcard.done .taskcard-name{color:rgba(235,235,245,.6);text-decoration:line-through;text-decoration-color:rgba(235,235,245,.4)}
+#pgBody .taskcard.done .taskcard-art{filter:grayscale(1) brightness(.6)}
+#pgBody .taskcard-foot{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:8px}
+#pgBody .taskcard-sub{flex:1;min-width:0;font:400 12px/16px ui-monospace,"SF Mono",Menlo,monospace;color:rgba(235,235,245,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#pgBody .taskcard-adj{display:flex;gap:6px}
+#pgBody .taskcard-adj button{width:36px;height:36px;border-radius:10px;border:0;background:rgba(0,0,0,.25);color:#fff;font:500 16px var(--sys);cursor:pointer;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);transition:background-color .15s var(--ease)}
+#pgBody .taskcard-adj button:active{background:rgba(255,255,255,.2)}
 #pgBody .taskcard.done .taskcard-adj{opacity:.35;pointer-events:none}
-#pgBody .taskcard-sub{font:400 12px/16px ui-monospace,"SF Mono",Menlo,monospace;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-#pgBody .taskcard-bar{height:3px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:auto}
-#pgBody .taskcard-bar i{display:block;height:100%;border-radius:2px;background:rgb(var(--rgb));transition:width .25s var(--ease)}
-#pgBody .taskcard-adj{display:flex;gap:8px;margin-top:4px}
-#pgBody .taskcard-adj button{flex:1;height:32px;border-radius:10px;border:0;background:rgba(255,255,255,.07);color:var(--label);
-  font:500 16px var(--sys);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);transition:background-color .15s var(--ease)}
-#pgBody .taskcard-adj button:active{background:rgba(255,255,255,.14)}
+#pgBody .taskcard-tick{width:36px;height:36px;border-radius:10px;border:1.5px solid rgba(255,255,255,.5);background:rgba(0,0,0,.25);
+  color:transparent;display:grid;place-items:center;cursor:pointer;flex:none;transition:background-color .2s var(--ease),border-color .2s var(--ease)}
+#pgBody .taskcard-tick.on{background:#fff;border-color:transparent;color:#0b0d12}
+#pgBody .taskcard-bar{position:absolute;left:16px;right:16px;bottom:0;height:3px;border-radius:2px 2px 0 0;background:rgba(255,255,255,.12);overflow:hidden}
+#pgBody .taskcard-bar i{display:block;height:100%;background:#fff;transition:width .25s var(--ease)}
+#pgBody .taskgrid-empty{grid-column:1/-1;margin:8px 0}
 /* Today's section headers and the Guild row use neutral chrome: colour lives in the quest bars and the Mana bar. */
 #pgBody .today .sechead{margin:16px 16px 8px}
 #pgBody .today [data-guild] .gico{background:rgba(255,255,255,.07)}
@@ -1898,8 +1901,8 @@ function taskPct(t, v){
    the tasks for today") as clean responsive liquid-glass cards, not a plain terminal-style list — each
    with its own stat icon/colour, a progress bar, +/− for incrementable quests, and one tick button that
    fills the whole quest at once (all its reps, or every checklist item) instead of one step at a time. */
-// Demo: extra Daily Quest cards to preview the layout. Display only (no data-id, so bindToday leaves
-// them alone and they can't be logged); the engine's five-objective cap and saved quests are untouched.
+/* Demo: extra Daily Quest cards to preview the layout. Display only (no data-id, so bindToday leaves
+   them alone and they can't be logged); the engine's five-objective cap and saved quests are untouched. */
 const TODAY_DEMO = true;
 const DEMO_QUESTS = [
   { name: "Morning walk", stat: "AGI", sub: "[18/30 min]", pct: 60 },
@@ -1913,14 +1916,52 @@ const DEMO_QUESTS = [
   { name: "Inbox to zero", stat: "INT", sub: "[12 left]", pct: 40 },
   { name: "Call a friend", stat: "SEN", sub: "[0/1]", pct: 0 },
 ];
-const demoCard = q => `<div class="taskcard demo ${q.done ? "done" : ""}" style="--rgb:${STAT_RGB[q.stat]};pointer-events:none">
-  <div class="taskcard-top"><span class="taskcard-stat">${q.stat}</span>
-    <button class="taskcard-tick ${q.done ? "on" : ""}" aria-hidden="true">${q.done ? TASK_CHECK : ""}</button></div>
-  <b class="taskcard-name">${esc(q.name)}</b>
-  <span class="taskcard-sub">${esc(q.sub)}</span>
-  <div class="taskcard-bar"><i style="width:${q.pct}%"></i></div>
-  <div class="taskcard-adj"><button tabindex="-1">−</button><button tabindex="-1">+</button></div>
-</div>`;
+/* Task art: one photo per kind of task, dropped into canon/quests/ under these names. Until a file is
+   there the card keeps its matte backdrop. */
+const QUEST_ART = [
+  [/walk|run|jog|hike/i, "canon/quests/walk.webp"],
+  [/stretch|yoga|mobility/i, "canon/quests/stretch.webp"],
+  [/read|book|page/i, "canon/quests/read.webp"],
+  [/water|drink/i, "canon/quests/water.webp"],
+  [/sleep|bed/i, "canon/quests/sleep.webp"],
+  [/lift|gym|weight|push/i, "canon/quests/lift.webp"],
+  [/journal|diary|write/i, "canon/quests/journal.webp"],
+];
+const questArt = name => (QUEST_ART.find(([re]) => re.test(name)) || [])[1] || null;
+const questSchedule = t => ({ daily: "Daily", weekdays: "Weekdays", perWeek: "Weekly" })[(t.schedule || {}).type || "daily"];
+const questDifficulty = t => ({ easy: "Easy", normal: "Normal", hard: "Hard" })[t.difficulty || "normal"];
+const isQuestDone = t => Engine.credit(t, Engine.value(t.id)) >= 1;
+let todayTab = "todo";
+function questCard(t){
+  const v = Engine.value(t.id), done = isQuestDone(t), locked = isLockedNow(t);
+  const adjustable = t.measurement.type !== "boolean" && t.measurement.type !== "checklist";
+  const art = questArt(t.name);
+  return `<div class="taskcard ${done ? "done" : ""} ${locked ? "locked" : ""}" data-id="${t.id}">
+    ${art ? `<div class="taskcard-art" style="background-image:url('${art}')"></div>` : ""}
+    <span class="taskcard-meta">${esc(questDomStat(t))} · ${questSchedule(t)} · ${questDifficulty(t)}</span>
+    <b class="taskcard-name">${esc(t.name)}${Engine.isTrial(t) ? '<span class="tag">TRIAL</span>' : ""}</b>
+    <div class="taskcard-foot">
+      <span class="taskcard-sub">${locked ? "Locked until its time" : Engine.progressText(t, v)}</span>
+      ${adjustable ? `<div class="taskcard-adj"><button data-minus aria-label="Less">−</button><button data-plus aria-label="More">+</button></div>` : ""}
+      <button class="taskcard-tick ${done ? "on" : ""}" data-tick aria-label="Mark fully done">${TASK_CHECK}</button>
+    </div>
+    <div class="taskcard-bar"><i style="width:${taskPct(t, v)}%"></i></div>
+  </div>`;
+}
+function demoQuestCard(q){
+  const art = questArt(q.name);
+  return `<div class="taskcard demo ${q.done ? "done" : ""}" style="pointer-events:none">
+    ${art ? `<div class="taskcard-art" style="background-image:url('${art}')"></div>` : ""}
+    <span class="taskcard-meta">${q.stat} · Daily · Easy</span>
+    <b class="taskcard-name">${esc(q.name)}</b>
+    <div class="taskcard-foot">
+      <span class="taskcard-sub">${esc(q.sub)}</span>
+      <div class="taskcard-adj"><button tabindex="-1">−</button><button tabindex="-1">+</button></div>
+      <button class="taskcard-tick ${q.done ? "on" : ""}" aria-hidden="true">${q.done ? TASK_CHECK : ""}</button>
+    </div>
+    <div class="taskcard-bar"><i style="width:${q.pct}%"></i></div>
+  </div>`;
+}
 function todayTasksHtml(tip){
   const objs = Engine.todaysObjectives(), m = mana();
   const stake = m.penalty ? `<p class="center r" style="font-size:.78em;margin:0 16px 10px">Penalty Zone — clear this to unseal your Drain apps.</p>` : "";
@@ -1928,19 +1969,15 @@ function todayTasksHtml(tip){
     <span class="taskcard-sub">Forge one from the tab below.</span></div></div>`;
   const xp = Object.fromEntries(Engine.split(objs).map(x => [x.id, x.xp]));
   const total = Object.values(xp).reduce((a, b) => a + b, 0);
-  const card = t => {
-    const v = Engine.value(t.id), done = Engine.credit(t, v) >= 1, locked = isLockedNow(t);
-    const s = questDomStat(t), adjustable = t.measurement.type !== "boolean" && t.measurement.type !== "checklist";
-    return `<div class="taskcard ${done ? "done" : ""} ${locked ? "locked" : ""}" data-id="${t.id}" style="--rgb:${STAT_RGB[s] || GCOL.blue}">
-      <div class="taskcard-top"><span class="taskcard-stat">${s || "—"}</span>
-        <button class="taskcard-tick ${done ? "on" : ""}" data-tick aria-label="Mark fully done">${TASK_CHECK}</button></div>
-      <b class="taskcard-name">${esc(t.name)}${Engine.isTrial(t) ? '<span class="tag">TRIAL</span>' : ""}</b>
-      <span class="taskcard-sub">${locked ? "Locked until its time" : Engine.progressText(t, v)}</span>
-      <div class="taskcard-bar"><i style="width:${taskPct(t, v)}%"></i></div>
-      ${adjustable ? `<div class="taskcard-adj"><button data-minus aria-label="Less">−</button><button data-plus aria-label="More">+</button></div>` : ""}
-    </div>`;
-  };
-  return `${stake}<div class="taskgrid">${objs.map(card).join("")}${TODAY_DEMO ? DEMO_QUESTS.map(demoCard).join("") : ""}</div>
+  const todo = objs.filter(t => !isQuestDone(t)), finished = objs.filter(isQuestDone);
+  const demoTodo = TODAY_DEMO ? DEMO_QUESTS.filter(q => !q.done) : [], demoDone = TODAY_DEMO ? DEMO_QUESTS.filter(q => q.done) : [];
+  const onTodo = todayTab !== "done";
+  const cards = onTodo ? todo.map(questCard).join("") + demoTodo.map(demoQuestCard).join("")
+                       : finished.map(questCard).join("") + demoDone.map(demoQuestCard).join("");
+  const tabs = `<div class="segc" role="tablist">
+    <button role="tab" aria-selected="${onTodo}" class="${onTodo ? "on" : ""}" data-qtab="todo">To-dos ${todo.length + demoTodo.length}</button>
+    <button role="tab" aria-selected="${!onTodo}" class="${!onTodo ? "on" : ""}" data-qtab="done">Done ${finished.length + demoDone.length}</button></div>`;
+  return `${stake}${tabs}<div class="taskgrid">${cards || `<p class="center dim taskgrid-empty">${onTodo ? "All clear today" : "Nothing done yet"}</p>`}</div>
     <p class="center dim" style="font-size:.74em;margin:-14px 16px 24px">
       ${m.cleared ? "Cleared today — back tomorrow at 04:00." : tip || `Reward ${total} XP + ${Engine.RULES.clearBonus} XP clear bonus. Leaving it incomplete brings a penalty.`}</p>`;
 }
@@ -1962,6 +1999,7 @@ function todayHtml(){
 }
 function bindToday(){
   bindWatcher(); checkWatcher();
+  body.querySelectorAll("[data-qtab]").forEach(b => b.onclick = () => { fx("click"); todayTab = b.dataset.qtab; rerender(); });
   body.querySelector("[data-guild]")?.addEventListener("click", () => { fx("click"); show("guild"); });
   body.querySelector("[data-go-mana]")?.addEventListener("click", () => { fx("click"); show("drainset"); });
   body.querySelector("[data-go-story]")?.addEventListener("click", ev => { fx("click"); CX.tab = "boss"; CX.open = ev.currentTarget.dataset.boss; show("codex"); });
