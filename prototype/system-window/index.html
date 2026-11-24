@@ -1846,10 +1846,10 @@ const TROPHY_DEMO = true;
 async function trophyWarpCards(){
   const ids = TROPHY_DEMO ? Gates.CAST.filter(c => c.kind === "boss").map(c => c.id) : (Gates.state.defeated || []);
   const drops = ids.map(id => ({ c: Gates.cast(id), drop: Gates.cast(id)?.drop })).filter(x => x.c && x.drop);
-  return drops.map(({ c, drop }) => ({
-    title: drop.split(" · ")[0].replace(/ \(.*\)$/, ""), footer: `From ${c.name}`, info: { kind: "boss", id: c.id, name: c.name },
+  return Promise.all(drops.map(async ({ c, drop }) => ({
+    title: drop.split(" · ")[0].replace(/ \(.*\)$/, ""), footer: `From ${c.name}`, image: await loadArt(c), info: { kind: "boss", id: c.id, name: c.name },
     mesh: ["#3a0508", "#59090d", "#7a1013", "#b8201c", "#ff6a4c", "#1c0304"], glow: `rgb(${HC_TROPHY_RGB})`,
-  }));
+  })));
 }
 function trophyShellHtml(){
   return `<p class="sechead">Trophies</p>
