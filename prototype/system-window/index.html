@@ -162,19 +162,28 @@ body.paged #page{display:block}
 #pgBody .xpbar i{border-radius:2px;background:rgb(var(--tint));box-shadow:none}
 #pgBody .stat{min-height:44px;font-size:17px;border-bottom:.5px solid var(--sep);padding:6px 0;margin:0}
 #pgBody .stat:last-of-type{border-bottom:0}
-/* Hunter's stat cards (doc 14 §5.1 card language): one card per stat, a bracket readout and a bar so a
-   number reads as progress, not just a count. The bar's ceiling is a soft 100, not a real cap — Engine's
-   displayStat keeps growing past it; it just gives the eye something to fill. */
-#pgBody .statcard{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;margin:0 0 1px}
-#pgBody .statcard-body{flex:1;min-width:0}
-#pgBody .statcard-body>.sn{font:400 15px/20px var(--sys);color:var(--label2)}
-#pgBody .statcard .bar{height:4px;border-radius:2px;background:rgba(120,120,128,.32);overflow:hidden;margin-top:6px}
-#pgBody .statcard .bar i{display:block;height:100%;border-radius:2px;background:rgb(var(--tint))}
 #pgBody .plus{height:30px;width:30px;border-radius:15px;border:0;background:rgba(var(--tint),.2);color:rgb(var(--tint));text-shadow:none;font:600 17px var(--sys);flex:none}
-/* Shadow Army's empty state: locked slots instead of one bare row, so there's something to look at at zero. */
-#pgBody .armyslots{display:flex;gap:10px;padding:14px 16px}
-#pgBody .armyslot{flex:none;width:40px;height:40px;border-radius:50%;background:rgba(120,120,128,.18);
-  border:1px dashed var(--sep);display:grid;place-items:center;color:var(--label3);font:600 15px var(--sys)}
+/* Hunter's ability strips (doc 14 §5.1 card language, "all in cards you can scroll horizontally"):
+   one card per stat, shadow or trophy — an icon/portrait up top, a bracket value, its detail below.
+   Three strips (Stats, Shadow Army, Trophies) share this one card shape so the page reads as one system. */
+#pgBody .hscroll{display:flex;gap:12px;padding:14px 16px 18px;margin:0 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  scroll-snap-type:x proximity;scrollbar-width:none}
+#pgBody .hscroll::-webkit-scrollbar{display:none}
+#pgBody .hcard{flex:none;width:144px;scroll-snap-align:start;background:var(--material);border-radius:18px;
+  padding:14px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+#pgBody .hcard.locked{opacity:.5}
+#pgBody .hcard .hc-ic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;
+  background:rgba(var(--tint),.14);color:rgb(var(--tint))}
+#pgBody .hcard .hc-ic svg{width:24px;height:24px}
+#pgBody .hcard .hc-ic.q{background:rgba(120,120,128,.24);color:var(--label3);font:600 18px var(--sys)}
+#pgBody .hcard .por{width:48px;height:48px}
+#pgBody .hcard .hc-name{font:500 13px/16px var(--sys);color:var(--label);max-width:100%;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#pgBody .hcard .hc-val{font:600 1.15em var(--sys);color:rgb(var(--tint));font-variant-numeric:tabular-nums}
+#pgBody .hcard .hc-bar{width:100%;height:4px;border-radius:2px;background:rgba(120,120,128,.32);overflow:hidden;margin:1px 0 2px}
+#pgBody .hcard .hc-bar i{display:block;height:100%;background:rgb(var(--tint))}
+#pgBody .hcard .hc-sub{font:400 12px/15px var(--sys);color:var(--label2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#pgBody .hcard .hc-plus{margin-top:2px;height:26px;width:26px;border-radius:13px;border:0;background:rgba(var(--tint),.22);color:rgb(var(--tint));font:600 15px var(--sys)}
 #pgBody .opt{border-radius:10px;padding:0 14px;font:500 15px/20px var(--sys);min-height:36px;display:inline-flex;align-items:center;
   background:rgba(120,120,128,.24);border:0;color:var(--label);text-shadow:none;box-shadow:none}
 #pgBody .opt.on{background:rgb(var(--tint));color:#fff;box-shadow:none}
@@ -1650,14 +1659,47 @@ function guildAlert(){
 }
 
 /* Your Shadow Army: every shadow you've extracted, on Status where you see it daily. Tap for their Codex entries. */
+/* Shadow Army as a horizontal strip of cards (doc 14 §5.1): one card per extracted shadow, its
+   portrait and what it represents; locked slots keep the strip from looking bare at zero shadows. */
 function armyHtml(){
   const sh = Gates.CAST.filter(c => c.kind === "shadow" && known(c));
-  return `<p class="sechead">Shadow Army</p><div class="group army" data-army>${sh.length
-    ? `<div class="armyrow">${sh.map(c => `<div class="sol">${por(c, null, "round")}<span>${esc(c.name)}</span></div>`).join("")}</div>
-       <div class="armyfoot"><span>${sh.length} shadow${sh.length > 1 ? "s" : ""} · passives active</span><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>`
-    : `<div class="armyslots">${"?".repeat(4).split("").map(() => `<div class="armyslot">?</div>`).join("")}</div>
-       <div class="lrow"><div class="lt"><div class="ln">No shadows yet</div>
-       <div class="ls">Defeat a boss, then extract its shadow</div></div></div>`}</div>`;
+  const locked = Math.max(0, 4 - sh.length);
+  const cards = sh.map(c => `<div class="hcard">${por(c, null)}<span class="hc-name">${esc(c.name)}</span>
+      <span class="hc-sub">${esc(c.represents)}</span></div>`).join("")
+    + Array.from({ length: locked }).map(() => `<div class="hcard locked"><span class="hc-ic q">?</span>
+      <span class="hc-name">Locked</span><span class="hc-sub">Defeat a boss to extract it</span></div>`).join("");
+  return `<p class="sechead">Shadow Army</p><div class="hscroll" data-army>${cards}</div>
+    ${sh.length ? "" : `<p class="center dim" style="margin:-14px 16px 24px;font-size:.8em">Defeat a boss, then extract its shadow.</p>`}`;
+}
+/* Stats as a horizontal strip (the ask: "all in cards you can scroll horizontally"): one card per
+   stat, an icon, the bracket readout, a bar and a + when there are points to spend. */
+const STAT_ICON = {
+  STR: '<path d="M6.5 17.5l11-11M14 4l6 6M4 14l6 6M9 15l-2 2M15 9l2-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>',
+  VIT: '<path d="M12 20s-7-4.4-7-10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 21 7c0 5.6-9 13-9 13z" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+  AGI: '<path d="M4 8h12M4 12h16M4 16h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  INT: '<path d="M12 4a5 5 0 0 0-3 9v3h6v-3a5 5 0 0 0-3-9z" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M10 19h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  SEN: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+};
+function statsScrollHtml(){
+  const fp = Engine.state.player.freePoints;
+  const cap = w => w.charAt(0) + w.slice(1).toLowerCase();   // Title Case labels on app pages (writing.md)
+  const card = s => { const v = Engine.displayStat(s), pct = Math.max(4, Math.min(100, v));
+    return `<div class="hcard"><span class="hc-ic"><svg viewBox="0 0 24 24" fill="none">${STAT_ICON[s]}</svg></span>
+      <span class="hc-name">${cap(Engine.STAT_NAMES[s])}</span><b class="hc-val br">[ ${v} ]</b>
+      <div class="hc-bar"><i style="width:${pct}%"></i></div>
+      ${fp ? `<button class="hc-plus plus" data-stat="${s}">+</button>` : `<span class="hc-sub">&nbsp;</span>`}</div>`; };
+  return `<p class="sechead">Stats${fp ? ` · ${fp} to spend` : ""}</p><div class="hscroll">${Engine.STATS.map(card).join("")}</div>`;
+}
+/* Trophies as a horizontal strip: the real unlock text already attached to each defeated boss
+   (Gates.cast(id).drop — a title, a shadow, a dagger, an orb), not a fabricated item/equipment system —
+   Cheyme has no inventory model yet, so this surfaces what's actually been earned. */
+function trophiesHtml(){
+  const defeated = Gates.state.defeated || [];
+  const drops = defeated.map(id => ({ c: Gates.cast(id), drop: Gates.cast(id)?.drop })).filter(x => x.c && x.drop);
+  if (!drops.length) return "";
+  const card = ({ c, drop }) => `<div class="hcard">${por(c, Gates.RED)}<span class="hc-name">${esc(c.name)}</span>
+    <span class="hc-sub">${esc(drop)}</span></div>`;
+  return `<p class="sechead">Trophies</p><div class="hscroll">${drops.map(card).join("")}</div>`;
 }
 /* ---------- Today (doc 14 §5.1): the home dashboard. One job per card, one primary action. ---------- */
 function todayQuestCard(tip){
@@ -1718,15 +1760,8 @@ function bindToday(){
 
 /* ---------- Hunter (doc 14 §5.1): your character — form, stats, Shadow Army, Codex, Settings. ---------- */
 function hunterPageHtml(){
-  const st = Engine.state, L = Engine.levelInfo(), fp = st.player.freePoints;
-  const cap = w => w.charAt(0) + w.slice(1).toLowerCase();   // Title Case labels on app pages (writing.md)
-  const statBar = s => { const v = Engine.displayStat(s), pct = Math.max(4, Math.min(100, v));
-    return `<div class="statcard"><div class="statcard-body"><span class="sn">${cap(Engine.STAT_NAMES[s])}</span>
-      <div class="bar"><i style="width:${pct}%"></i></div></div><b class="br">[ ${v} ]</b>
-      ${fp ? `<span class="plus" data-stat="${s}">+</span>` : ""}</div>`; };
-  return `${heroHtml(L)}${armyHtml()}<p class="sechead">Stats</p><div class="group">
-    ${Engine.STATS.map(statBar).join("")}
-    <div class="row" style="margin:0 16px"><span class="dim">Points to spend</span><span class="n">${fp}</span></div></div>
+  const L = Engine.levelInfo();
+  return `${heroHtml(L)}${statsScrollHtml()}${armyHtml()}${trophiesHtml()}
     <p class="sechead">More</p>
     <div class="group">
       <div class="lrow tap" data-go-codex><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg></span>
