@@ -864,8 +864,6 @@ function mount(container, opts = {}){
     warp = 1,
     ambient = true,
     halo = true,
-    flat = false,
-    flatGap = 10,
     font = DEFAULT_FONT,
     ariaLabel = "Stat cards",
     onIndexChange,
@@ -985,10 +983,10 @@ function mount(container, opts = {}){
   };
 
   const poseSet = (P) => {
-    const ids = Array.from({ length: N }, (_, c) => ({ c, q: flat ? c - P : mod(c - P + N / 2, N) - N / 2 }))
+    const ids = Array.from({ length: N }, (_, c) => ({ c, q: mod(c - P + N / 2, N) - N / 2 }))
       .sort((a, b) => Math.abs(a.q) - Math.abs(b.q))
       .slice(0, 4);
-    return ids.map(({ c, q }) => (Math.abs(q) > 2.05 ? { pose: [0, 0, 0], layer: -1 } : { pose: flat ? [q * (CW + flatGap), 0, 0] : poseAt(q), layer: c }));
+    return ids.map(({ c, q }) => (Math.abs(q) > 2.05 ? { pose: [0, 0, 0], layer: -1 } : { pose: poseAt(q), layer: c }));
   };
 
   const L = {
@@ -1001,7 +999,6 @@ function mount(container, opts = {}){
   const warpTarget = () => (ambient || L.mode !== "rest" ? 1 : 0);
 
   const request = (next) => {
-    if (flat && (next < 0 || next > realCount - 1)) return;
     if (onIndexChange) onIndexChange(mod(next, realCount));
     applyIndex(next);
   };
@@ -1256,7 +1253,7 @@ function mount(container, opts = {}){
       return;
     }
     if (now - L.lastT > 0.08) L.v = 0;
-    const target = flat ? Math.max(0, Math.min(realCount - 1, Math.round(L.P + L.v * 0.16))) : Math.round(L.P + L.v * 0.16);
+    const target = Math.round(L.P + L.v * 0.16);
     const from = Math.round(L.dragP - DRIFT);
     L.to = target;
     L.mode = "spring";
