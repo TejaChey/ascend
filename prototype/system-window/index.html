@@ -201,35 +201,29 @@ body.paged #page{display:block}
 #pgBody .group::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
   background:linear-gradient(165deg,rgba(255,255,255,.3),rgba(255,255,255,.04) 45%,rgba(255,255,255,0) 65%,rgba(255,255,255,.18));
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-/* Today's full task list as responsive liquid-glass cards (replacing the old one-line "Daily Quest"
-   summary card + separate Quests tab) — each card is its own glass tile, coloured by the stat it feeds
-   (the same --rgb-driven recipe as Hunter's ability cards), with a bar, +/− and a fill-it-all tick. */
-#pgBody .taskgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:12px;margin:0 0 20px}
-#pgBody .taskcard{--rgb:var(--tint);position:relative;overflow:hidden;border-radius:18px;padding:14px;
-  display:flex;flex-direction:column;gap:6px;
-  background:radial-gradient(130% 140% at 15% -15%,rgba(var(--rgb),.26),transparent 60%),var(--material);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 1px 1px rgba(255,255,255,.08)}
-#pgBody .taskcard::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.1px;pointer-events:none;
-  background:linear-gradient(165deg,rgba(var(--rgb),.6),rgba(255,255,255,.05) 42%,rgba(255,255,255,0) 65%,rgba(var(--rgb),.35));
-  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+/* Today's Daily Quest cards: quiet neutral glass tiles with a hairline edge. The stat colour appears
+   only in each card's progress bar, so the grid reads calm and the numbers carry the screen. */
+#pgBody .taskgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:0 0 24px}
+#pgBody .taskcard{--rgb:var(--tint);position:relative;overflow:hidden;border-radius:16px;padding:16px;
+  display:flex;flex-direction:column;gap:8px;background:var(--material);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
 #pgBody .taskcard.locked{opacity:.45;pointer-events:none}
-#pgBody .taskcard-top{display:flex;align-items:center;justify-content:space-between}
-#pgBody .taskcard-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;
-  background:rgba(var(--rgb),.2);color:rgb(var(--rgb))}
-#pgBody .taskcard-ic svg{width:17px;height:17px}
-#pgBody .taskcard-tick{width:28px;height:28px;border-radius:50%;border:1.6px solid rgba(var(--rgb),.55);background:transparent;
-  color:transparent;display:grid;place-items:center;cursor:pointer;flex:none}
-#pgBody .taskcard-tick.on{background:rgb(var(--rgb));border-color:transparent;color:#fff;box-shadow:0 0 10px -2px rgba(var(--rgb),.85)}
+#pgBody .taskcard-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+#pgBody .taskcard-stat{font:500 11px/16px ui-monospace,"SF Mono",Menlo,monospace;color:var(--label3);font-variant-numeric:tabular-nums}
+#pgBody .taskcard-tick{width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(255,255,255,.22);background:transparent;
+  color:transparent;display:grid;place-items:center;cursor:pointer;flex:none;
+  transition:background-color .2s var(--ease),border-color .2s var(--ease)}
+#pgBody .taskcard-tick.on{background:var(--label);border-color:transparent;color:#0b0d12}
 #pgBody .taskcard-name{font:500 15px/19px var(--sys);color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pgBody .taskcard.done .taskcard-name{color:var(--label2);text-decoration:line-through;text-decoration-color:rgba(var(--rgb),.7)}
+#pgBody .taskcard.done .taskcard-name{color:var(--label2);text-decoration:line-through;text-decoration-color:var(--label3)}
 #pgBody .taskcard.done .taskcard-adj{opacity:.35;pointer-events:none}
-#pgBody .taskcard-sub{font:400 12px/16px var(--sys);color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pgBody .taskcard-bar{height:4px;border-radius:2px;background:rgba(120,120,128,.3);overflow:hidden;margin-top:2px}
+#pgBody .taskcard-sub{font:400 12px/16px ui-monospace,"SF Mono",Menlo,monospace;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#pgBody .taskcard-bar{height:3px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:auto}
 #pgBody .taskcard-bar i{display:block;height:100%;border-radius:2px;background:rgb(var(--rgb));transition:width .25s var(--ease)}
 #pgBody .taskcard-adj{display:flex;gap:8px;margin-top:4px}
-#pgBody .taskcard-adj button{flex:1;height:28px;border-radius:9px;border:0;background:rgba(var(--rgb),.2);color:rgb(var(--rgb));
-  font:600 15px var(--sys);cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.25)}
+#pgBody .taskcard-adj button{flex:1;height:32px;border-radius:10px;border:0;background:rgba(255,255,255,.07);color:var(--label);
+  font:500 16px var(--sys);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);transition:background-color .15s var(--ease)}
+#pgBody .taskcard-adj button:active{background:rgba(255,255,255,.14)}
 /* Mana as one colourful horizontal liquid bar instead of the old narrow vertical gauge. */
 #pgBody .manabar-wrap{padding:14px 16px}
 #pgBody .manabar-head{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
@@ -1879,15 +1873,6 @@ function todayManaBar(tip){
    notification to go with it). Wired here now so the visual state is ready the moment that lands. */
 function isLockedNow(t){ return false; }
 const TASK_CHECK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>';
-/* One small icon per stat a quest feeds (reused by colour too, GCOL — the same six colours as Hunter's
-   ability cards, so a task and the stat it grows read as the same thing in two places). */
-const QUEST_ICON = {
-  STR: '<path d="M6.5 17.5l11-11M14 4l6 6M4 14l6 6M9 15l-2 2M15 9l2-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>',
-  VIT: '<path d="M12 20s-7-4.4-7-10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 21 7c0 5.6-9 13-9 13z" stroke="currentColor" stroke-width="1.6" fill="none"/>',
-  AGI: '<path d="M4 8h12M4 12h16M4 16h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-  INT: '<path d="M12 4a5 5 0 0 0-3 9v3h6v-3a5 5 0 0 0-3-9z" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M10 19h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
-  SEN: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.6" fill="none"/>',
-};
 function questDomStat(t){ return Object.entries(t.statMap || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || "INT"; }
 /** The value a tap on the tick button sets: the full target, however this task measures progress —
  * "fills all the reps" for a count/duration/quantity quest, every item for a checklist, done for a
@@ -1924,7 +1909,7 @@ const DEMO_QUESTS = [
   { name: "Call a friend", stat: "SEN", sub: "[0/1]", pct: 0 },
 ];
 const demoCard = q => `<div class="taskcard demo ${q.done ? "done" : ""}" style="--rgb:${STAT_RGB[q.stat]};pointer-events:none">
-  <div class="taskcard-top"><span class="taskcard-ic"><svg viewBox="0 0 24 24" fill="none">${QUEST_ICON[q.stat]}</svg></span>
+  <div class="taskcard-top"><span class="taskcard-stat">${q.stat}</span>
     <button class="taskcard-tick ${q.done ? "on" : ""}" aria-hidden="true">${q.done ? TASK_CHECK : ""}</button></div>
   <b class="taskcard-name">${esc(q.name)}</b>
   <span class="taskcard-sub">${esc(q.sub)}</span>
@@ -1942,7 +1927,7 @@ function todayTasksHtml(tip){
     const v = Engine.value(t.id), done = Engine.credit(t, v) >= 1, locked = isLockedNow(t);
     const s = questDomStat(t), adjustable = t.measurement.type !== "boolean" && t.measurement.type !== "checklist";
     return `<div class="taskcard ${done ? "done" : ""} ${locked ? "locked" : ""}" data-id="${t.id}" style="--rgb:${STAT_RGB[s] || GCOL.blue}">
-      <div class="taskcard-top"><span class="taskcard-ic"><svg viewBox="0 0 24 24" fill="none">${QUEST_ICON[s] || QUEST_ICON.INT}</svg></span>
+      <div class="taskcard-top"><span class="taskcard-stat">${s || "—"}</span>
         <button class="taskcard-tick ${done ? "on" : ""}" data-tick aria-label="Mark fully done">${TASK_CHECK}</button></div>
       <b class="taskcard-name">${esc(t.name)}${Engine.isTrial(t) ? '<span class="tag">TRIAL</span>' : ""}</b>
       <span class="taskcard-sub">${locked ? "Locked until its time" : Engine.progressText(t, v)}</span>
