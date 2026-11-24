@@ -201,14 +201,33 @@ body.paged #page{display:block}
 #pgBody .group::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
   background:linear-gradient(165deg,rgba(255,255,255,.3),rgba(255,255,255,.04) 45%,rgba(255,255,255,0) 65%,rgba(255,255,255,.18));
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-/* Today's full task list (replacing the old one-line "Daily Quest" summary card + separate Quests tab). */
-#pgBody .taskrow{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 16px;border-bottom:.5px solid var(--sep)}
-#pgBody .taskrow:last-child{border-bottom:0}
-#pgBody .taskrow.locked{opacity:.4;pointer-events:none}
-#pgBody .taskcheck{width:26px;height:26px;border-radius:50%;border:1.6px solid rgba(var(--tint),.55);flex:none;
-  display:grid;place-items:center;color:#fff}
-#pgBody .taskcheck.on{background:rgb(var(--tint));border-color:transparent;box-shadow:0 0 10px -2px rgba(var(--tint),.85)}
-#pgBody .taskrow.done .todaycard-body b{color:var(--label2);text-decoration:line-through;text-decoration-color:rgba(48,209,88,.7)}
+/* Today's full task list as responsive liquid-glass cards (replacing the old one-line "Daily Quest"
+   summary card + separate Quests tab) — each card is its own glass tile, coloured by the stat it feeds
+   (the same --rgb-driven recipe as Hunter's ability cards), with a bar, +/− and a fill-it-all tick. */
+#pgBody .taskgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:12px;margin:0 0 20px}
+#pgBody .taskcard{--rgb:var(--tint);position:relative;overflow:hidden;border-radius:18px;padding:14px;
+  display:flex;flex-direction:column;gap:6px;
+  background:radial-gradient(130% 140% at 15% -15%,rgba(var(--rgb),.26),transparent 60%),var(--material);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 1px 1px rgba(255,255,255,.08)}
+#pgBody .taskcard::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.1px;pointer-events:none;
+  background:linear-gradient(165deg,rgba(var(--rgb),.6),rgba(255,255,255,.05) 42%,rgba(255,255,255,0) 65%,rgba(var(--rgb),.35));
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+#pgBody .taskcard.locked{opacity:.45;pointer-events:none}
+#pgBody .taskcard-top{display:flex;align-items:center;justify-content:space-between}
+#pgBody .taskcard-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;
+  background:rgba(var(--rgb),.2);color:rgb(var(--rgb))}
+#pgBody .taskcard-ic svg{width:17px;height:17px}
+#pgBody .taskcard-tick{width:28px;height:28px;border-radius:50%;border:1.6px solid rgba(var(--rgb),.55);background:transparent;
+  color:transparent;display:grid;place-items:center;cursor:pointer;flex:none}
+#pgBody .taskcard-tick.on{background:rgb(var(--rgb));border-color:transparent;color:#fff;box-shadow:0 0 10px -2px rgba(var(--rgb),.85)}
+#pgBody .taskcard-name{font:500 15px/19px var(--sys);color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgBody .taskcard.done .taskcard-name{color:var(--label2);text-decoration:line-through;text-decoration-color:rgba(var(--rgb),.7)}
+#pgBody .taskcard-sub{font:400 12px/16px var(--sys);color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgBody .taskcard-bar{height:4px;border-radius:2px;background:rgba(120,120,128,.3);overflow:hidden;margin-top:2px}
+#pgBody .taskcard-bar i{display:block;height:100%;border-radius:2px;background:rgb(var(--rgb));transition:width .25s var(--ease)}
+#pgBody .taskcard-adj{display:flex;gap:8px;margin-top:4px}
+#pgBody .taskcard-adj button{flex:1;height:28px;border-radius:9px;border:0;background:rgba(var(--rgb),.18);color:rgb(var(--rgb));
+  font:600 15px var(--sys);cursor:pointer}
 /* Mana as one colourful horizontal liquid bar instead of the old narrow vertical gauge. */
 #pgBody .manabar-wrap{padding:14px 16px}
 #pgBody .manabar-head{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
@@ -1803,22 +1822,56 @@ function todayManaBar(tip){
    pass: recurring/interval and fixed-time quests need their own schedule-model work and a System-window
    notification to go with it). Wired here now so the visual state is ready the moment that lands. */
 function isLockedNow(t){ return false; }
-const TASK_CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>';
+const TASK_CHECK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>';
+/* One small icon per stat a quest feeds (reused by colour too, GCOL — the same six colours as Hunter's
+   ability cards, so a task and the stat it grows read as the same thing in two places). */
+const QUEST_ICON = {
+  STR: '<path d="M6.5 17.5l11-11M14 4l6 6M4 14l6 6M9 15l-2 2M15 9l2-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>',
+  VIT: '<path d="M12 20s-7-4.4-7-10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 21 7c0 5.6-9 13-9 13z" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+  AGI: '<path d="M4 8h12M4 12h16M4 16h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  INT: '<path d="M12 4a5 5 0 0 0-3 9v3h6v-3a5 5 0 0 0-3-9z" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M10 19h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  SEN: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+};
+function questDomStat(t){ return Object.entries(t.statMap || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || "INT"; }
+/** The value a tap on the tick button sets: the full target, however this task measures progress —
+ * "fills all the reps" for a count/duration/quantity quest, every item for a checklist, done for a
+ * boolean one. */
+function fullTaskValue(t){
+  const m = t.measurement;
+  if (m.type === "boolean") return 1;
+  if (m.type === "checklist") return m.items.map(it => it.target);
+  return m.target;
+}
+function taskPct(t, v){
+  const m = t.measurement;
+  if (m.type === "boolean") return v ? 100 : 0;
+  if (m.type === "checklist") return Math.round(Engine.credit(t, v) * 100);
+  return Math.max(0, Math.min(100, Math.round((v || 0) / (m.target || 1) * 100)));
+}
 /* The full Daily Quest list, merged onto Today itself (doc 14 redesign: "let the today page show all
-   the tasks for today") instead of a one-line summary card that pushed you to a separate Quests tab. */
+   the tasks for today") as clean responsive liquid-glass cards, not a plain terminal-style list — each
+   with its own stat icon/colour, a progress bar, +/− for incrementable quests, and one tick button that
+   fills the whole quest at once (all its reps, or every checklist item) instead of one step at a time. */
 function todayTasksHtml(tip){
   const objs = Engine.todaysObjectives(), m = mana();
   const stake = m.penalty ? `<p class="center r" style="font-size:.78em;margin:0 16px 10px">Penalty Zone — clear this to unseal your Drain apps.</p>` : "";
-  if (!objs.length) return `${stake}<div class="group"><div class="taskrow"><div class="todaycard-body"><b>No objectives due today</b>
-    <span class="ls">Forge one from the tab below.</span></div></div></div>`;
+  if (!objs.length) return `${stake}<div class="taskgrid"><div class="taskcard"><b class="taskcard-name">No objectives due today</b>
+    <span class="taskcard-sub">Forge one from the tab below.</span></div></div>`;
   const xp = Object.fromEntries(Engine.split(objs).map(x => [x.id, x.xp]));
   const total = Object.values(xp).reduce((a, b) => a + b, 0);
-  const row = t => { const v = Engine.value(t.id), done = Engine.credit(t, v) >= 1, locked = isLockedNow(t);
-    return `<div class="taskrow ${done ? "done" : ""} ${locked ? "locked" : ""}" data-id="${t.id}">
-      <span class="taskcheck ${done ? "on" : ""}">${done ? TASK_CHECK : ""}</span>
-      <div class="todaycard-body"><b>${esc(t.name)}${Engine.isTrial(t) ? '<span class="tag">TRIAL</span>' : ""}</b>
-        <span class="ls">${locked ? "Locked until its time" : Engine.progressText(t, v)}</span></div></div>`; };
-  return `${stake}<div class="group">${objs.map(row).join("")}</div>
+  const card = t => {
+    const v = Engine.value(t.id), done = Engine.credit(t, v) >= 1, locked = isLockedNow(t);
+    const s = questDomStat(t), adjustable = t.measurement.type !== "boolean" && t.measurement.type !== "checklist";
+    return `<div class="taskcard ${done ? "done" : ""} ${locked ? "locked" : ""}" data-id="${t.id}" style="--rgb:${STAT_RGB[s] || GCOL.blue}">
+      <div class="taskcard-top"><span class="taskcard-ic"><svg viewBox="0 0 24 24" fill="none">${QUEST_ICON[s] || QUEST_ICON.INT}</svg></span>
+        <button class="taskcard-tick ${done ? "on" : ""}" data-tick aria-label="Mark fully done">${TASK_CHECK}</button></div>
+      <b class="taskcard-name">${esc(t.name)}${Engine.isTrial(t) ? '<span class="tag">TRIAL</span>' : ""}</b>
+      <span class="taskcard-sub">${locked ? "Locked until its time" : Engine.progressText(t, v)}</span>
+      <div class="taskcard-bar"><i style="width:${taskPct(t, v)}%"></i></div>
+      ${adjustable ? `<div class="taskcard-adj"><button data-minus aria-label="Less">−</button><button data-plus aria-label="More">+</button></div>` : ""}
+    </div>`;
+  };
+  return `${stake}<div class="taskgrid">${objs.map(card).join("")}</div>
     <p class="center dim" style="font-size:.74em;margin:-14px 16px 24px">
       ${m.cleared ? "Cleared today — back tomorrow at 04:00." : tip || `Reward ${total} XP + ${Engine.RULES.clearBonus} XP clear bonus. Leaving it incomplete brings a penalty.`}</p>`;
 }
@@ -1843,16 +1896,41 @@ function bindToday(){
   body.querySelector("[data-guild]")?.addEventListener("click", () => { fx("click"); show("guild"); });
   body.querySelector("[data-go-mana]")?.addEventListener("click", () => { fx("click"); show("drainset"); });
   body.querySelector("[data-go-story]")?.addEventListener("click", ev => { fx("click"); CX.tab = "boss"; CX.open = ev.currentTarget.dataset.boss; show("codex"); });
-  body.querySelectorAll(".taskrow[data-id]").forEach(r => r.onclick = () => {
-    const t = Engine.state.trackables.find(x => x.id === r.dataset.id);
-    if (!t || isLockedNow(t)) return;
-    if (t.measurement.type === "checklist"){ fx("click"); routineId = t.id; close(() => show("routine")); return; }
-    const ev = Engine.log(t.id, nextValue(t, Engine.value(t.id)));
+  // Patch one card in place after a log (no rerender — same reasoning as the Hunter stat cards:
+  // a full page rerender here would be visible/jarring for a one-number change).
+  const paintCard = (card, t) => {
     const v = Engine.value(t.id), done = Engine.credit(t, v) >= 1;
-    r.querySelector(".ls").textContent = Engine.progressText(t, v);
-    r.classList.toggle("done", done);
-    const chk = r.querySelector(".taskcheck"); chk.classList.toggle("on", done); chk.innerHTML = done ? TASK_CHECK : "";
+    card.querySelector(".taskcard-sub").textContent = isLockedNow(t) ? "Locked until its time" : Engine.progressText(t, v);
+    card.querySelector(".taskcard-bar i").style.width = taskPct(t, v) + "%";
+    card.classList.toggle("done", done);
+    const tick = card.querySelector(".taskcard-tick"); tick.classList.toggle("on", done); tick.innerHTML = done ? TASK_CHECK : "";
+  };
+  const logAndReact = (t, value, card) => {
+    const ev = Engine.log(t.id, value);
+    paintCard(card, t);
     if (!reentryCheck(t)) react(ev);
+  };
+  body.querySelectorAll(".taskcard[data-id]").forEach(card => {
+    const t = Engine.state.trackables.find(x => x.id === card.dataset.id);
+    if (!t) return;
+    card.querySelector("[data-tick]")?.addEventListener("click", e => {
+      e.stopPropagation(); if (isLockedNow(t)) return;
+      fx("check"); logAndReact(t, fullTaskValue(t), card);
+    });
+    card.querySelector("[data-plus]")?.addEventListener("click", e => {
+      e.stopPropagation(); if (isLockedNow(t)) return;
+      fx("count"); logAndReact(t, nextValue(t, Engine.value(t.id)), card);
+    });
+    card.querySelector("[data-minus]")?.addEventListener("click", e => {
+      e.stopPropagation(); if (isLockedNow(t)) return;
+      const m = t.measurement, step = m.step || Math.max(1, Math.round((m.target || 1) / 4));
+      fx("count"); logAndReact(t, Math.max(0, (Engine.value(t.id) || 0) - step), card);
+    });
+    card.onclick = () => {
+      if (isLockedNow(t)) return;
+      if (t.measurement.type === "checklist"){ fx("click"); routineId = t.id; close(() => show("routine")); return; }
+      fx("count"); logAndReact(t, nextValue(t, Engine.value(t.id)), card);
+    };
   });
 }
 
