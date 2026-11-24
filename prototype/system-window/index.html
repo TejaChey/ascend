@@ -1764,12 +1764,18 @@ function loadArt(c){
    shadows are collected, not allocated. */
 // Demo: show every shadow in the Army until real extraction is wired up. Set to false to go back to earned-only.
 const SHADOW_DEMO = true;
+const SHADOW_MESH = {
+  boss: ["#140a28", "#241240", "#3c1d66", "#6a3bc9", "#b98bff", "#0a0518"],
+  mid: ["#06161c", "#0b2a33", "#134a57", "#1f7a8a", "#7fd1df", "#031016"],
+  low: ["#15171f", "#1b1e28", "#20232d", "#262933", "#2d303a", "#0e0f14"],
+};
+const SHADOW_GLOW = { boss: `rgb(${HC_SHADOW_RGB})`, mid: `rgb(${GCOL.cyan})`, low: "rgb(120,120,128)" };
 async function armyWarpCards(){
   const sh = Gates.CAST.filter(c => c.kind === "shadow" && (SHADOW_DEMO || known(c)));
   const locked = Math.max(0, 4 - sh.length);
   const real = await Promise.all(sh.map(async c => ({
-    title: c.name, footer: c.represents, image: await loadArt(c), info: { kind: "shadow", id: c.id, name: c.name },
-    mesh: ["#140a28", "#241240", "#3c1d66", "#6a3bc9", "#b98bff", "#0a0518"], glow: `rgb(${HC_SHADOW_RGB})`,
+    title: c.name, footer: c.tier === "boss" ? c.represents : c.tier === "mid" ? "Mid-tier" : "Low-tier", image: await loadArt(c), info: { kind: "shadow", id: c.id, name: c.name },
+    mesh: SHADOW_MESH[c.tier || "boss"], glow: SHADOW_GLOW[c.tier || "boss"],
   })));
   const lockedCards = Array.from({ length: locked }).map(() => ({
     title: "Locked", footer: "Defeat a boss to extract it",
@@ -2538,7 +2544,7 @@ function passEndHtml(){
 const known = c => {
   const s = Gates.state;
   if (c.kind === "boss") return s.defeated.includes(c.id) || (s.damage[c.id] || 0) > 0 || Gates.nextBoss().id === c.id;
-  if (c.kind === "shadow") return !!c.from && s.defeated.includes(c.from);
+  if (c.kind === "shadow") return c.earned ? c.earned(s) : !!c.from && s.defeated.includes(c.from);
   return true;
 };
 function codexHtml(){
@@ -2610,7 +2616,7 @@ function infoHtml(){
   }
   const c = Gates.cast(it.id); if (!c) return "";
   if (c.kind === "shadow"){
-    const from = Gates.cast(c.from), got = !!c.from && Gates.state.defeated.includes(c.from);
+    const from = Gates.cast(c.from), got = known(c);
     return `<p class="center">${esc(c.represents)}</p>${infoRows([
       ["Status", got ? "Achieved · extracted" : "Not extracted yet"],
       ["Earned by", from ? `Defeat ${from.name}` : c.unlock],
