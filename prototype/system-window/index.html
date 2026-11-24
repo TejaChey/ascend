@@ -1790,7 +1790,6 @@ const STAT_MESH = {
 };
 const STAT_NUMERAL = { STR: ["#ff7a45", "#ffd3a0"], VIT: ["#36d873", "#c8ffd9"], AGI: ["#3fd0ff", "#d8f8ff"],
   INT: ["#b57bff", "#ecd9ff"], SEN: ["#ffcf5c", "#fff3d0"] };
-const STAT_DETAIL = { STR: "slider", VIT: "ring", AGI: "wave", INT: "cross", SEN: "slider" };
 /** The growth from clearing quests is already automatic (Engine.award() spends each task's own
  * statMap weights into its stats the moment it's logged — see engine.js log()/award()); the only
  * manual part is the free-point bonus from levelling up, which this card's +/- spends. The footer
@@ -1808,8 +1807,7 @@ function statWarpCard(s){
     title: cap(Engine.STAT_NAMES[s]), value: String(v), unit: "",
     footer: feeder ? `Fed by ${feeder}`.slice(0, 26) : "Add a quest to grow it",
     mesh: STAT_MESH[s], numeral: STAT_NUMERAL[s], accent: STAT_NUMERAL[s][0],
-    glow: `rgb(${STAT_RGB[s]})`, detail: STAT_DETAIL[s],
-    labels: STAT_DETAIL[s] === "slider" ? ["0", "100"] : STAT_DETAIL[s] === "cross" ? [s] : undefined,
+    glow: `rgb(${STAT_RGB[s]})`,
   };
 }
 function statWarpCards(){ return Engine.STATS.map(statWarpCard); }
@@ -2009,7 +2007,7 @@ function bindHunterPage(){
     if (el && typeof WarpCarousel !== "undefined") carouselHandle.push(WarpCarousel.mount(el, opts));
   };
   mountIfCurrent("statsWarp", {
-    cards: statWarpCards(), background: WARP_STAGE_BG, autoplay: false, warp: 1, adjustable: true,
+    cards: statWarpCards(), background: WARP_STAGE_BG, autoplay: false, warp: 1, ambient: false, adjustable: true,
     // Repaint just the one card that changed (setCardData) instead of rerender()'s full page
     // teardown/remount — that kept recreating all three WebGL contexts and resetting drag position
     // on every single tap, just to update one number.

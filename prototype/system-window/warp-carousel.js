@@ -754,7 +754,7 @@ function drawFallback(ctx, w, h, unit, poses, canvases, bg, glows){
   ctx.clearRect(0, 0, w, h);   // transparent, not an opaque bg rect — same "no box" fix as the WebGL path
   const gH = Math.min(h / 2 / unit, 288);
   for (const p of poses) {
-    if (p.layer < 0) continue;
+    if (p.layer < 0 || !glows) continue;
     const [mu, r, amp] = glowShape(p.pose);
     const a = Math.min(1, amp) * 0.9;
     if (a < 0.01) continue;
@@ -862,6 +862,7 @@ function mount(container, opts = {}){
     background = "#0b0d14",
     glow,
     warp = 1,
+    ambient = true,
     font = DEFAULT_FONT,
     ariaLabel = "Stat cards",
     onIndexChange,
@@ -993,6 +994,8 @@ function mount(container, opts = {}){
     dragX: 0, dragP: 0, downX: 0, moved: false, lastT: 0, visible: true, hiddenAt: 0,
   };
   let lastIndex = current;
+  let warpK = ambient ? 1 : 0;
+  const warpTarget = () => (ambient || L.mode !== "rest" ? 1 : 0);
 
   const request = (next) => {
     if (onIndexChange) onIndexChange(mod(next, realCount));
@@ -1066,7 +1069,7 @@ function mount(container, opts = {}){
       glowArr[j * 3] = gc[0] / 255;
       glowArr[j * 3 + 1] = gc[1] / 255;
       glowArr[j * 3 + 2] = gc[2] / 255;
-      const gs = s.layer >= 0 ? glowShape(s.pose) : [0, 1, 0];
+      const gs = s.layer >= 0 && ambient ? glowShape(s.pose) : [0, 1, 0];
       shapeArr[j * 3] = gs[0];
       shapeArr[j * 3 + 1] = gs[1];
       shapeArr[j * 3 + 2] = gs[2];
@@ -1099,6 +1102,8 @@ function mount(container, opts = {}){
   const draw = (now) => {
     if (disposed) return;
     const { P, Pb, mix } = progressAt(now);
+    warpK += (warpTarget() - warpK) * 0.2;
+    if (Math.abs(warpTarget() - warpK) < 0.002) warpK = warpTarget();
     const setA = poseSet(P);
     positionControls(setA);
     if (gls) {
@@ -1116,15 +1121,15 @@ function mount(container, opts = {}){
       gl.uniform3fv(loc.uGlowCol, glowArr);
       gl.uniform3fv(loc.uGlowShape, shapeArr);
       gl.uniform3f(loc.uBg, bg[0] / 255, bg[1] / 255, bg[2] / 255);
-      gl.uniform1f(loc.uWarp, Math.max(0, Math.min(1, warp)));
+      gl.uniform1f(loc.uWarp, Math.max(0, Math.min(1, warp)) * warpK);
       gl.uniform1f(loc.uMix, mix);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     } else if (ctx2d) {
       const css = `rgb(${bg[0]}, ${bg[1]}, ${bg[2]})`;
-      drawFallback(ctx2d, W, H, unit, setA, cardCanvases, css, glowCols);
+      drawFallback(ctx2d, W, H, unit, setA, cardCanvases, css, ambient ? glowCols : null);
       if (mix > 0) {
         ctx2d.globalAlpha = mix;
-        drawFallback(ctx2d, W, H, unit, poseSet(Pb), cardCanvases, css, glowCols);
+        drawFallback(ctx2d, W, H, unit, poseSet(Pb), cardCanvases, css, ambient ? glowCols : null);
         ctx2d.globalAlpha = 1;
       }
     }
@@ -1140,7 +1145,7 @@ function mount(container, opts = {}){
       request(lastIndex + stepN);
     }
     draw(now);
-    const busy = L.mode !== "rest" || autoplay;
+    const busy = L.mode !== "rest" || autoplay || warpK !== warpTarget();
     if (busy) raf = requestAnimationFrame(loop);
   };
   function kick(){
