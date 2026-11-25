@@ -1298,15 +1298,22 @@ const TAB = k => ({ quest: "status", routine: "status", acquired: "status", clea
   dungeon: "gates", gclear: "gates", codex: "hunter", info: "hunter", settings: "hunter", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
 /* The glass pill sits under the active tab. The bar and the names grow and shrink, so the pill is followed
    frame by frame while they move. It bounces when it lands on a new tab and leaves dust behind it. */
-let navFollowRaf = 0, navLastLeft = null;
-function placeNavPill(){
-  const pill = document.querySelector(".navpill"), act = document.querySelector(".nav.active");
-  if (!pill) return null;
-  if (!act){ pill.style.opacity = "0"; return null; }
+let navFollowRaf = 0, navCur = null;
+function navTarget(){
+  const act = document.querySelector(".nav.active");
+  return act ? { left: act.offsetLeft, width: act.offsetWidth } : null;
+}
+function applyNavPill(c){
+  const pill = document.querySelector(".navpill");
+  if (!pill) return;
+  if (!c){ pill.style.opacity = "0"; return; }
   pill.style.opacity = "1";
-  pill.style.left = act.offsetLeft + "px";
-  pill.style.width = act.offsetWidth + "px";
-  return act.offsetLeft;
+  pill.style.left = c.left + "px";
+  pill.style.width = c.width + "px";
+}
+function placeNavPill(){
+  navCur = navTarget();
+  applyNavPill(navCur);
 }
 function emitNavTrail(){
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -1362,11 +1369,18 @@ function followNavPill(ms = 520, bounce = false){
   cancelAnimationFrame(navFollowRaf);
   const t0 = performance.now();
   const step = now => {
-    const before = navLastLeft, left = placeNavPill();
-    if (left !== null && before !== null && Math.abs(left - before) > 1) emitNavTrail();
-    navLastLeft = left;
-    if (now - t0 < ms) navFollowRaf = requestAnimationFrame(step);
-    else if (bounce) bouncePill();
+    const t = navTarget();
+    if (!t){ navCur = null; applyNavPill(null); return; }
+    if (!navCur) navCur = { left: t.left, width: t.width };
+    const before = navCur.left;
+    navCur.left += (t.left - navCur.left) * 0.2;
+    navCur.width += (t.width - navCur.width) * 0.2;
+    applyNavPill(navCur);
+    if (Math.abs(navCur.left - before) > 0.6) emitNavTrail();
+    if (now - t0 < ms){ navFollowRaf = requestAnimationFrame(step); return; }
+    navCur = { left: t.left, width: t.width };
+    applyNavPill(navCur);
+    if (bounce) bouncePill();
   };
   navFollowRaf = requestAnimationFrame(step);
 }
