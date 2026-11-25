@@ -864,6 +864,7 @@ function mount(container, opts = {}){
     warp = 1,
     ambient = true,
     halo = true,
+    spread = 1,
     font = DEFAULT_FONT,
     ariaLabel = "Stat cards",
     onIndexChange,
@@ -982,11 +983,12 @@ function mount(container, opts = {}){
     if (want !== texW) paintAll(want);
   };
 
+  const placeCard = q => { const p = poseAt(q); return [p[0] * spread, p[1], p[2]]; };
   const poseSet = (P) => {
     const ids = Array.from({ length: N }, (_, c) => ({ c, q: mod(c - P + N / 2, N) - N / 2 }))
       .sort((a, b) => Math.abs(a.q) - Math.abs(b.q))
       .slice(0, 4);
-    return ids.map(({ c, q }) => (Math.abs(q) > 2.05 ? { pose: [0, 0, 0], layer: -1 } : { pose: poseAt(q), layer: c }));
+    return ids.map(({ c, q }) => (Math.abs(q) > 2.05 ? { pose: [0, 0, 0], layer: -1 } : { pose: placeCard(q), layer: c }));
   };
 
   const L = {
