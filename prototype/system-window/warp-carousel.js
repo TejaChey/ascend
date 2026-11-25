@@ -1090,7 +1090,7 @@ function mount(container, opts = {}){
       const [X, Z, psi] = s.pose;
       const facing = Math.cos(psi);
       if (facing < 0.35) { box.style.display = "none"; return; }
-      const ly = -(CH / 2 - 34);
+      const ly = CH / 2 - 212;   // just under the numeral, whose baseline sits at card y 181
       const wx = X, wz = Z; // local offset is 0 on the card's own centre line
       const D = FOCAL + wz;
       const sx = (W / 2 + (wx * FOCAL / D) * unit) / dpr;
