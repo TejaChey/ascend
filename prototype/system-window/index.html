@@ -240,6 +240,7 @@ body.paged #page{display:block}
 .artpick-item span{position:absolute;left:0;right:0;bottom:0;padding:2px 4px;font:500 10px/14px var(--sys);color:#fff;background:rgba(9,10,13,.72)}
 /* Today's section headers and the Guild row use neutral chrome: colour lives in the quest bars and the Mana bar. */
 #pgBody .today .sechead{margin:16px 16px 8px}
+#pgBody .hunter .sechead{font:600 19px/24px var(--display);color:var(--label);letter-spacing:-.01em;margin:16px 16px 10px}
 #pgBody .today [data-guild] .gico{background:rgba(255,255,255,.07)}
 #pgBody .today [data-guild] .gico svg{stroke:var(--label2)}
 #pgBody .today .crown{background:rgba(255,255,255,.12);color:var(--label)}
@@ -2304,14 +2305,14 @@ function bindToday(){
 function hunterPageHtml(){
   const L = Engine.levelInfo();
   const hasTrophies = TROPHY_DEMO || (Gates.state.defeated || []).some(id => Gates.cast(id)?.drop);
-  return `${heroHtml(L)}${statsShellHtml()}<p class="sechead">Streak</p>${streakCardHtml()}${armyShellHtml()}${bossShellHtml()}${hasTrophies ? trophyShellHtml() : ""}
+  return `<div class="hunter">${heroHtml(L)}${statsShellHtml()}<p class="sechead">Streak</p>${streakCardHtml()}${armyShellHtml()}${bossShellHtml()}${hasTrophies ? trophyShellHtml() : ""}
     <p class="sechead">More</p>
     <div class="group">
       <div class="lrow tap" data-go-codex><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg></span>
         <div class="lt"><div class="ln">Codex</div><div class="ls">Who's who in the System</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>
       <div class="lrow tap" data-go-settings><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l8.66 5v10L12 22l-8.66-5V7z"/><circle cx="12" cy="12" r="3.2"/></svg></span>
         <div class="lt"><div class="ln">Settings</div><div class="ls">Your Contract</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>
-    </div>`;
+    </div></div>`;
 }
 /* Three independent Warp Carousels on one page. carouselHandle (declared with show()/rerender()) is
    now an array so teardownCarousel() tears all three down before any page swap. Stats mounts right
