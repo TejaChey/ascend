@@ -44,6 +44,9 @@ class GuildBridge(private val context: Context) {
     @JavascriptInterface fun cancelRest(date: String) = runCatching { ledger.cancelRest(LocalDate.parse(date)) }.getOrDefault(false).also { if (it) g.setSettings(g.settings()) }
 
     @JavascriptInterface fun recoveryCode(): String = g.recoveryCode() ?: ""
+    @JavascriptInterface fun markRecoverySaved() = g.markRecoverySaved()
+    /** Sign this phone out: "" when it's done, otherwise why it couldn't. The profile stays on the server. */
+    @JavascriptInterface fun logout(): String = g.logout().fold({ "" }, { it.message ?: "Couldn't sign out." })
     @JavascriptInterface fun server(): String = g.url
     @JavascriptInterface fun setServer(url: String) { if (url.startsWith("http")) g.url = url }
 

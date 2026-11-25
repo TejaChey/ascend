@@ -132,12 +132,13 @@ class GuildSync private constructor(private val ctx: Context) {
         }
     }
 
-    /** Drop what belongs to the old server (identity, cache, queue); your phone's own days are untouched. */
-    private fun forgetServer() {
-        for (k in listOf("pid", "seq", "snapHash", "salutesSince", "salutesIn", "duels", "rank", "recovery", "lastActivity")) store.put(k, null)
+    /** Drop what belongs to the old server, or to this phone's profile when signing out (identity, code, cache, queue).
+     *  Your phone's own days are untouched. */
+    private fun forgetServer(why: String = "new server: starting fresh") {
+        for (k in listOf("pid", "seq", "snapHash", "salutesSince", "salutesIn", "duels", "rank", "recovery", "recoverySaved", "lastActivity")) store.put(k, null)
         store.writableDatabase.run { delete("guilds", null, null); delete("outbox", null, null) }
         store.put("pidServer", url)
-        DebugLog.add(ctx, "Guild", "new server: starting fresh at $url")
+        DebugLog.add(ctx, "Guild", "$why at $url")
     }
 
     private fun fail(e: Exception) {
@@ -207,6 +208,7 @@ class GuildSync private constructor(private val ctx: Context) {
         keys.delete(); keys.ensure()
         val r = call("POST", "/v1/recover", JSONObject().put("spki", keys.spki()).put("code", code), "recover-000000000000")
         store.put("pid", r.getString("id")); store.put("recovery", code.uppercase()); store.put("enabled", "1"); store.put("snapHash", null)
+        store.put("recoverySaved", "1")
         kick(); r.getString("id")
     }
 
@@ -429,9 +431,22 @@ class GuildSync private constructor(private val ctx: Context) {
         store.wipe(); keys.delete(); changed()
     }
 
+    /** The player has written their recovery code down (the page asks once). */
+    fun markRecoverySaved() { store.put("recoverySaved", "1"); changed() }
+
+    /** Sign this phone out. The profile stays on the server; this phone forgets its key, its code and its cache, and stops
+     *  syncing. Coming back needs the recovery code, so the page only offers this once the code is saved. No network. */
+    fun logout(): Result<Unit> = runCatching {
+        forgetServer("signed out: this phone forgot its Guild profile")
+        store.put("enabled", "0")
+        keys.delete()
+        changed()
+    }
+
     /** Everything the Guild page needs, from the cache: instant, and the same offline. */
     fun state(): JSONObject = JSONObject()
         .put("enabled", enabled).put("registered", registered).put("pid", pid ?: JSONObject.NULL)
+        .put("recoverySaved", store.get("recoverySaved") == "1")
         .put("online", online()).put("syncing", syncing)
         .put("lastSync", store.long("lastSync")).put("lastError", store.get("lastError") ?: JSONObject.NULL)
         .put("rank", store.get("rank") ?: "E")

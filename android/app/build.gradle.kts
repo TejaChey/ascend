@@ -67,7 +67,7 @@ abstract class FriendsAssets @Inject constructor(private val fs: FileSystemOpera
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val prototype: DirectoryProperty
     @get:OutputDirectory abstract val out: DirectoryProperty
     @TaskAction fun run() {
-        fs.sync { from(prototype) { exclude("system-window/canon/**") }; into(out) }
+        fs.sync { from(prototype) { exclude("system-window/canon/**", "test/**", "**/.DS_Store") }; into(out) }
         // Guard: a friends build must never contain the private art, however it got there.
         val leaked = out.get().asFile.walkTopDown().filter { it.isFile && it.invariantSeparatorsPath.contains("/canon/") }.toList()
         check(leaked.isEmpty()) { "The friends build contains private canon files: ${leaked.take(3)}" }
@@ -83,4 +83,6 @@ androidComponents.onVariants(androidComponents.selector().withFlavor("skin" to "
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     testImplementation("junit:junit:4.13.2")
+    // Real org.json for JVM unit tests (the Android stubs throw "not mocked"). Test-only: not in the APK.
+    testImplementation("org.json:json:20231013")
 }

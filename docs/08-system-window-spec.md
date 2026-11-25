@@ -44,7 +44,7 @@ The whole window is tilted slightly back (`rotateX(4°)`), so it reads as a holo
 
 ## 3. Typography
 
-One family, **Jost** (Google Fonts, OFL), a free Futura-style geometric sans that matches the anime's lettering closely:
+One family, **Jost** (OFL, bundled in `prototype/system-window/fonts/jost.css` so it works offline and never loads from a web font host), a free Futura-style geometric sans that matches the anime's lettering closely:
 
 | Role | Weight | Size (phone) | Extra |
 |---|---|---|---|

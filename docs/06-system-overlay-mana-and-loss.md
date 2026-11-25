@@ -355,7 +355,7 @@ Running on an iQOO (Android 16), personal build:
 | **Daily Quest arrival** | Pops up once a day at your time (Settings) over any app except calls, camera, maps; loggable right there | `quest` (arrival) |
 | **Accessibility (personal build)** | Instant detection; Back-then-Home closes Drain apps so videos can't float; browsers' instagram.com / youtube.com / x.com count as the apps; switches itself off for payment apps (UPI anti-fraud check), restored with the volume-key shortcut | `SystemAccessibility.kt` |
 | **Your Contract** | Drain apps and sites editable in Settings, ×1–×3; adding instant, removing after 72 h; calls, maps, camera, Settings, payment apps and Cheyme can never be added | `Drain.kt`, `drainset` window |
-| **AI forge (optional)** | Your own key (Gemini free tier works with the Lite model); "Describe it" in Forge drafts a quest you review before saving | `ai.js` |
+| **AI forge (optional)** | Your own key (Gemini free tier works with the Lite model); the Forge search bar drafts a quest you review before saving | `ai.js` |
 
 **Tests:** 22 unit tests (`ManaLedgerTest.kt`, `DrainTest.kt`); originally 11 over the ledger (`ManaLedgerTest.kt`): day reset at 04:00, weekly allowance, wall at 0, ×2 cost, earn cap, free install day, penalty and its lifting, days away count as missed.
 

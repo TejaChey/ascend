@@ -58,6 +58,7 @@ class WatcherService : Service(), OverlayController.Listener {
             poll()
             companionTick()
             guildTick()
+            windowTick()
             handler.postDelayed(this, 1000)
         }
     }
@@ -85,10 +86,12 @@ class WatcherService : Service(), OverlayController.Listener {
             .build()
         ServiceCompat.startForeground(this, 1, n,
             if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
+        WindowAlerts.scheduleNext(this)   // the alarm for the next fixed-time window, in case this service is stopped
         handler.post(tick)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == WindowAlerts.ACTION_CHECK) handler.post { windowTick(force = true) }
         if (intent?.action == ACTION_TEST) {
             // Test pop-up: wait 5s so you can switch to any app first, then appear over it.
             val v = intent.getStringExtra(EXTRA_VARIANT) ?: "arrived"
@@ -273,6 +276,35 @@ class WatcherService : Service(), OverlayController.Listener {
         lastGuildAlert = System.currentTimeMillis()
         companion.flash(when (kind) { "overtaken" -> "▼"; "overtook", "firstblood" -> "▲"; "salute" -> "+1"; else -> "!" }, if (kind == "overtaken") "warn" else "reward")
         overlay.show("guildnote", mapOf("text" to text, "kind" to kind))
+    }
+
+    /* ---------- Fixed-time quests (WindowAlerts): a window's pop-up when it opens ---------- */
+    private var lastWindowCheck = 0L
+    private fun windowTick(force: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (!force && now - lastWindowCheck < 5_000) return
+        lastWindowCheck = now
+        val due = WindowAlerts.dueNow(this, now)
+        if (due.isEmpty()) return
+        val lantern = ledger.lanternLit
+        for (o in due) {
+            if (lantern) { WindowAlerts.markFired(this, o); continue }   // the Lantern is lit: no pop-ups, no alerts
+            if (overlay.isShowing) continue                              // one thing at a time: try again on a later check
+            val app = lastApp
+            val popup = power.isInteractive && overlay.canDraw() && app != packageName && app !in ARRIVAL_EXEMPT
+                && !inCall() && now - WindowAlerts.lastPopupAt(this) >= WindowAlerts.POPUP_GAP_MS
+            if (popup) {
+                WindowAlerts.recordPopup(this, now)
+                overlay.show("windowopen", mapOf("name" to o.def.name, "start" to WindowAlerts.clockText(o.def.start),
+                    "end" to WindowAlerts.clockText(o.def.end), "id" to o.def.id))
+                DebugLog.add(this, "Cheyme", "window open: ${o.def.name} (pop-up)")
+            } else {
+                WindowAlerts.notify(this, o, loud = power.isInteractive && !inCall())
+                DebugLog.add(this, "Cheyme", "window open: ${o.def.name} (notification)")
+            }
+            WindowAlerts.markFired(this, o)
+            return   // one per check; the others follow on the next
+        }
     }
 
     private fun buzz() {

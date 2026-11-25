@@ -1,6 +1,6 @@
 # 10 — Fuel (food tracking) and the AI Link
 
-**Built in the prototype:** `food.js` (targets, food table, parser, day log), `ai.js` (provider-agnostic AI client), and the Fuel, Body and AI Link windows plus "Describe it" in Forge.
+**Built in the prototype:** `food.js` (targets, food table, parser, day log), `ai.js` (provider-agnostic AI client), and the Fuel, Body and AI Link windows plus the Forge search bar.
 
 ---
 
@@ -62,7 +62,7 @@ Logging a meal updates those quests automatically: XP, stat gains, Daily Quest c
 |---|---|---|
 | **Meal text → foods** (unknown items only) | Kills logging friction, the #1 reason food logs die | Known foods use table numbers. AI numbers are bounded and marked ≈ |
 | **Meal photo → foods** | Fastest possible log | Studies find photo-only calorie estimates often 30–50% off, falling to ~20–30% when portions are known. So the photo proposes items and the user adjusts portions |
-| **"Describe it" in Forge** → a full trackable ("push pull legs, 3 days, 45 min") | Turns a goal into a valid quest in one sentence | Output is schema-validated (types, 1–10,000 targets, ≤ 2 stats, ≤ 10 exercises), then shown in the normal Forge form with the impact preview |
+| **Describe in the Forge search bar** → a full trackable ("push pull legs, 3 days, 45 min") | Turns a goal into a valid quest in one sentence | Output is schema-validated (types, 1–10,000 targets, ≤ 2 stats, ≤ 10 exercises), then shown in the normal Forge form with the impact preview |
 | **Workout and routine drafts** | Good starting templates for beginners | Never injury or medical advice. The physio's prescribed routine overrides |
 | **Story flavour** (Rift names, storylet variations, Chronicle polish) | Infinite content without a writing team | Pre-generated or fact-locked to the event log, and copy-linted against the banned-word list |
 
@@ -118,7 +118,7 @@ UI window ──▶│ parseMeal / forgeFromText     │──▶ validate + bou
 | Piece | State |
 |---|---|
 | Targets, food table (52 foods), offline parser, day log, food → quest sync | Working, tested (Node + browser) |
-| Fuel, Body, AI Link windows; "Describe it" in Forge | Working in the prototype |
+| Fuel, Body, AI Link windows; the Forge search bar | Working in the prototype |
 | AI calls (text, photo, forge drafts) | Plumbing tested with a mocked reply. **Not yet tested against a live key** |
 | IFCT 2017 / Open Food Facts import, HP restore from meals, on-device AI, server proxy | Next |
 

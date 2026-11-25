@@ -1,0 +1,189 @@
+package app.cheyme.system
+
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import org.json.JSONObject
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/**
+ * Fixed-time quests (docs/05 §1.2, WINDOW). When a quest's window opens, the System pops up over whatever is on
+ * screen, with Accept (opens Cheyme) or Later.
+ *
+ * The page hands over its window quests and which are done today (SystemBridge.setWindowAlerts). The Watcher checks
+ * for opening windows every few seconds while it runs, and an exact alarm wakes it if the system stopped it. When a
+ * pop-up isn't allowed right now (a call, the camera or maps, one in the last three minutes, the screen off), the
+ * alert goes out as an Android notification instead. The Lantern silences all of it.
+ */
+object WindowAlerts {
+    /** The intent action that asks the Watcher to check now. */
+    const val ACTION_CHECK = "app.cheyme.system.WINDOW_CHECK"
+    /** At most one pop-up every three minutes (docs/06 §2.3). */
+    const val POPUP_GAP_MS = 3 * 60_000L
+    /** A window that opened longer ago than this stays quiet: the phone was off, or nobody was watching. */
+    const val GRACE_MS = 30 * 60_000L
+    /** The engine day starts at 04:00 (ManaLedger.RESET_HOUR). */
+    private const val RESET_MIN = 4 * 60
+
+    private const val PREFS = "window_alerts"
+    private const val KEY_SYNC = "sync"
+    private const val KEY_FIRED = "fired"
+    private const val KEY_POPUP_AT = "popupAt"
+    private const val CHANNEL_LOUD = "window_loud"
+    private const val CHANNEL_QUIET = "window_quiet"
+    private const val ALARM_REQUEST = 4731
+
+    /** A window quest: opens at [start] and closes at [end] (minutes after midnight). Retired from [retiredFrom] on. */
+    data class Def(val id: String, val name: String, val start: Int, val end: Int, val retiredFrom: String?)
+    /** What the page last reported: its window quests, and which of them were done on [doneDay]. */
+    data class Sync(val defs: List<Def>, val doneDay: String, val done: Set<String>)
+    /** A window that opened on engine day [day], at [opensAt] (epoch millis). */
+    data class Open(val def: Def, val day: String, val opensAt: Long)
+
+    /* ----- The time rules: pure functions, so they can be tested without a phone. ----- */
+
+    /** The engine day [now] falls in: the calendar date with the 04:00 reset applied. */
+    fun dayOf(now: Long, zone: ZoneId): String =
+        Instant.ofEpochMilli(now).atZone(zone).minusMinutes(RESET_MIN.toLong()).toLocalDate().toString()
+
+    /** When a window starting at [startMin] opens on engine day [day]. Starts before 04:00 fall on the next calendar day. */
+    fun opensAt(day: String, startMin: Int, zone: ZoneId): Long {
+        var at = LocalDate.parse(day).atTime(startMin / 60, startMin % 60)
+        if (startMin < RESET_MIN) at = at.plusDays(1)
+        return at.atZone(zone).toInstant().toEpochMilli()
+    }
+
+    /** Windows that opened within the grace period and still want their alert: not done, not retired, not shown yet. */
+    fun due(s: Sync, fired: Set<String>, now: Long, zone: ZoneId): List<Open> {
+        val today = dayOf(now, zone)
+        val out = mutableListOf<Open>()
+        for (day in listOf(LocalDate.parse(today).minusDays(1).toString(), today)) for (d in s.defs) {
+            if (!wanted(d, day, s, fired)) continue
+            val at = opensAt(day, d.start, zone)
+            if (now >= at && now - at <= GRACE_MS) out += Open(d, day, at)
+        }
+        return out
+    }
+
+    /** The next window that will open and still wants its alert, or null. */
+    fun nextOpen(s: Sync, fired: Set<String>, now: Long, zone: ZoneId): Long? {
+        val today = dayOf(now, zone)
+        var best: Long? = null
+        for (day in listOf(today, LocalDate.parse(today).plusDays(1).toString())) for (d in s.defs) {
+            if (!wanted(d, day, s, fired)) continue
+            val at = opensAt(day, d.start, zone)
+            if (at > now && (best == null || at < best)) best = at
+        }
+        return best
+    }
+
+    private fun wanted(d: Def, day: String, s: Sync, fired: Set<String>): Boolean =
+        (d.retiredFrom == null || day < d.retiredFrom)      // retired from that day on
+            && !(day == s.doneDay && d.id in s.done)        // done that day: no alert
+            && "$day|${d.id}" !in fired                      // already shown that day
+
+    /** "07:30" to 450. */
+    fun clock(hhmm: String): Int = hhmm.split(":").let { it[0].toInt() * 60 + it[1].toInt() }
+    /** 450 to "07:30". */
+    fun clockText(min: Int): String = "%02d:%02d".format(min / 60, min % 60)
+
+    /** The page's report, from its JSON: {"defs":[{id,name,start,end,retiredFrom}],"doneDay":"…","done":[ids]}. */
+    fun parse(json: String): Sync {
+        val o = JSONObject(json)
+        val defs = o.optJSONArray("defs")?.let { arr ->
+            (0 until arr.length()).map { i ->
+                val x = arr.getJSONObject(i)
+                Def(x.getString("id"), x.getString("name"), clock(x.getString("start")), clock(x.getString("end")),
+                    x.optString("retiredFrom").takeIf { it.isNotEmpty() && it != "null" })
+            }
+        } ?: emptyList()
+        val done = o.optJSONArray("done")?.let { arr -> (0 until arr.length()).map { arr.getString(it) }.toSet() } ?: emptySet()
+        return Sync(defs, o.optString("doneDay"), done)
+    }
+
+    /* ----- Storage, the alarm and the Android alert. ----- */
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun zone(): ZoneId = ZoneId.systemDefault()
+
+    /** The page's latest report. Saving it plans the next alarm again. */
+    fun save(ctx: Context, json: String) {
+        prefs(ctx).edit().putString(KEY_SYNC, json).apply()
+        DebugLog.add(ctx, "Cheyme", "window alerts: ${runCatching { parse(json).defs.size }.getOrDefault(0)} window quest(s) from the page")
+        scheduleNext(ctx)
+    }
+
+    fun load(ctx: Context): Sync? = prefs(ctx).getString(KEY_SYNC, null)?.let { runCatching { parse(it) }.getOrNull() }
+
+    private fun fired(ctx: Context): Set<String> = prefs(ctx).getStringSet(KEY_FIRED, emptySet()) ?: emptySet()
+
+    fun markFired(ctx: Context, o: Open) {
+        val keepFrom = LocalDate.now(zone()).minusDays(2).toString()
+        val f = fired(ctx).filter { it.substringBefore('|') >= keepFrom }.toMutableSet()
+        f += "${o.day}|${o.def.id}"
+        prefs(ctx).edit().putStringSet(KEY_FIRED, f).apply()
+    }
+
+    fun lastPopupAt(ctx: Context): Long = prefs(ctx).getLong(KEY_POPUP_AT, 0L)
+
+    fun recordPopup(ctx: Context, now: Long) {
+        prefs(ctx).edit().putLong(KEY_POPUP_AT, now).apply()
+    }
+
+    /** Windows that want their alert right now. */
+    fun dueNow(ctx: Context, now: Long = System.currentTimeMillis()): List<Open> {
+        val s = load(ctx) ?: return emptyList()
+        return due(s, fired(ctx), now, zone())
+    }
+
+    /** Plans the one alarm for the next window, or cancels it. The receiver plans the following one when it fires. */
+    fun scheduleNext(ctx: Context) {
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        val pi = PendingIntent.getBroadcast(ctx, ALARM_REQUEST, Intent(ctx, WindowAlertReceiver::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val at = load(ctx)?.let { nextOpen(it, fired(ctx), System.currentTimeMillis(), zone()) }
+        if (at == null) { am.cancel(pi); DebugLog.add(ctx, "Cheyme", "window alarm: none planned"); return }
+        DebugLog.add(ctx, "Cheyme", "window alarm planned for ${Instant.ofEpochMilli(at).atZone(zone()).toLocalTime()}")
+        // Exact when the user allows exact alarms (Android 12+, "Alarms & reminders"); otherwise close enough.
+        val exactAllowed = if (Build.VERSION.SDK_INT >= 31) am.canScheduleExactAlarms() else true
+        val scheduled = exactAllowed && runCatching { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) }.isSuccess
+        if (!scheduled) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+    }
+
+    /** The Android alert: a notification, for when a pop-up isn't allowed or the Watcher can't be woken. */
+    fun notify(ctx: Context, o: Open, loud: Boolean) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_LOUD, "Windows opening", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_QUIET, "Windows opening (quiet)", NotificationManager.IMPORTANCE_LOW))
+        val open = PendingIntent.getActivity(ctx, o.def.id.hashCode(),
+            Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_FULL, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(ctx, if (loud) CHANNEL_LOUD else CHANNEL_QUIET)
+            .setSmallIcon(R.drawable.ic_system)
+            .setContentTitle("[WINDOW OPEN]")
+            .setContentText("[${o.def.name}. Open until ${clockText(o.def.end)}.]")
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(if (loud) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
+            .setAutoCancel(true)
+            .setContentIntent(open)
+            .build()
+        nm.notify(o.def.id.hashCode(), n)
+    }
+
+    /** The Watcher can't be woken: every window that is due goes out as a notification. The Lantern silences it. */
+    fun checkNow(ctx: Context) {
+        val lantern = ManaLedger(ManaLedger.prefs(ctx)).lanternLit
+        for (o in dueNow(ctx)) {
+            if (!lantern) notify(ctx, o, loud = true)
+            markFired(ctx, o)
+        }
+    }
+}

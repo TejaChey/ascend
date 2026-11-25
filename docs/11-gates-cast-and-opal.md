@@ -39,6 +39,7 @@ Every Gate, at every scale, has the same seven parts. That's what makes it build
 The canon look, rebuilt in the anime System style ([08](08-system-window-spec.md)):
 
 - **The portal:** a tall vertical oval of swirling light in the rank's colour, with a dark core and particles drawn *into* it. Drawn on the same canvas as the window frame, behind the panel.
+- **The Gates page:** the featured gate is a panel with its arch (swirling light in the rank's colour, rising motes, a scan line and a breathing rim), its rank plate, the boss's HP and the Enter or Return button. The other gates are cards with their own small arch; locked ones are dimmed under drifting fog. The arch is CSS, so it costs no canvas.
 - **The System window over it:** title `GATE`, a big rank letter in its own box next to the title (same component as the header icon), then the briefing: type, time box, what's sealed (the "roster": your Drain apps shown as the monsters guarding them), the boss with an HP bar, and the loot.
 - **Rank colours** (the canon gates are blue, and the Red Gate is red):
 

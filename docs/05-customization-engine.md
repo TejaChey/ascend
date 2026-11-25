@@ -31,7 +31,7 @@ data class Trackable(
     val schedule: Schedule,         // when it is due
     val verifiers: List<VerifierRef>, // how it is checked (ordered by preference)
     val gateId: GateId?,            // which life area
-    val statMap: Map<Stat, Double>, // e.g. {INT: 0.8, AGI: 0.2}, sums to 1.0
+    val statMap: Map<Stat, Double>, // the Forge gives one ability at 1.0, read from the name; splits like {INT: 0.8, AGI: 0.2} stay valid data
     val effortMinutes: Int,         // user's estimate, calibrated later
     val intention: String?,         // "When ___, I will ___ at ___"
     val lifecycle: Lifecycle,       // DRAFT, TRIAL, ACTIVE, PASSIVE, ARCHIVED
@@ -68,6 +68,8 @@ c = min(r, 1) + 0.2 · (1 − e^(−(r − 1)))   for r > 1, so c tops out near 
 ### 1.2 Schedules
 
 `DAILY` · `WEEKDAYS(set)` · `TIMES_PER_PERIOD(n, days)` (e.g. 3× per 7 days) · `EVERY_N_DAYS(n)` · `WINDOW(start, end)` (e.g. meds 08:00–10:00) · `DEADLINE(date)` (to-dos, re-tests, EMI).
+
+**Status (prototype):** built are `DAILY`, `WEEKDAYS` (chosen days, 0 = Sunday), `EVERY_N_DAYS` (counted from the day the quest was forged), `TIMES_PER_PERIOD` (N times in a Monday-to-Sunday week; a quest ticked today stays listed) and `WINDOW` (due every day, locked until its start time on the phone's clock). Calendar days are counted in UTC, so the phone's time zone can't shift them. Not yet: `DEADLINE`; the window's end isn't enforced, a missed window has no penalty, and the System-window alert at the start time needs the Android side.
 
 `frequency f = n / days` is computed for every schedule. It drives the habit-strength math in §4.
 

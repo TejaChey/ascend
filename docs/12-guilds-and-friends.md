@@ -237,6 +237,8 @@ Missed days are *absent*, not marked "missed": the server can't tell a miss from
 - On first Guild use, the phone makes a **key pair in the Android Keystore** (EC P-256). The private key never leaves the phone's secure hardware.
 - Your **public key is your identity**. No email, no phone number, no password, nothing to leak.
 - Every request is signed. The Worker checks the signature, so nobody can post as you or delete your profile.
+- **Saving the code.** The first time you create or join a Guild, the Guild page asks you to write the recovery code down, and it stays until you say it's saved. It's the only way back if the phone is lost or reset. It can be shown again in Settings → Guild.
+- **Signing out** keeps the profile on the server but removes the key, the code and the cache from this phone, and stops syncing. It's offered only once the code is saved. To come back, sign in with the recovery code.
 - This fits the app's existing stance: your data stays yours, like the API key in the Keystore Vault.
 
 ### 6.4 The budget

@@ -99,19 +99,44 @@ const Engine = (() => {
   const isTrial = (t, today = dayKey()) => (Date.parse(today) - Date.parse(t.createdDay)) / 864e5 < RULES.trialDays;
   const weight = (t, today) => difficulty(t) * effort(t) * (isTrial(t, today) ? RULES.trialFactor : 1);
 
+  /* Calendar days as numbers and back, weekdays too, all in UTC so the phone's time zone can't shift a day.
+     A day key already names the calendar day (dayKey applies the 04:00 reset). */
+  const dayNo = key => Date.parse(key + "T00:00:00Z") / 864e5;
+  const keyOf = n => new Date(n * 864e5).toISOString().slice(0, 10);
+  const weekdayOf = key => new Date(Date.parse(key + "T00:00:00Z")).getUTCDay();
+  /** Was the trackable done on this day (its logged value meets its measurement)? */
+  function doneOn(t, key) { const v = S.days[key]?.values?.[t.id]; return v != null && credit(t, v) >= 1; }
+  /** How many days of this Monday-to-Sunday week were done before `key`. */
+  function doneEarlierThisWeek(t, key) {
+    const n = dayNo(key), monday = n - ((weekdayOf(key) + 6) % 7);
+    let c = 0; for (let j = monday; j < n; j++) if (doneOn(t, keyOf(j))) c++;
+    return c;
+  }
+  /* Whether a quest is due on a day (a day key, or a Date for the day it falls on). Calendar rules only;
+     a window's start time is the page's lock, not a rule here.
+     weekdays (0 = Sunday) · interval (every N days, counted from the day it was forged) ·
+     perWeek (N times Monday to Sunday; ticked today, it stays listed) · daily and window: every day. */
   function isDue(t, d = new Date()) {
-    const s = t.schedule || { type: "daily" };
     if (t.lifecycle !== "active") return false;
-    if (s.type === "daily") return true;
-    if (s.type === "weekdays") return s.days.includes(d.getDay());
-    if (s.type === "perWeek") return true;   // shown daily until the weekly count is met (prototype)
-    return true;
+    const s = t.schedule || { type: "daily" }, key = typeof d === "string" ? d : dayKey(d);
+    switch (s.type) {
+      case "weekdays": return s.days.includes(weekdayOf(key));
+      case "interval": {
+        const every = Math.max(1, Math.floor(s.every) || 1), gap = dayNo(key) - dayNo(t.createdDay || key);
+        return gap >= 0 && gap % every === 0;
+      }
+      case "perWeek": {
+        const times = Math.max(1, Math.floor(s.times) || 1);
+        return doneOn(t, key) || doneEarlierThisWeek(t, key) < times;
+      }
+      default: return true;
+    }
   }
   // A quest retired from some day leaves the daily list from that day on; the day it was retired keeps it.
   const isLive = (t, today = dayKey()) => t.lifecycle === "active" && !(t.retiredFrom && t.retiredFrom <= today);
   const nextDay = d => new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10);
   function todaysObjectives(today = dayKey()) {
-    return S.trackables.filter(t => isLive(t, today) && isDue(t, new Date(today))).slice(0, RULES.maxDaily);
+    return S.trackables.filter(t => isLive(t, today) && isDue(t, today)).slice(0, RULES.maxDaily);
   }
   function pot() { return RULES.pot[S.player.condition] || RULES.pot.full; }
 
@@ -121,13 +146,18 @@ const Engine = (() => {
     return list.map(t => ({ id: t.id, name: t.name, trial: isTrial(t, today), xp: Math.round(pot() * weight(t, today) / W) }));
   }
   /** Before/after preview for the Forge screen: how adding `candidate` re-splits today's pot. */
-  function impactPreview(candidate) {
+  /** `replaceId`: the quest being edited, which the candidate replaces rather than joins. */
+  function impactPreview(candidate, replaceId) {
     const today = dayKey();
     const cur = todaysObjectives(today);
     const before = split(cur, today);
-    const c = { ...candidate, id: "new", createdDay: today, lifecycle: "active" };
-    const after = split([...cur.slice(0, RULES.maxDaily - 1), c], today);
-    const dropped = cur.length >= RULES.maxDaily ? cur[cur.length - 1] : null;
+    const original = replaceId ? S.trackables.find(x => x.id === replaceId) : null;
+    const c = original
+      ? { ...candidate, id: original.id, createdDay: original.createdDay, lifecycle: "active" }
+      : { ...candidate, id: "new", createdDay: today, lifecycle: "active" };
+    const rest = original ? cur.filter(t => t.id !== original.id) : cur;
+    const after = split([...rest.slice(0, RULES.maxDaily - 1), c], today);
+    const dropped = rest.length >= RULES.maxDaily ? rest[rest.length - 1] : null;
     return { before, after, dropped, cap: RULES.maxDaily };
   }
 
@@ -198,6 +228,24 @@ const Engine = (() => {
     S.trackables.push(t); record("trackable-created", { id: t.id, name: t.name }); save();
     return t;
   }
+  /** Edit a quest in place: same id, history, trial and lifecycle; the new attributes apply from now on.
+   *  If it is now measured differently (another type, or a checklist with other items), today's progress
+   *  starts over, and its XP goes back the usual way. */
+  function update(id, spec, today = dayKey()) {
+    S = load();
+    const t = S.trackables.find(x => x.id === id); if (!t) return null;
+    const kind = type => (type === "quantity" ? "count" : type);
+    const was = t.measurement, now = spec.measurement;
+    const startToday = kind(was.type) !== kind(now.type)
+      || (now.type === "checklist" && (was.items || []).length !== (now.items || []).length);
+    const { id: _id, lifecycle, createdDay, retiredFrom, ...attrs } = spec;   // these stay as they were
+    Object.assign(t, attrs);
+    const sum = Object.values(t.statMap).reduce((a, b) => a + b, 0) || 1;
+    t.statMap = Object.fromEntries(Object.entries(t.statMap).map(([k, v]) => [k, v / sum]));
+    record("edited", { id, name: t.name }); save();
+    if (startToday && S.days[today]?.values?.[id] != null) log(id, null, today);
+    return t;
+  }
   function archive(id) { const t = S.trackables.find(x => x.id === id); if (t) { t.lifecycle = "archived"; record("archived", { id }); save(); } }
   /** Retire a quest from tomorrow: today's Daily Quest stays as it is, and its XP, stats and history are kept. */
   function retire(id, today = dayKey()) {
@@ -233,6 +281,26 @@ const Engine = (() => {
     S.player.freePoints++; save(); return true;
   }
   function reset() { S = blank(); save(); }
+  /* Which ability a quest trains, read from its name, so nothing has to be tapped. The ability with the most keyword
+     hits wins; ties go to the order below; no hits means Intelligence, the engine's default. */
+  const STAT_HINTS = {
+    STR: ["push", "pull", "squat", "lunge", "dip", "lift", "gym", "workout", "strength", "press", "deadlift", "burpee", "plank", "climb", "weights", "reps"],
+    VIT: ["water", "hydrat", "meds", "medic", "vitamin", "b12", "sleep", "in bed", "walk", "stretch", "yoga", "physio", "doctor", "meal", "protein", "diet", "breakfast", "food", "steps"],
+    AGI: ["run", "jog", "cycl", "sprint", "swim", "skip", "jump", "dance", "badminton", "football", "cricket", "tennis", "footwork", "agility", "hike"],
+    INT: ["read", "book", "study", "learn", "course", "code", "coding", "dsa", "problem", "math", "language", "japanese", "write", "notes", "homework", "chess", "puzzle", "research", "focus"],
+    SEN: ["meditat", "journal", "gratitude", "reflect", "mindful", "breath", "message", "call ", "reach", "friend", "talk", "social", "make your bed", "reels", "screen", "phone", "digital"],
+  };
+  /** The one ability a quest trains, from its name. */
+  function suggestStat(name = "") {
+    const n = ` ${String(name).toLowerCase()} `;
+    let best = "INT", hits = 0;
+    for (const [stat, words] of Object.entries(STAT_HINTS)) {
+      const h = words.filter(w => n.includes(w)).length;
+      if (h > hits) { best = stat; hits = h; }
+    }
+    return best;
+  }
+
 
   return {
     RULES, STATS, STAT_NAMES,
@@ -242,7 +310,7 @@ const Engine = (() => {
     /** Has today's Daily Quest been cleared? */
     clearedToday: () => !!day().cleared,
     levelInfo, displayStat, credit, progressText, todaysObjectives, split, impactPreview,
-    isDue: (spec, d = new Date()) => isDue({ lifecycle: "active", ...spec }, d),
-    log, create, archive, retire, restore, isLive, setTarget, allocate, deallocate, reset, dayKey, isTrial, value: id => day().values[id],
+    isDue: (spec, d = new Date()) => isDue({ lifecycle: "active", createdDay: dayKey(), ...spec }, d),
+    log, create, update, archive, retire, restore, isLive, setTarget, allocate, deallocate, reset, dayKey, isTrial, suggestStat, value: id => day().values[id],
   };
 })();

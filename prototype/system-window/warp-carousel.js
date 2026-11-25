@@ -927,7 +927,7 @@ function mount(container, opts = {}){
       b.type = "button";
       Object.assign(b.style, {
         width: "28px", height: "28px", borderRadius: "14px", border: "none", cursor: "pointer",
-        font: "600 16px system-ui, sans-serif", color: "#fff", background: "rgba(255,255,255,.14)",
+        font: "600 16px Jost, system-ui, sans-serif", color: "#fff", background: "rgba(255,255,255,.14)",
         backdropFilter: "blur(6px)", boxShadow: "inset 0 1px 1px rgba(255,255,255,.3)",
       });
       b.addEventListener("pointerdown", e => e.stopPropagation());
