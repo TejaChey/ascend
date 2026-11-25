@@ -467,6 +467,25 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
   animation:navspark 3.8s linear infinite}
 @keyframes navspark{from{background-position:150% 0}to{background-position:-150% 0}}
 @media (prefers-reduced-motion:reduce){.dock::after{animation:none;opacity:0}}
+.navpill{opacity:0}
+.navpill::after{content:'';position:absolute;inset:-5px;border-radius:999px;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(10,132,255,.34),rgba(10,132,255,0));animation:navaura 3.2s ease-in-out infinite}
+@keyframes navaura{0%,100%{opacity:.55}50%{opacity:1}}
+.navpill .navbolt{position:absolute;top:50%;width:10px;height:16px;margin-top:-8px;display:block;fill:none;stroke:#c4ecff;stroke-width:1.4;
+  stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px #2f9bff);animation:navflick 2.6s linear infinite}
+.navpill .navbolt-l{left:-13px}
+.navpill .navbolt-r{right:-13px;animation-delay:-1.3s}
+@keyframes navflick{0%,100%{opacity:.35}12%{opacity:1}16%{opacity:.25}30%{opacity:1}55%{opacity:.4}62%{opacity:1}}
+.navpill .spk{position:absolute;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:#e2f5ff;opacity:0;
+  box-shadow:0 0 4px 1px #2f9bff,0 0 8px 2px rgba(10,132,255,.6);animation:spkBounce var(--d) ease-in-out var(--dl) infinite}
+@keyframes spkBounce{0%,100%{transform:translate(0,0);opacity:0}15%{opacity:1}50%{transform:translate(var(--bx),var(--by));opacity:1}85%{opacity:.8}}
+.navpill.bounce{animation:navbounce .5s var(--ease)}
+@keyframes navbounce{0%{transform:scale(1,1)}25%{transform:scale(1.05,.95)}50%{transform:scale(.98,1.03)}75%{transform:scale(1.01,.99)}100%{transform:scale(1,1)}}
+.navdust{position:absolute;inset:0;pointer-events:none;z-index:2}
+.navdust .dust{position:absolute;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:#9fdcff;
+  box-shadow:0 0 6px 1px rgba(10,132,255,.9);animation:navdust .7s ease-out forwards}
+@keyframes navdust{0%{opacity:.95;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.25)}}
+@media (prefers-reduced-motion:reduce){.navpill::after{animation:none;opacity:.6}.navpill .navbolt,.navpill .spk,.navpill.bounce{animation:none}.navpill .navbolt,.navpill .spk{opacity:0}.navdust{display:none}}
 .navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;
   background:linear-gradient(180deg,rgba(40,140,255,.30),rgba(10,70,170,.10));
   box-shadow:inset 0 1px 1px rgba(170,220,255,.5),inset 0 0 0 1px rgba(90,170,255,.3),0 0 18px -4px rgba(10,132,255,.7)}
@@ -697,7 +716,17 @@ body.overlay #stage{inset:0}
 
 <!-- Doc 14 D1: Today · Quests · Gates · Guild · Hunter (Codex and Settings move inside Hunter). -->
 <nav class="dock" aria-label="The System">
-  <span class="navpill" aria-hidden="true"></span>
+  <span class="navpill" aria-hidden="true">
+    <svg class="navbolt navbolt-l" viewBox="0 0 10 16"><path d="M7 0L2 9h4L3 16"/></svg>
+    <svg class="navbolt navbolt-r" viewBox="0 0 10 16"><path d="M7 0L2 9h4L3 16"/></svg>
+    <i class="spk" style="left:8%;top:20%;--bx:6px;--by:-10px;--d:2.1s;--dl:0s"></i>
+    <i class="spk" style="left:26%;top:78%;--bx:-5px;--by:9px;--d:2.6s;--dl:.4s"></i>
+    <i class="spk" style="left:48%;top:12%;--bx:4px;--by:-8px;--d:1.9s;--dl:.9s"></i>
+    <i class="spk" style="left:70%;top:82%;--bx:-6px;--by:-9px;--d:2.4s;--dl:.2s"></i>
+    <i class="spk" style="left:88%;top:22%;--bx:3px;--by:8px;--d:2.2s;--dl:1.1s"></i>
+    <i class="spk" style="left:60%;top:50%;--bx:-4px;--by:-6px;--d:3s;--dl:.6s"></i>
+  </span>
+  <span class="navdust" aria-hidden="true"></span>
   <button class="nav" data-k="status"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M13.5 6.5l-3 5.5h3l-2 5.5"/></svg><span>System</span></button>
   <button class="nav" data-k="forge"><svg viewBox="0 0 24 24"><path d="M14.5 3.5l6 6-2.5 2.5-6-6z"/><path d="M12.5 5.5L5 13c-1 1-1 3 0 4l2 2c1 1 3 1 4 0l7.5-7.5"/><path d="M4 20l2.5-2.5"/></svg><span>Forge</span></button>
   <button class="nav" data-k="gates"><svg viewBox="0 0 24 24"><path d="M5 21V11a7 7 0 0 1 14 0v10"/><path d="M9 21V11a3 3 0 0 1 6 0v10"/><path d="M3 21h18"/></svg><span>Gates</span></button>
@@ -1271,24 +1300,54 @@ const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", 
 const TAB = k => ({ quest: "status", routine: "status", acquired: "status", clear: "status", returned: "status", brief: "gates", entered: "gates",
   dungeon: "gates", gclear: "gates", codex: "hunter", info: "hunter", settings: "hunter", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
 /* The glass pill sits under the active tab. The bar and the names grow and shrink, so the pill is followed
-   frame by frame while they move. */
-let navFollowRaf = 0;
+   frame by frame while they move. It bounces when it lands on a new tab and leaves dust behind it. */
+let navFollowRaf = 0, navLastLeft = null;
 function placeNavPill(){
   const pill = document.querySelector(".navpill"), act = document.querySelector(".nav.active");
-  if (!pill || !act) return;
+  if (!pill) return null;
+  if (!act){ pill.style.opacity = "0"; return null; }
+  pill.style.opacity = "1";
   pill.style.left = act.offsetLeft + "px";
   pill.style.width = act.offsetWidth + "px";
+  return act.offsetLeft;
 }
-function followNavPill(ms = 520){
+function emitNavDust(n){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const pill = document.querySelector(".navpill"), host = document.querySelector(".navdust");
+  if (!pill || !host) return;
+  const cx = pill.offsetLeft + pill.offsetWidth / 2, cy = pill.offsetTop + pill.offsetHeight / 2;
+  for (let i = 0; i < n; i++){
+    const p = document.createElement("i");
+    p.className = "dust";
+    p.style.left = (cx + (Math.random() - 0.5) * pill.offsetWidth * 0.5) + "px";
+    p.style.top = (cy + (Math.random() - 0.5) * 16) + "px";
+    p.style.setProperty("--dx", ((Math.random() - 0.5) * 22).toFixed(1) + "px");
+    p.style.setProperty("--dy", (-4 - Math.random() * 12).toFixed(1) + "px");
+    host.appendChild(p);
+    setTimeout(() => p.remove(), 800);
+  }
+}
+function bouncePill(){
+  const pill = document.querySelector(".navpill");
+  if (!pill) return;
+  pill.classList.remove("bounce"); void pill.offsetWidth; pill.classList.add("bounce");
+}
+function followNavPill(ms = 520, bounce = false){
   cancelAnimationFrame(navFollowRaf);
   const t0 = performance.now();
-  const step = now => { placeNavPill(); if (now - t0 < ms) navFollowRaf = requestAnimationFrame(step); };
+  const step = now => {
+    const before = navLastLeft, left = placeNavPill();
+    if (left !== null && before !== null && Math.abs(left - before) > 1) emitNavDust(Math.min(4, 1 + Math.round(Math.abs(left - before) / 30)));
+    navLastLeft = left;
+    if (now - t0 < ms) navFollowRaf = requestAnimationFrame(step);
+    else if (bounce) bouncePill();
+  };
   navFollowRaf = requestAnimationFrame(step);
 }
 function syncNavActive(key){
-  const tab = TAB(key);
+  const tab = TAB(key), prev = document.querySelector(".nav.active")?.dataset.k;
   document.querySelectorAll(".nav").forEach(c => c.classList.toggle("active", c.dataset.k === tab));
-  followNavPill();
+  followNavPill(520, prev !== undefined && prev !== tab);
 }
 window.addEventListener("resize", placeNavPill);
 window.addEventListener("load", placeNavPill);
