@@ -286,6 +286,8 @@ DRAFT ──create──▶ TRIAL (7 days) ──auto──▶ ACTIVE ──grad
 | **PASSIVE** | Leaves the Daily list, checked weekly. Keeps contributing to stats at 50% weight. Becomes a Passive Skill on the Status Window |
 | **ARCHIVED** | Hidden. **All history, XP and stats kept forever.** Can be restored |
 
+**Removing a quest is retiring it.** It leaves the Daily Quest from 04:00 the next day, so today stays as it is; its XP, stats and history are kept; and it can be restored from the Forge page. There is no permanent delete.
+
 ### 7.1 Capacity check (the anti-overload gate)
 
 When the user adds a HABIT and today's Daily Quest already has **5 objectives** (PRD §5.3):
