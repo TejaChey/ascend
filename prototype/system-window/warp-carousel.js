@@ -304,12 +304,12 @@ function paintCard(cv, card, family){
     ctx.setTransform(k, 0, 0, k, 0, 0);
     ctx.textBaseline = "alphabetic";
     const white = [255, 255, 255];
-    const nm = sizeForCap(ctx, 600, family, 13, "H");
+    const nm = sizeForCap(ctx, 600, family, 17, "H");
     ctx.font = fontStr(600, nm, family);
     ctx.fillStyle = rgba(white, 0.96);
     ctx.fillText(card.title || "", 17, 260);
     if (card.footer){
-      const fp = sizeForCap(ctx, 300, family, 8.4, "H");
+      const fp = sizeForCap(ctx, 300, family, 11, "H");
       ctx.font = fontStr(300, fp, family);
       ctx.fillStyle = rgba(white, 0.78);
       // wrap the footer onto up to two lines so a long drop/represents string isn't cut off
@@ -317,7 +317,7 @@ function paintCard(cv, card, family){
       for (const word of words){ const t = line ? line + " " + word : word;
         if (ctx.measureText(t).width > CW - 34 && line){ lines2.push(line); line = word; } else line = t; }
       lines2.push(line);
-      lines2.slice(0, 2).forEach((ln, i) => ctx.fillText(ln, 17, ly + i * 13));
+      lines2.slice(0, 2).forEach((ln, i) => ctx.fillText(ln, 17, ly + i * 14));
     }
     return;
   }
@@ -327,19 +327,21 @@ function paintCard(cv, card, family){
   const white = [255, 255, 255];
   const accent = parseColor(card.accent || "#ffffff");
 
-  // title and footer
-  const small = sizeForCap(ctx, 300, family, 7.9, "H");
-  ctx.font = fontStr(300, small, family);
-  ctx.fillStyle = rgba(white, 0.9);
+  // title (the stat name, large) and footer
+  const titlePx = sizeForCap(ctx, 600, family, 17, "H");
+  ctx.font = fontStr(600, titlePx, family);
+  ctx.fillStyle = rgba(white, 0.96);
   const lines = (card.title || "").split("\n");
-  lines.slice(0, 2).forEach((ln, i) => ctx.fillText(ln, 17, 37 + i * 14));
+  lines.slice(0, 2).forEach((ln, i) => ctx.fillText(ln, 17, 50 + i * 22));
   if (card.footer) {
+    const footPx = sizeForCap(ctx, 300, family, 11, "H");
+    ctx.font = fontStr(300, footPx, family);
     ctx.fillStyle = rgba(white, 0.88);
     ctx.fillText(card.footer, 17, 295);
   }
 
   // numeral
-  const big = sizeForCap(ctx, 300, family, 50);
+  const big = sizeForCap(ctx, 300, family, 40);
   const unitPx = big * 0.31;
   ctx.font = fontStr(300, big, family);
   const value = card.value || "";
@@ -466,11 +468,11 @@ function paintCard(cv, card, family){
   ctx.shadowBlur = 10 * k;
   ctx.font = fontStr(300, big, family);
   ctx.fillStyle = grad;
-  ctx.fillText(value, x0, 186);
+  ctx.fillText(value, x0, 181);
   if (card.unit) {
     ctx.font = fontStr(300, unitPx, family);
     ctx.fillStyle = rgba(n1, 1);
-    ctx.fillText(card.unit, x0 + vw + 4, 186 - 50 + unitPx * 0.72);
+    ctx.fillText(card.unit, x0 + vw + 4, 181 - 40 + unitPx * 0.72);
   }
   ctx.restore();
 }
