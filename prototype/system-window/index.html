@@ -456,11 +456,11 @@ body.paged.speaking #stage{background:rgba(2,4,10,.62);-webkit-backdrop-filter:b
 
 /* tab bar: the one Liquid Glass surface (regular variant over rich content); the painting runs beneath it.
    Selected tab: tinted icon, labels stay monochrome, no glow (tab-bars.md, liquid-glass.md › Color on glass). */
-body.paged .dock,body.app .dock{left:50%;right:auto;transform:translateX(-50%);width:min(calc(100% - 2 * var(--m)),440px);
+body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 2 * var(--m));
   bottom:calc(10px + env(safe-area-inset-bottom));height:64px;padding:0 6px;
   border-radius:999px;background:rgba(8,14,28,.42);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);
   border:1px solid rgba(90,170,255,.38);box-shadow:inset 0 1px 0 rgba(170,215,255,.22),0 0 26px -6px rgba(10,132,255,.55),0 12px 30px rgba(0,0,0,.45);z-index:6}
-.dock{flex-direction:row !important;justify-content:space-around;align-items:center;gap:0 !important}
+.dock{flex-direction:row !important;justify-content:center;align-items:center;gap:4px !important}
 .dock::after{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
   background:linear-gradient(90deg,transparent 0 38%,rgba(150,220,255,.95) 50%,transparent 62% 100%) 150% 0/250% 100% no-repeat;
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
@@ -469,16 +469,15 @@ body.paged .dock,body.app .dock{left:50%;right:auto;transform:translateX(-50%);w
 @media (prefers-reduced-motion:reduce){.dock::after{animation:none;opacity:0}}
 .navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;
   background:linear-gradient(180deg,rgba(40,140,255,.30),rgba(10,70,170,.10));
-  box-shadow:inset 0 1px 1px rgba(170,220,255,.5),inset 0 0 0 1px rgba(90,170,255,.3),0 0 18px -4px rgba(10,132,255,.7);
-  transition:left .38s var(--ease),width .38s var(--ease)}
+  box-shadow:inset 0 1px 1px rgba(170,220,255,.5),inset 0 0 0 1px rgba(90,170,255,.3),0 0 18px -4px rgba(10,132,255,.7)}
 .navpill::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.1px;
   background:linear-gradient(165deg,rgba(150,215,255,.9),rgba(150,215,255,.12) 40%,rgba(150,215,255,0) 60%,rgba(150,215,255,.5));
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-.nav{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;background:none;border:0;cursor:pointer;
-  color:rgba(196,222,250,.6);font:500 10px/12px var(--sys);letter-spacing:.01em}
-.nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
-.nav span{display:none}
-.nav.active span{display:block}
+.nav{position:relative;z-index:1;flex:0 0 auto;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0;min-height:56px;padding:0 12px;background:none;border:0;cursor:pointer;
+  color:rgba(196,222,250,.6);font:500 12px/16px var(--sys);letter-spacing:.01em}
+.nav svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.nav span{display:inline-block;max-width:0;margin-left:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .38s var(--ease),margin-left .38s var(--ease),opacity .25s ease}
+.nav.active span{max-width:96px;margin-left:6px;opacity:1}
 .nav.active{color:#e4f3ff}
 .nav.active svg{filter:drop-shadow(0 0 4px rgba(10,132,255,.95)) drop-shadow(0 0 12px rgba(10,132,255,.55))}
 @media (prefers-reduced-transparency:reduce){body.paged .dock,body.app .dock{background:#1c1e26;-webkit-backdrop-filter:none;backdrop-filter:none}}
@@ -1271,19 +1270,28 @@ const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", 
    (the daily-quest sub-flows and notifications) highlights Today now, since that's where the list lives. */
 const TAB = k => ({ quest: "status", routine: "status", acquired: "status", clear: "status", returned: "status", brief: "gates", entered: "gates",
   dungeon: "gates", gclear: "gates", codex: "hunter", info: "hunter", settings: "hunter", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
-/* The glass pill slides under the active tab; only the active tab shows its label. */
+/* The glass pill sits under the active tab. The bar and the names grow and shrink, so the pill is followed
+   frame by frame while they move. */
+let navFollowRaf = 0;
 function placeNavPill(){
   const pill = document.querySelector(".navpill"), act = document.querySelector(".nav.active");
   if (!pill || !act) return;
   pill.style.left = act.offsetLeft + "px";
   pill.style.width = act.offsetWidth + "px";
 }
+function followNavPill(ms = 520){
+  cancelAnimationFrame(navFollowRaf);
+  const t0 = performance.now();
+  const step = now => { placeNavPill(); if (now - t0 < ms) navFollowRaf = requestAnimationFrame(step); };
+  navFollowRaf = requestAnimationFrame(step);
+}
 function syncNavActive(key){
   const tab = TAB(key);
   document.querySelectorAll(".nav").forEach(c => c.classList.toggle("active", c.dataset.k === tab));
-  placeNavPill();
+  followNavPill();
 }
 window.addEventListener("resize", placeNavPill);
+window.addEventListener("load", placeNavPill);
 let pageKey = null, lastPage = null;
 // The large title collapses into a small bar title once it scrolls under the top edge.
 document.getElementById("pgScroll").addEventListener("scroll", e => {
