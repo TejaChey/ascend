@@ -80,6 +80,22 @@ body{background:radial-gradient(120% 80% at 50% 35%,#0a1a36 0%,#040914 55%,#0102
 .row{display:flex;justify-content:space-between;gap:12px;align-items:center;cursor:pointer;user-select:none}
 .row .n{font-variant-numeric:tabular-nums;letter-spacing:.04em}
 .row.done .lab{color:rgba(var(--ink),.55);text-decoration:line-through;text-decoration-color:rgba(var(--green),.8)}
+/* A quest row in a window: the name on the first line; the progress and the controls (− + Done) on the second. */
+.row.qrow{flex-wrap:wrap;row-gap:4px}
+.row.qrow .lab{flex:0 0 100%;min-width:0}
+.row.qrow .n{flex:1 1 auto}
+.row.qrow .qadj{flex:none;display:flex;gap:6px}
+/* The quest list scrolls inside a fixed height, so the panel stays the same size with one quest or twenty. */
+.body .qlist{max-height:clamp(120px,calc(100dvh - 440px),300px)}
+/* Small controls: a compact square, with a larger touch area around it. */
+.qb{position:relative;min-width:34px;height:32px;padding:0 9px;border-radius:9px;border:1px solid rgba(var(--acc),.5);background:rgba(4,10,20,.55);color:#eaf6ff;
+  font:500 17px/1 Jost,sans-serif;letter-spacing:.02em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.qb::before{content:"";position:absolute;inset:-6px}
+.qb.qdone{min-width:58px;font-size:13px}
+.qb.qdone.on{background:rgba(var(--acc),.32)}
+.qb:active:not(:disabled){transform:scale(.96);background:rgba(var(--acc),.28)}
+.qb:disabled{opacity:.35;cursor:default}
+#qStat:empty{display:none}
 .li{display:flex;gap:.5em;align-items:flex-start;margin:.35em 0}
 .li .dot{flex:none}
 .li .t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
@@ -1544,16 +1560,15 @@ const V = {
      Later closes it (the quest stays on the list). In the app, the Today page shows the quest itself. */
   windowopen: { label: "Window open", title: "WINDOW OPEN", accent: [70,160,255], noType: true, overApp: () => OVERLAY,
     sfx: "open",
-    html: () => `<p class="center">[Window open: <em>${esc(param("name") || "a quest")}</em>.]</p>
-                 <p class="center g">${esc(param("start") || "")}${param("end") ? ` – ${esc(param("end"))}` : ""}</p>`,
-    buttons: () => OVERLAY ? [["Later", () => {}], ["Accept", openSystem]] : [["Today", () => show("status")]] },
+    html: windowOpenHtml, after: bindWindowOpen,
+    buttons: () => OVERLAY ? [["Later", () => questClosed()], ["Accept", openSystem]] : [["Today", () => show("status")]] },
   status: { label: "System", title: "SYSTEM", accent: [70,160,255], noType: true,
     html: todayHtml, after: bindToday, buttons: () => [] },   // the quest list lives on the page now; no redundant CTA
   hunter: { label: "Hunter", title: "HUNTER", accent: [70,160,255], noType: true,
     html: hunterPageHtml, after: bindHunterPage, buttons: () => [] },
   quest: { label: "Daily Quest", title: "DAILY QUEST", accent: [70,160,255],
     html: questHtml, after: bindQuest, sfx: () => param("arrival") ? "check" : null,
-    buttons: () => OVERLAY ? [["Close", () => {}], ["Open the System", openSystem]]
+    buttons: () => OVERLAY ? [["Close", () => questClosed()], ["Open the System", openSystem]]
                            : [["System", () => show("status")], ["Forge", () => show("forge")]] },
   routine: { hidden: true, title: () => (curRoutine()?.name || "ROUTINE").toUpperCase(), accent: [70,160,255], noType: true,
     html: routineHtml, after: bindRoutine, buttons: () => [["Back", () => show("quest")]] },
@@ -3105,10 +3120,9 @@ function questHtml(){
   const m = mana(), arrived = param("arrival") ? `<p class="center">[The Daily Quest has <em>arrived</em>.]</p>` : "";
   const stake = m.penalty ? `<p class="center r" style="font-size:.8em">[Penalty Zone: clear this to unseal your Drain apps.]</p>`
               : m.cleared ? `<p class="center g" style="font-size:.8em">[Cleared today. +15 Mana received.]</p>` : "";
-  return `${arrived}<p class="center">[Preparation of the Bearer]</p><p class="center g">GOAL</p>${stake}<div class="scroll">` +
-    objs.map(t => { const v = Engine.value(t.id), c = Engine.credit(t, v);
-      return `<p class="row ${c >= 1 ? "done" : ""}" data-id="${t.id}"><span class="lab">${esc(t.name)}${Engine.isTrial(t) ? '<span class="tag">TRIAL</span>' : ""}</span><span class="n">${Engine.progressText(t, v)}</span></p>`; }).join("") +
-    `</div><p class="center" style="margin-top:.6em;font-size:.8em"><span class="r">WARNING</span> — leaving this quest incomplete brings a <span class="r">penalty</span>.</p>
+  return `${arrived}<p class="center">[Preparation of the Bearer]</p><p class="center g">GOAL</p>${stake}<div class="scroll qlist">` +
+    objs.map(questRowHtml).join("") +
+    `</div><p class="center g qstat" id="qStat"></p><p class="center" style="margin-top:.6em;font-size:.8em"><span class="r">WARNING</span> — leaving this quest incomplete brings a <span class="r">penalty</span>.</p>
      <p class="center dim" style="font-size:.72em">REWARD: ${Object.values(xp).reduce((a, b) => a + b, 0)} XP + ${Engine.RULES.clearBonus} XP CLEAR BONUS</p>`;
 }
 function nextValue(t, v){
@@ -3116,16 +3130,61 @@ function nextValue(t, v){
   if (m.type === "boolean") return v ? 0 : 1;
   return (v || 0) + (m.step || Math.max(1, Math.round(m.target / 4)));
 }
-function bindQuest(){
-  body.querySelectorAll(".row[data-id]").forEach(r => r.onclick = () => {
+/* The quest rows. A row is one objective: its name and progress, and the controls that log it (− + and Done, the same
+   controls as the Today card). The controls change the row in place and never re-render the window. */
+const STAY_WINDOWS = ["quest", "routine", "windowopen"];   // over another app these stay put while you log
+const isRepeatQuest = t => t.schedule?.type === "repeat";
+function questRowHtml(t){
+  const v = Engine.value(t.id), done = isQuestDone(t), locked = isLockedNow(t), adj = t.measurement.type !== "boolean" && t.measurement.type !== "checklist";
+  const stepOff = done || locked;
+  return `<p class="row qrow ${done ? "done" : ""}" data-id="${t.id}"><span class="lab">${esc(t.name)}${Engine.isTrial(t) ? '<span class="tag">TRIAL</span>' : ""}</span><span class="n">${locked ? "Locked" : Engine.progressText(t, v)}</span>
+    <span class="qadj">${adj ? `<button class="qb" data-minus aria-label="Less"${stepOff ? " disabled" : ""}>−</button><button class="qb" data-plus aria-label="More"${stepOff ? " disabled" : ""}>+</button>` : ""}<button class="qb qdone${done ? " on" : ""}" data-tick${locked || (isRepeatQuest(t) && done) ? " disabled" : ""}>${done && !isRepeatQuest(t) ? "Undo" : "Done"}</button></span></p>`;
+}
+/* Repaint one row after a change, in place. */
+function paintQuestRow(r, t){
+  const v = Engine.value(t.id), done = isQuestDone(t), locked = isLockedNow(t);
+  r.classList.toggle("done", done);
+  r.querySelector(".n").textContent = locked ? "Locked" : Engine.progressText(t, v);
+  r.querySelectorAll("[data-plus],[data-minus]").forEach(b => b.disabled = done || locked);
+  const tick = r.querySelector("[data-tick]");
+  if (tick){ tick.disabled = locked || (isRepeatQuest(t) && done); tick.textContent = done && !isRepeatQuest(t) ? "Undo" : "Done"; tick.classList.toggle("on", done); }
+}
+/* The panel's line for a finished day. */
+function setQuestStat(){ const el = document.getElementById("qStat"); if (el) el.textContent = Engine.clearedToday() ? "[Daily Quest: complete.]" : ""; }
+/* Closing a quest panel (Close, Later or a tap outside): a level-up that came with it is shown now, once. */
+function questClosed(){ return OVERLAY && pendingLevel ? show("levelup") : null; }
+function bindQuestRows(scope){
+  scope.querySelectorAll(".qrow[data-id]").forEach(r => {
     const t = Engine.state.trackables.find(x => x.id === r.dataset.id);
-    if (t.measurement.type === "checklist"){ fx("click"); routineId = t.id; close(() => show("routine")); return; }
-    const ev = Engine.log(t.id, nextValue(t, Engine.value(t.id)));
-    r.querySelector(".n").textContent = Engine.progressText(t, Engine.value(t.id));
-    r.classList.toggle("done", Engine.credit(t, Engine.value(t.id)) >= 1);
-    if (!reentryCheck(t)) react(ev);
+    if (!t) return;
+    const locked = () => isLockedNow(t), done = () => isQuestDone(t);
+    const log = value => { const ev = Engine.log(t.id, value); syncWindowAlerts(); paintQuestRow(r, t); setQuestStat(); if (!reentryCheck(t)) react(ev); };
+    // Tapping the row is one step, the same as tapping the Today card.
+    r.onclick = () => {
+      if (locked()) return;
+      if (t.measurement.type === "checklist"){ fx("click"); routineId = t.id; close(() => show("routine")); return; }
+      if (done()) return;
+      log(nextValue(t, Engine.value(t.id)));
+    };
+    r.querySelector(".qadj")?.addEventListener("click", e => e.stopPropagation());   // empty space on the controls line is not a step
+    r.querySelector("[data-plus]")?.addEventListener("click", e => { e.stopPropagation(); if (locked() || done()) return; fx("count"); log(nextValue(t, Engine.value(t.id))); });
+    r.querySelector("[data-minus]")?.addEventListener("click", e => { e.stopPropagation(); if (locked() || done()) return;
+      const m = t.measurement, s = m.step || Math.max(1, Math.round((m.target || 1) / 4));
+      fx("count"); log(Math.max(0, (Engine.value(t.id) || 0) - s)); });
+    r.querySelector("[data-tick]")?.addEventListener("click", e => { e.stopPropagation(); if (locked()) return;
+      if (isRepeatQuest(t)){ if (done()) return; fx("check"); return log(nextValue(t, Engine.value(t.id))); }
+      const undo = done(); fx(undo ? "click" : "check"); log(undo ? emptyTaskValue(t) : fullTaskValue(t)); });
   });
 }
+function bindQuest(){ bindQuestRows(body); }
+/* The window-open pop-up: the same quest row under the line that says the window has opened. */
+function windowOpenHtml(){
+  const head = `<p class="center">[Window open: <em>${esc(param("name") || "a quest")}</em>.]</p>
+    <p class="center g">${esc(param("start") || "")}${param("end") ? ` – ${esc(param("end"))}` : ""}</p>`;
+  const t = Engine.state.trackables.find(x => x.id === param("id"));
+  return t ? head + questRowHtml(t) : head;
+}
+function bindWindowOpen(){ bindQuestRows(body); }
 function routineHtml(){
   const t = curRoutine(); if (!t) return "";
   const v = Engine.value(t.id) || [];
@@ -3161,6 +3220,9 @@ function react(ev, quiet){
     if (e.type === "level-down") pendingLevel = null;
   }
   if (!next && pendingLevel) next = "levelup";
+  // Over another app the quest panel stays where it is while you log: a finished day shows in the panel, and a
+  // level-up waits until the panel is closed (questClosed).
+  if (OVERLAY && STAY_WINDOWS.includes(cur)){ if (next === "clear" && !quiet) fx("complete"); return setQuestStat(); }
   if (next) later(() => close(() => show(next)), 750);
 }
 
@@ -4731,8 +4793,10 @@ if (OVERLAY){
   document.documentElement.style.background = "transparent";
   stage.addEventListener("click", e => {   // tap outside a non-blocking window to dismiss it
     if (!win.contains(e.target) && document.activeElement?.tagName === "INPUT") { document.activeElement.blur(); return; }   // first outside tap only closes the keyboard
-    if (!win.contains(e.target) && !["drain", "penalty", "encounter", "passend", "mana", "pzone"].includes(cur)) close();   // blocking windows must be answered
+    if (!win.contains(e.target) && !["drain", "penalty", "encounter", "passend", "mana", "pzone"].includes(cur)) close(STAY_WINDOWS.includes(cur) ? questClosed : undefined);   // blocking windows must be answered
   });
+  // A tap inside the panel is never a tap outside, even when a control has just changed what it shows.
+  win.addEventListener("click", e => e.stopPropagation());
   A.init(); resize(); requestAnimationFrame(frame); show(param("v") || "drain");
 } else if (param("app") === "1") {
   // The Android app: no awaken tap (sound is allowed). First run tells the story and asks for its
