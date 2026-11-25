@@ -458,22 +458,29 @@ body.paged.speaking #stage{background:rgba(2,4,10,.62);-webkit-backdrop-filter:b
    Selected tab: tinted icon, labels stay monochrome, no glow (tab-bars.md, liquid-glass.md › Color on glass). */
 body.paged .dock,body.app .dock{left:50%;right:auto;transform:translateX(-50%);width:min(calc(100% - 2 * var(--m)),440px);
   bottom:calc(10px + env(safe-area-inset-bottom));height:64px;padding:0 6px;
-  border-radius:999px;background:rgba(24,26,34,.34);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);
-  border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.35);z-index:6}
+  border-radius:999px;background:rgba(8,14,28,.42);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);
+  border:1px solid rgba(90,170,255,.38);box-shadow:inset 0 1px 0 rgba(170,215,255,.22),0 0 26px -6px rgba(10,132,255,.55),0 12px 30px rgba(0,0,0,.45);z-index:6}
 .dock{flex-direction:row !important;justify-content:space-around;align-items:center;gap:0 !important}
+.dock::after{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent 0 38%,rgba(150,220,255,.95) 50%,transparent 62% 100%) 150% 0/250% 100% no-repeat;
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  animation:navspark 3.8s linear infinite}
+@keyframes navspark{from{background-position:150% 0}to{background-position:-150% 0}}
+@media (prefers-reduced-motion:reduce){.dock::after{animation:none;opacity:0}}
 .navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04));
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.22),inset 0 -1px 1px rgba(255,255,255,.04);
+  background:linear-gradient(180deg,rgba(40,140,255,.30),rgba(10,70,170,.10));
+  box-shadow:inset 0 1px 1px rgba(170,220,255,.5),inset 0 0 0 1px rgba(90,170,255,.3),0 0 18px -4px rgba(10,132,255,.7);
   transition:left .38s var(--ease),width .38s var(--ease)}
 .navpill::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.1px;
-  background:linear-gradient(165deg,rgba(255,255,255,.75),rgba(255,255,255,.1) 40%,rgba(255,255,255,0) 60%,rgba(255,255,255,.4));
+  background:linear-gradient(165deg,rgba(150,215,255,.9),rgba(150,215,255,.12) 40%,rgba(150,215,255,0) 60%,rgba(150,215,255,.5));
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .nav{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;background:none;border:0;cursor:pointer;
-  color:rgba(235,235,245,.6);font:500 10px/12px var(--sys);letter-spacing:.01em}
+  color:rgba(196,222,250,.6);font:500 10px/12px var(--sys);letter-spacing:.01em}
 .nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .nav span{display:none}
 .nav.active span{display:block}
-.nav.active{color:var(--label)}
+.nav.active{color:#e4f3ff}
+.nav.active svg{filter:drop-shadow(0 0 4px rgba(10,132,255,.95)) drop-shadow(0 0 12px rgba(10,132,255,.55))}
 @media (prefers-reduced-transparency:reduce){body.paged .dock,body.app .dock{background:#1c1e26;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (prefers-contrast:more){body.paged .dock,body.app .dock{border-color:rgba(255,255,255,.5)}}
 body.app #gate{display:none}
@@ -692,11 +699,11 @@ body.overlay #stage{inset:0}
 <!-- Doc 14 D1: Today · Quests · Gates · Guild · Hunter (Codex and Settings move inside Hunter). -->
 <nav class="dock" aria-label="The System">
   <span class="navpill" aria-hidden="true"></span>
-  <button class="nav" data-k="status"><svg viewBox="0 0 24 24"><path d="M4 11L12 4l8 7M6 10v9h12v-9"/></svg><span>Today</span></button>
-  <button class="nav" data-k="forge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l6 6-2.5 2.5-6-6z"/><path d="M12.5 5.5L5 13c-1 1-1 3 0 4l2 2c1 1 3 1 4 0l7.5-7.5"/><path d="M4 20l2.5-2.5"/></svg><span>Forge</span></button>
-  <button class="nav" data-k="gates"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="6" ry="9"/><path d="M12 6c2 2 2 10 0 12M12 6c-2 2-2 10 0 12"/></svg><span>Gates</span></button>
-  <button class="nav" data-k="guild"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg><span>Guild</span></button>
-  <button class="nav" data-k="hunter"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.5 3.5-8 8-8s8 3.5 8 8"/></svg><span>Hunter</span></button>
+  <button class="nav" data-k="status"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M13.5 6.5l-3 5.5h3l-2 5.5"/></svg><span>Today</span></button>
+  <button class="nav" data-k="forge"><svg viewBox="0 0 24 24"><path d="M14.5 3.5l6 6-2.5 2.5-6-6z"/><path d="M12.5 5.5L5 13c-1 1-1 3 0 4l2 2c1 1 3 1 4 0l7.5-7.5"/><path d="M4 20l2.5-2.5"/></svg><span>Forge</span></button>
+  <button class="nav" data-k="gates"><svg viewBox="0 0 24 24"><path d="M5 21V11a7 7 0 0 1 14 0v10"/><path d="M9 21V11a3 3 0 0 1 6 0v10"/><path d="M3 21h18"/></svg><span>Gates</span></button>
+  <button class="nav" data-k="guild"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M12.8 8.5l-2.6 3.6h2.6l-1.8 3.4"/></svg><span>Guild</span></button>
+  <button class="nav" data-k="hunter"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3.6"/><path d="M5 20c.6-3.8 3.3-6 7-6s6.4 2.2 7 6"/><path d="M4 6.5a9 9 0 0 1 16 0" opacity=".55"/></svg><span>Hunter</span></button>
 </nav>
 
 <script src="engine.js"></script>
