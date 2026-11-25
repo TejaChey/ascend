@@ -699,7 +699,7 @@ body.overlay #stage{inset:0}
 <!-- Doc 14 D1: Today · Quests · Gates · Guild · Hunter (Codex and Settings move inside Hunter). -->
 <nav class="dock" aria-label="The System">
   <span class="navpill" aria-hidden="true"></span>
-  <button class="nav" data-k="status"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M13.5 6.5l-3 5.5h3l-2 5.5"/></svg><span>Today</span></button>
+  <button class="nav" data-k="status"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M13.5 6.5l-3 5.5h3l-2 5.5"/></svg><span>System</span></button>
   <button class="nav" data-k="forge"><svg viewBox="0 0 24 24"><path d="M14.5 3.5l6 6-2.5 2.5-6-6z"/><path d="M12.5 5.5L5 13c-1 1-1 3 0 4l2 2c1 1 3 1 4 0l7.5-7.5"/><path d="M4 20l2.5-2.5"/></svg><span>Forge</span></button>
   <button class="nav" data-k="gates"><svg viewBox="0 0 24 24"><path d="M5 21V11a7 7 0 0 1 14 0v10"/><path d="M9 21V11a3 3 0 0 1 6 0v10"/><path d="M3 21h18"/></svg><span>Gates</span></button>
   <button class="nav" data-k="guild"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M12.8 8.5l-2.6 3.6h2.6l-1.8 3.4"/></svg><span>Guild</span></button>
@@ -1120,14 +1120,14 @@ const V = {
     burst: () => ({ firstblood: "form", week: "form" }[param("kind")] || null),
     html: () => `<p class="center">${esc(param("text") || "[Your Guild has news.]")}</p>`,
     buttons: () => OVERLAY ? [] : [["Guild", () => show("guild")], ["Close", () => null]] },
-  status: { label: "Today", title: "TODAY", accent: [70,160,255], noType: true,
+  status: { label: "System", title: "SYSTEM", accent: [70,160,255], noType: true,
     html: todayHtml, after: bindToday, buttons: () => [] },   // the quest list lives on the page now; no redundant CTA
   hunter: { label: "Hunter", title: "HUNTER", accent: [70,160,255], noType: true,
     html: hunterPageHtml, after: bindHunterPage, buttons: () => [] },
   quest: { label: "Daily Quest", title: "DAILY QUEST", accent: [70,160,255],
     html: questHtml, after: bindQuest, sfx: () => param("arrival") ? "check" : null,
     buttons: () => OVERLAY ? [["Close", () => {}], ["Open the System", openSystem]]
-                           : [["Today", () => show("status")], ["Forge", () => show("forge")]] },
+                           : [["System", () => show("status")], ["Forge", () => show("forge")]] },
   routine: { hidden: true, title: () => (curRoutine()?.name || "ROUTINE").toUpperCase(), accent: [70,160,255], noType: true,
     html: routineHtml, after: bindRoutine, buttons: () => [["Back", () => show("quest")]] },
   forge: { label: "Forge a Quest", title: "FORGE A QUEST", accent: [70,160,255], noType: true,
@@ -1142,7 +1142,7 @@ const V = {
     buttons: () => [["Continue", () => pendingLevel ? show("levelup") : OVERLAY ? null : show("status")]] },
   fuel: { label: "Fuel", title: "FUEL", accent: [70,160,255], noType: true,
     html: fuelHtml, after: bindFuel,
-    buttons: () => [["Body", () => show("body")], ["AI link", () => { aiBack = "fuel"; show("ailink"); }], ["Today", () => show("status")]] },
+    buttons: () => [["Body", () => show("body")], ["AI link", () => { aiBack = "fuel"; show("ailink"); }], ["System", () => show("status")]] },
   body: { label: "Body", title: "BODY", accent: [70,160,255], noType: true,
     html: bodyHtml, after: bindBody,
     buttons: () => [["Food quests", makeFoodQuests, { keep: true }], ["Fuel", () => show("fuel")]] },
@@ -1160,7 +1160,7 @@ const V = {
     buttons: () => [["Leave", () => { Gates.endPass(false); bridge("leave"); }], ["+5 min", () => { Gates.endPass(false); P.min = 5; show("drain"); }]] },
   gates: { label: "Gates", title: "GATES", accent: [70,160,255], noType: true, portal: () => rk(G.rank),
     html: gatesHtml, after: bindGates,
-    buttons: () => [["Codex", () => show("codex")], ["Today", () => show("status")]] },
+    buttons: () => [["Codex", () => show("codex")], ["System", () => show("status")]] },
   brief: { hidden: true, title: "GATE", accent: () => briefRgb(), portal: () => briefRgb(), noType: true, sfx: "glitch",
     html: briefHtml, after: bindBrief,
     buttons: () => [["Enter", enterGate, { hold: 1500 }], ["Back", () => show("gates")]] },
@@ -1215,7 +1215,7 @@ const V = {
       const form = changed ? `<div class="formup">${formPic(fNew, "big")}</div><p class="center">[Your form has changed: <em>${esc(FORMS[fNew].title)}</em>.]</p>` : "";
       return `${form}<p class="center">[You have <em>leveled up</em>!]</p><p class="center" style="opacity:.9">Lv. ${e.from} → <span class="lvto">${e.to}</span></p>${g ? `<p class="center" style="opacity:.9">${g}</p>` : ""}
               <p class="center dim">[+${e.points} stat points to allocate.]</p>`; },
-    buttons: () => [[OVERLAY ? "Close" : "Today", () => OVERLAY ? null : show("status")]] },
+    buttons: () => [[OVERLAY ? "Close" : "System", () => OVERLAY ? null : show("status")]] },
   mana: { label: "Mana depleted (over app)", title: "ALERT", accent: [70,160,255], overApp: true, sfx: () => param("quiet") ? null : "alarm", noType: () => !!param("quiet"),
     html: () => `<p class="center">[Mana Crystals depleted: <span class="r">0</span> / ${mana().allowance}]</p>
       <p class="center">[${esc(param("app") || "Instagram")} is sealed until <em>04:00</em>.]</p>
