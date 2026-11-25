@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launcher foreground: the System's notification badge, a notched frame around "!". -->
+<!-- Launcher foreground: a hooded hunter under a climbing chevron, inside the System window's corners (Ascend). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#3D2E7CFF" android:pathData="M54,54 m-30,0 a30,30 0 1,0 60,0 a30,30 0 1,0 -60,0" />
-    <path android:strokeColor="#2A4FB4FF" android:strokeWidth="9" android:strokeLineJoin="round" android:pathData="M40,34 L74,34 L74,62 L68,74 L34,74 L34,46 Z" />
-    <path android:strokeColor="#2A4FB4FF" android:strokeWidth="10.6" android:strokeLineCap="round" android:pathData="M54,44 L54,59" />
-    <path android:strokeColor="#556FC8FF" android:strokeWidth="5" android:strokeLineJoin="round" android:pathData="M40,34 L74,34 L74,62 L68,74 L34,74 L34,46 Z" />
-    <path android:strokeColor="#556FC8FF" android:strokeWidth="6.6" android:strokeLineCap="round" android:pathData="M54,44 L54,59" />
-    <path android:strokeColor="#FFCFE8FF" android:strokeWidth="2.2" android:strokeLineJoin="round" android:pathData="M40,34 L74,34 L74,62 L68,74 L34,74 L34,46 Z" />
-    <path android:strokeColor="#FFCFE8FF" android:strokeWidth="3.8000000000000003" android:strokeLineCap="round" android:pathData="M54,44 L54,59" />
-    <path android:fillColor="#FFEAF5FF" android:pathData="M54,65.5 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+    <path android:strokeColor="#FF6FC8FF" android:strokeWidth="3" android:strokeLineJoin="miter"
+        android:pathData="M30,46 L30,30 L46,30 M78,46 L78,30 L62,30 M30,62 L30,78 L46,78 M78,62 L78,78 L62,78" />
+    <path android:strokeColor="#FF6FC8FF" android:strokeWidth="2.6" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:pathData="M47,29 L54,22 L61,29" />
+    <path android:fillColor="#FFEAF5FF" android:pathData="M54,34 L59.5,44 L48.5,44 Z M47.5,44 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0 M40,84 L44,60 Q45,55 54,55 Q63,55 64,60 L68,84 Z" />
+    <path android:strokeColor="#996FC8FF" android:strokeWidth="1.2" android:strokeLineCap="round"
+        android:pathData="M54,60 L54,84" />
 </vector>

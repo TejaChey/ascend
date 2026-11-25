@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>System Window Prototype</title>
+<title>Ascend</title>
 <link rel="stylesheet" href="fonts/jost.css">
 <style>
 :root{
@@ -523,6 +523,35 @@ body.paged #page{display:block}
 @keyframes cxIn{from{opacity:0;transform:translateY(6px)}}
 @keyframes cxBar{from{transform:scaleX(0)}}
 @media (prefers-reduced-motion:reduce){#pgBody .cx-in,#pgBody .cx-in *{animation:none!important}}
+
+/* First run (firstRunHtml): a plain setup workflow, shown once on a fresh install. The dock and header stay hidden while it is
+   up. Finishing it records cheyme.setup, and it never shows again. It uses the app's own list rows and buttons. */
+body.firstrun .dock,body.firstrun .pghead{display:none}
+#pgBody .fr{min-height:100%;display:flex;flex-direction:column;box-sizing:border-box;padding:24px 16px 20px}
+#pgBody .fr-steps{display:flex;gap:8px;justify-content:center;margin:0 0 22px}
+#pgBody .fr-steps i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.18)}
+#pgBody .fr-steps i.done{background:rgba(255,255,255,.5)}
+#pgBody .fr-steps i.on{background:rgb(var(--tint))}
+#pgBody .fr-head{margin:0 0 6px;font:500 26px/30px var(--display);color:var(--label)}
+#pgBody .fr-p{margin:0 0 16px;font:400 16px/24px var(--sys);color:var(--label2)}
+#pgBody .fr-sub{margin:24px 0 6px;font:500 20px/26px var(--display);color:var(--label)}
+#pgBody .fr-list{margin:0 0 16px;border-radius:14px;overflow:hidden;background:var(--material)}
+#pgBody .fr-row{display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;min-height:52px;margin:0;padding:10px 16px;border:0;background:none;text-align:left;font:400 16px/22px var(--sys);color:var(--label)}
+#pgBody button.fr-row{cursor:pointer}
+#pgBody button.fr-row:disabled{opacity:.5;cursor:default}
+#pgBody .fr-row+.fr-row{border-top:.5px solid var(--sep)}
+#pgBody .fr-row b{display:block;font:500 16px/22px var(--sys);color:var(--label)}
+#pgBody .fr-row small{display:block;margin-top:2px;font:400 14px/20px var(--sys);color:var(--label2)}
+#pgBody .fr-tag{flex:none;font:400 14px/20px var(--sys);color:var(--label2)}
+#pgBody .fr-tag.ok{color:rgb(var(--green))}
+#pgBody .fr-field{display:block;width:100%;box-sizing:border-box;margin:0 0 4px;padding:14px 16px;border:0;border-radius:14px;background:var(--material);font:400 18px/24px var(--sys);color:var(--label);outline:none}
+#pgBody .fr-field:focus-visible{box-shadow:0 0 0 2px rgba(var(--tint),.7)}
+#pgBody .fr-amt{display:flex;align-items:center;gap:8px;color:var(--label2);font-variant-numeric:tabular-nums}
+#pgBody .fr-amt button{width:36px;height:36px;margin:0;border:0;border-radius:10px;background:rgba(118,118,128,.28);color:var(--label);font:400 18px/1 var(--sys);cursor:pointer}
+#pgBody .fr-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:auto;padding-top:20px}
+#pgBody .fr-go{min-height:48px;padding:0 24px;border:0;border-radius:14px;background:rgb(var(--tint));color:#fff;font:500 17px/22px var(--sys);cursor:pointer}
+#pgBody .fr-go:disabled{opacity:.4;cursor:default}
+#pgBody .fr-back{min-height:48px;padding:0 12px;border:0;background:none;color:rgb(var(--tint));font:400 17px/22px var(--sys);cursor:pointer}
 
 /* The Hunter card (heroHtml): a System window's ID sheet. The portrait is the one bright thing, framed in the System's
    corner brackets; the System speaks in brackets; the XP gauge is segmented like a status bar. The entrance plays once per
@@ -1440,8 +1469,10 @@ function frame(now){
    anime's format (brackets, emphasis words in bold italic).
    ========================================================= */
 const V = {
-  intro1: { label: "What Cheyme does", title: "NOTIFICATION", accent: [70,160,255],
-    html: `<p>[Cheyme watches the apps that drain you —</p><p>Instagram, YouTube, X.]</p>`,
+  firstrun: { label: "Set up", title: "SET UP", accent: [70,160,255], noType: true,
+    html: firstRunHtml, after: bindFirstRun, buttons: () => [] },
+  intro1: { label: "What Ascend does", title: "NOTIFICATION", accent: [70,160,255],
+    html: `<p>[Ascend watches the apps that drain you —</p><p>Instagram, YouTube, X.]</p>`,
     buttons: () => [["Continue", () => show("intro2")]] },
   intro2: { label: "How it works", title: "NOTIFICATION", accent: [70,160,255],
     html: `<p>[Clear your Daily Quest to earn <em>Mana</em>.</p><p>Mana buys you time in those apps.]</p>`,
@@ -1472,7 +1503,7 @@ const V = {
     burst: () => ({ firstblood: "form", week: "form" }[param("kind")] || null),
     html: () => `<p class="center">${esc(param("text") || "[Your Guild has news.]")}</p>`,
     buttons: () => OVERLAY ? [] : [["Guild", () => show("guild")], ["Close", () => null]] },
-  /* A fixed-time quest's window has opened (docs/05 §1.2). Over other apps it asks once: Accept opens Cheyme,
+  /* A fixed-time quest's window has opened (docs/05 §1.2). Over other apps it asks once: Accept opens Ascend,
      Later closes it (the quest stays on the list). In the app, the Today page shows the quest itself. */
   windowopen: { label: "Window open", title: "WINDOW OPEN", accent: [70,160,255], noType: true, overApp: () => OVERLAY,
     sfx: "open",
@@ -1624,7 +1655,7 @@ let body = winBody, titleEl = winTitle, actions = winActions;
 const big = document.getElementById("bigcheck"), appbg = document.getElementById("appbg");
 /* The app's own screens render as pages (matte painting + glass cards). The System speaking (quest clears,
    level ups, warnings, the story) and everything over other apps stays a System window. */
-const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", "codex", "settings", "ailink", "drainset", "fuel", "body", "lantern", "guild", "hunter"]);
+const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", "codex", "settings", "ailink", "drainset", "fuel", "body", "lantern", "guild", "hunter", "firstrun"]);
 /* "quest" is no longer its own tab (merged into Today/status, doc 14 §... Today redesign); "forge" is
    now its own nav tab instead of grouping under it. Anything that used to land on the old quest tab
    (the daily-quest sub-flows and notifications) highlights Today now, since that's where the list lives. */
@@ -1776,12 +1807,14 @@ function syncWindowAlerts(){
 function showPage(key, keep = false){
   syncWindowAlerts();
   const same = keep || key === pageKey;
+  if (!same && key === "firstrun") FR.step = 0;
   if (!same && key === "hunter") heroPlayed = false;   // the card plays its entrance each time the page is opened
   teardownCarousel();
   const v = V[key], val = x => typeof x === "function" ? x() : x;
   cur = key; pageKey = key;
   timers.forEach(clearTimeout); timers = [];
   document.body.classList.add("paged");
+  document.body.classList.toggle("firstrun", key === "firstrun");
   document.body.classList.toggle("lanternpage", key === "lantern");   // warm, quiet, no game art
   document.body.classList.toggle("statuspage", TAB(key) === "status" || key === "lantern");   // the System's own HUD texture, not a flat navy
   syncNavActive(key);
@@ -2395,7 +2428,7 @@ function accountHtml(st){
 }
 function guildHtml(){
   const st = guildState();
-  if (!st) return `<div class="group"><div class="lrow"><div class="lt"><div class="ln">Guilds live on the phone</div><div class="ls">Open Cheyme on Android to join one.</div></div></div></div>`;
+  if (!st) return `<div class="group"><div class="lrow"><div class="lt"><div class="ln">Guilds live on the phone</div><div class="ls">Open Ascend on Android to join one.</div></div></div></div>`;
   const gs = st.guilds || [];
   if (!gs.length || GD.form) return `${recoverySaveHtml(st)}${st.enabled ? guildSyncLine(st) : ""}${guildStartHtml(st)}`;
   const g = guildPick(st);
@@ -2445,7 +2478,7 @@ function bindGuild(){
   body.querySelectorAll("[data-raidstart]").forEach(el => el.onclick = () => { fx("click"); Guild.startRaid(GD.gid, "antking"); say("Starting the Raid…"); });
   body.querySelector("[data-newinv]")?.addEventListener("click", () => { fx("click"); Guild.invite(GD.gid); });
   body.querySelector("[data-shareinv]")?.addEventListener("click", ev => { fx("click"); const g = guildPick(), c = ev.currentTarget.dataset.shareinv;
-    Guild.share(`Join my Guild "${g?.name || ""}" in Cheyme: ${c} (works for 48 hours)`); });
+    Guild.share(`Join my Guild "${g?.name || ""}" in Ascend: ${c} (works for 48 hours)`); });
   body.querySelector("[data-gleave]")?.addEventListener("click", ev => { const el = ev.currentTarget;
     if (el.dataset.sure !== "1") { el.dataset.sure = "1"; el.textContent = "Tap again to leave"; return; }
     fx("click"); Guild.leave(el.dataset.gleave); GD.gid = null; rerender(); });
@@ -2475,7 +2508,7 @@ window.guildChanged = () => {
 };
 /** In the app, Guild alerts appear as System windows (over other apps the Watcher shows them). */
 function guildAlert(){
-  if (OVERLAY || !window.Guild || state.visible || cur === "setup" || cur === "lantern") return;
+  if (OVERLAY || !window.Guild || state.visible || cur === "setup" || cur === "lantern" || cur === "firstrun") return;
   if (mana().lantern) return;
   let a; try { a = Guild.takeAlert(); } catch {}
   if (!a) return;
@@ -4053,14 +4086,14 @@ function exportData(){
     try { data[k] = JSON.parse(localStorage.getItem(k)); } catch { continue; }
     if (k === "cheyme.ai.v1") delete data[k].key; }   // never export the key
   const blob = new Blob([JSON.stringify({ app: "cheyme", version: 1, exported: new Date().toISOString(), data }, null, 1)], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `cheyme-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `ascend-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   sMsg = `[Exported ${Object.keys(data).length} records.]`; fx("check"); rerender();
 }
 async function importData(file){
   try {
     const j = JSON.parse(await file.text());
-    if (j.app !== "cheyme" || typeof j.data !== "object") throw new Error("not a Cheyme backup");
+    if (j.app !== "cheyme" || typeof j.data !== "object") throw new Error("not an Ascend backup");
     for (const [k, v] of Object.entries(j.data)){
       if (!k.startsWith("cheyme.")) continue;
       // backups never carry a key: keep whatever key this device already has
@@ -4107,7 +4140,7 @@ const SETUP_STEPS = [
   { k: "accessibility", t: "Instant sight", d: "Recommended. Closes locked apps properly and sees Instagram, YouTube and X in browsers. Steps aside for payment apps." },
 ];
 const setupStatus = () => { try { return JSON.parse(Setup.status()); } catch { return {}; } };
-const setupReady = () => { const st = setupStatus(); return !!(st.overlay && st.usage); };
+const setupReady = () => { if (!window.Setup) return true; const st = setupStatus(); return !!(st.overlay && st.usage); };
 function setupHtml(){
   const st = setupStatus();
   const rows = SETUP_STEPS.filter(x => x.k !== "autostart" || st.autostart).map(x => {
@@ -4122,7 +4155,7 @@ function bindSetup(){ body.querySelectorAll("[data-grant]").forEach(el => el.onc
 function beginSystem(){
   Setup.start();
   try { localStorage.setItem("cheyme.setup", "1"); } catch {}
-  show("onboardQuests");
+  show("status");
 }
 /* Your first Daily Quest (doc 14 §5.3 step 3): the starter quests are already seeded, named here with
    their amounts adjustable, so day one is never a silent mystery. */
@@ -4139,8 +4172,74 @@ function bindOnboardQuests(){
   body.querySelectorAll("[data-adj]").forEach(el => el.onclick = () => {
     fx("click"); Engine.setTarget(el.closest("[data-id]").dataset.id, +el.dataset.adj); rerender(); });
 }
+/* ---------- First run: a plain setup workflow, shown once on a fresh install. It asks for a name, the two required
+   permissions, the apps to limit and the starting quests, then it is finished for good (cheyme.setup). ---------- */
+let FR = { step: 0 };
+const FR_STEPS = 5;
+const frOk = () => setupReady();   // the two required permissions on the phone; always true in the browser
+const frHead = (title, text) => `<h2 class="fr-head">${title}</h2>${text ? `<p class="fr-p">${text}</p>` : ""}`;
+const frWelcome = () => `${frHead("Welcome to Ascend", "Ascend turns your daily habits into quests, and you level up as you keep them. Setup takes about two minutes.")}
+  <div class="fr-list">
+    <div class="fr-row"><span><b>Daily Quests</b><small>Small things you do each day. Each one earns XP and Mana.</small></span></div>
+    <div class="fr-row"><span><b>Drain apps</b><small>Apps that pull you in. Mana buys you time in them.</small></span></div>
+    <div class="fr-row"><span><b>Gates</b><small>Focus sessions with loot at the end. The Lantern pauses everything.</small></span></div>
+  </div>`;
+const frPerms = () => {
+  const st = setupStatus(), phone = !!window.Setup;
+  const rows = SETUP_STEPS.filter(x => x.k !== "autostart" || st.autostart).map(x => {
+    const ok = x.k === "autostart" ? false : !!st[x.k];
+    const tag = ok ? "Allowed" : x.need ? "Needed" : "Optional";
+    return `<button type="button" class="fr-row" data-grant="${x.k}"${phone ? "" : " disabled"}><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span><span class="fr-tag${ok ? " ok" : ""}">${tag}</span></button>`;
+  }).join("");
+  return `${frHead("Let Ascend see", phone ? "The first two are required. Tap one to allow it, then come back here." : "These are set on the phone. You can carry on here.")}<div class="fr-list">${rows}</div>`;
+};
+const frDrain = () => `${frHead("Which apps pull you back?", "Pick the ones to limit. You can change this anytime in Settings.")}<div class="fr-list">${drainHtml()}</div>`;
+function frQuests(){
+  const ts = Engine.state.trackables.filter(t => t.lifecycle === "active");
+  if (!ts.length) return `<p class="fr-p">No starting quests yet. You can forge your first one from the Forge.</p>`;
+  return `<div class="fr-list">${ts.map(t => { const m = t.measurement, adjustable = m.type !== "boolean" && m.type !== "checklist";
+    return `<div class="fr-row" data-id="${t.id}"><span>${esc(t.name)}</span><span class="fr-amt">${m.type === "boolean" ? "once" : `${m.target} ${esc(m.unit || "")}`}${adjustable ? `<button type="button" data-adj="-1" aria-label="Less">−</button><button type="button" data-adj="1" aria-label="More">+</button>` : ""}</span></div>`; }).join("")}</div>`;
+}
+const frName = () => `${frHead("What should we call you?", "This is the name on your Hunter card.")}
+  <input class="fr-field" id="frName" maxlength="24" value="${esc(profile.name)}" aria-label="Your name">
+  <h2 class="fr-sub">Starting quests</h2>
+  <p class="fr-p">These are starting points. Adjust the amounts now, and add more later in the Forge.</p>
+  ${frQuests()}`;
+const frDone = () => frHead("You're set up", "Your quests are on Today. Ascend watches the apps you picked and calls on you when a window opens.");
+function firstRunHtml(){
+  const s = FR.step, last = s === FR_STEPS - 1;
+  const steps = `<div class="fr-steps" aria-hidden="true">${[...Array(FR_STEPS)].map((_, i) => `<i class="${i === s ? "on" : i < s ? "done" : ""}"></i>`).join("")}</div>`;
+  const content = [frWelcome, frPerms, frDrain, frName, frDone][s]();
+  const back = s > 0 ? `<button type="button" class="fr-back" id="frBack">Back</button>` : "<span></span>";
+  const label = s === 0 ? "Start setup" : last ? "Open Today" : "Continue";
+  const blocked = s === 1 && !frOk();
+  return `<section class="fr" data-step="${s}">${steps}${content}
+    <div class="fr-foot">${back}<button type="button" class="fr-go" id="frNext"${blocked ? " disabled" : ""}>${label}</button></div></section>`;
+}
+function bindFirstRun(){
+  const s = FR.step;
+  $("frBack")?.addEventListener("click", () => { fx("click"); FR.step = Math.max(0, s - 1); rerender(); });
+  $("frNext")?.addEventListener("click", () => {
+    fx("click");
+    if (s === FR_STEPS - 1) return finishFirstRun();
+    FR.step = s + 1; rerender();
+  });
+  if (s === 1) body.querySelectorAll("[data-grant]").forEach(el => el.onclick = () => { fx("click"); Setup.open(el.dataset.grant); });
+  if (s === 2) bindDrain();
+  if (s === 3) {
+    $("frName")?.addEventListener("change", e => { profile.name = e.target.value.trim().slice(0, 24) || "Player"; saveProfile(); });
+    bindOnboardQuests();
+  }
+}
+/* The end of first run: the setup is recorded, the Watcher starts, and first run never comes back. */
+function finishFirstRun(){
+  try { localStorage.setItem("cheyme.setup", "1"); } catch {}
+  if (window.Setup) Setup.start();
+  FR.step = 0;
+  show("status");
+}
 /* The app came back to the front (e.g. from a settings screen): refresh the setup ticks. */
-window.systemResume = () => { publishCard(); if (cur === "setup" || cur === "settings" || cur === "guild") rerender(); if (!claimRaids()) guildAlert(); };
+window.systemResume = () => { publishCard(); if (cur === "setup" || cur === "settings" || cur === "guild" || cur === "firstrun") rerender(); if (!claimRaids()) guildAlert(); };
 /* Android Back: close the window back to Status; at Status, let the app go to the background. */
 window.systemBack = () => {
   if (state.visible && !["intro1", "intro2", "intro3", "setup", "secret", "player", "onboardQuests", "onboardDrain", "onboardDemo"].includes(cur)) { close(); return true; }
@@ -4273,7 +4372,7 @@ document.querySelectorAll(".nav").forEach(b => b.onclick = () => {
 document.getElementById("lanternBtn").onclick = () => { fx("click"); lightLantern(); };
 // Developer previews (Settings): every window, including the ones that appear over other apps.
 const PREVIEW = ["arise", "drain", "encounter", "passend", "pzone", "mana", "secret", "player", "arrived", "penalty", "levelup", "forge", "fuel", "body", "lantern",
-  "intro1", "onboardQuests", "onboardDrain", "onboardDemo"];
+  "firstrun", "intro1", "onboardQuests", "onboardDrain", "onboardDemo"];
 const setupDone = () => { try { return localStorage.getItem("cheyme.setup") === "1"; } catch { return false; } };
 
 const OVERLAY = param("overlay") === "1";
@@ -4287,7 +4386,7 @@ const OVERLAY = param("overlay") === "1";
    characters sit side by side exactly as they'll actually look, not as a redrawn mock.
    ========================================================= */
 function renderStyleguide(){
-  document.title = "Cheyme — Style Reference";
+  document.title = "Ascend — Style Reference";
   const sw = (hex, name, sub) => `<div class="sw"><i style="background:${hex}"></i><div><b>${name}</b><span>${hex}${sub ? " · " + sub : ""}</span></div></div>`;
   const ruler = v => `<div class="ruler"><i style="width:${v}px"></i><span>${v}</span></div>`;
   const rad = v => `<div class="radsw" style="border-radius:${v}px"><span>${v}</span></div>`;
@@ -4590,10 +4689,10 @@ if (OVERLAY){
   // permissions; after that it opens on Status, or on the setup if something was revoked.
   document.body.classList.add("app"); document.getElementById("gate").remove();
   A.init(); resize(); requestAnimationFrame(frame);
-  show(!setupDone() ? "intro1" : setupReady() ? "status" : "setup");
+  show(!setupDone() ? "firstrun" : setupReady() ? "status" : "setup");
 } else {
   document.getElementById("gate").addEventListener("click", e => {
-    A.init(); e.currentTarget.remove(); show("intro1");
+    A.init(); e.currentTarget.remove(); show(setupDone() ? "status" : "firstrun");
   }, { once: true });
   resize(); requestAnimationFrame(frame);
 }

@@ -214,7 +214,7 @@ class WatcherService : Service(), OverlayController.Listener {
         val why = when {
             !power.isInteractive -> "screen off"
             overlay.isShowing -> "a System window is up (shown for ${overlay.shownFor})"
-            app == packageName -> "Cheyme itself is in front"
+            app == packageName -> "Ascend itself is in front"
             app in ARRIVAL_EXEMPT -> "over a call/camera/maps app ($app)"
             inCall() -> "mid-call"
             else -> ""
