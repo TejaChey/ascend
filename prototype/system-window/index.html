@@ -471,10 +471,10 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 .navpill::after{content:'';position:absolute;inset:-5px;border-radius:999px;z-index:-1;pointer-events:none;
   background:radial-gradient(closest-side,rgba(10,132,255,.34),rgba(10,132,255,0));animation:navaura 3.2s ease-in-out infinite}
 @keyframes navaura{0%,100%{opacity:.55}50%{opacity:1}}
-.navpill .navbolt{position:absolute;top:50%;width:10px;height:16px;margin-top:-8px;display:block;fill:none;stroke:#c4ecff;stroke-width:1.4;
+.navpill .navbolt{position:absolute;top:50%;width:8px;height:14px;margin-top:-7px;display:block;fill:none;stroke:#c4ecff;stroke-width:1.4;
   stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px #2f9bff);animation:navflick 2.6s linear infinite}
-.navpill .navbolt-l{left:-13px}
-.navpill .navbolt-r{right:-13px;animation-delay:-1.3s}
+.navpill .navbolt-l{left:4px}
+.navpill .navbolt-r{right:4px;animation-delay:-1.3s}
 @keyframes navflick{0%,100%{opacity:.35}12%{opacity:1}16%{opacity:.25}30%{opacity:1}55%{opacity:.4}62%{opacity:1}}
 .navpill .spk{position:absolute;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:#e2f5ff;opacity:0;
   box-shadow:0 0 4px 1px #2f9bff,0 0 8px 2px rgba(10,132,255,.6);animation:spkBounce var(--d) ease-in-out var(--dl) infinite}
@@ -482,9 +482,10 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 .navpill.bounce{animation:navbounce .5s var(--ease)}
 @keyframes navbounce{0%{transform:scale(1,1)}25%{transform:scale(1.05,.95)}50%{transform:scale(.98,1.03)}75%{transform:scale(1.01,.99)}100%{transform:scale(1,1)}}
 .navdust{position:absolute;inset:0;pointer-events:none;z-index:2}
-.navdust .dust{position:absolute;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:#9fdcff;
-  box-shadow:0 0 6px 1px rgba(10,132,255,.9);animation:navdust .7s ease-out forwards}
-@keyframes navdust{0%{opacity:.95;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.25)}}
+.navdust .comet{position:absolute;opacity:0;border-radius:2px;box-shadow:0 0 6px rgba(70,170,255,.75);animation:navcomet .95s cubic-bezier(.2,.7,.3,1) forwards}
+.navdust .comet.r{background:linear-gradient(90deg,rgba(90,170,255,0),rgba(210,242,255,.95));transform-origin:100% 50%}
+.navdust .comet.l{background:linear-gradient(270deg,rgba(90,170,255,0),rgba(210,242,255,.95));transform-origin:0 50%}
+@keyframes navcomet{0%{opacity:0;transform:translate(0,0) scaleX(1)}12%{opacity:1}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scaleX(.25)}}
 @media (prefers-reduced-motion:reduce){.navpill::after{animation:none;opacity:.6}.navpill .navbolt,.navpill .spk,.navpill.bounce{animation:none}.navpill .navbolt,.navpill .spk{opacity:0}.navdust{display:none}}
 .navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;
   background:linear-gradient(180deg,rgba(40,140,255,.30),rgba(10,70,170,.10));
@@ -1311,20 +1312,24 @@ function placeNavPill(){
   pill.style.width = act.offsetWidth + "px";
   return act.offsetLeft;
 }
-function emitNavDust(n){
+function emitNavDust(n, dir){
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const pill = document.querySelector(".navpill"), host = document.querySelector(".navdust");
   if (!pill || !host) return;
-  const cx = pill.offsetLeft + pill.offsetWidth / 2, cy = pill.offsetTop + pill.offsetHeight / 2;
+  const cy = pill.offsetTop + pill.offsetHeight / 2;
+  const edge = dir > 0 ? pill.offsetLeft + 6 : pill.offsetLeft + pill.offsetWidth - 6;
   for (let i = 0; i < n; i++){
-    const p = document.createElement("i");
-    p.className = "dust";
-    p.style.left = (cx + (Math.random() - 0.5) * pill.offsetWidth * 0.5) + "px";
-    p.style.top = (cy + (Math.random() - 0.5) * 16) + "px";
-    p.style.setProperty("--dx", ((Math.random() - 0.5) * 22).toFixed(1) + "px");
-    p.style.setProperty("--dy", (-4 - Math.random() * 12).toFixed(1) + "px");
-    host.appendChild(p);
-    setTimeout(() => p.remove(), 800);
+    const c = document.createElement("i"), len = 10 + Math.random() * 16, th = 1.5 + Math.random() * 1.5;
+    c.className = dir > 0 ? "comet r" : "comet l";
+    c.style.left = (dir > 0 ? edge - len : edge) + "px";
+    c.style.top = (cy + (Math.random() - 0.5) * pill.offsetHeight * 0.6) + "px";
+    c.style.width = len.toFixed(1) + "px";
+    c.style.height = th.toFixed(1) + "px";
+    c.style.marginTop = (-th / 2).toFixed(2) + "px";
+    c.style.setProperty("--tx", (-dir * (14 + Math.random() * 30)).toFixed(1) + "px");
+    c.style.setProperty("--ty", ((Math.random() - 0.5) * 8).toFixed(1) + "px");
+    host.appendChild(c);
+    setTimeout(() => c.remove(), 1000);
   }
 }
 function bouncePill(){
@@ -1337,7 +1342,7 @@ function followNavPill(ms = 520, bounce = false){
   const t0 = performance.now();
   const step = now => {
     const before = navLastLeft, left = placeNavPill();
-    if (left !== null && before !== null && Math.abs(left - before) > 1) emitNavDust(Math.min(4, 1 + Math.round(Math.abs(left - before) / 30)));
+    if (left !== null && before !== null && Math.abs(left - before) > 1) emitNavDust(Math.min(3, 1 + Math.round(Math.abs(left - before) / 25)), left > before ? 1 : -1);
     navLastLeft = left;
     if (now - t0 < ms) navFollowRaf = requestAnimationFrame(step);
     else if (bounce) bouncePill();
