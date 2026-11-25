@@ -107,8 +107,11 @@ const Engine = (() => {
     if (s.type === "perWeek") return true;   // shown daily until the weekly count is met (prototype)
     return true;
   }
+  // A quest retired from some day leaves the daily list from that day on; the day it was retired keeps it.
+  const isLive = (t, today = dayKey()) => t.lifecycle === "active" && !(t.retiredFrom && t.retiredFrom <= today);
+  const nextDay = d => new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10);
   function todaysObjectives(today = dayKey()) {
-    return S.trackables.filter(t => isDue(t, new Date(today))).slice(0, RULES.maxDaily);
+    return S.trackables.filter(t => isLive(t, today) && isDue(t, new Date(today))).slice(0, RULES.maxDaily);
   }
   function pot() { return RULES.pot[S.player.condition] || RULES.pot.full; }
 
@@ -196,6 +199,18 @@ const Engine = (() => {
     return t;
   }
   function archive(id) { const t = S.trackables.find(x => x.id === id); if (t) { t.lifecycle = "archived"; record("archived", { id }); save(); } }
+  /** Retire a quest from tomorrow: today's Daily Quest stays as it is, and its XP, stats and history are kept. */
+  function retire(id, today = dayKey()) {
+    S = load();
+    const t = S.trackables.find(x => x.id === id); if (!t || t.lifecycle !== "active") return;
+    t.retiredFrom = nextDay(today); record("retiring", { id, from: t.retiredFrom }); save();
+  }
+  function restore(id) {
+    S = load();
+    const t = S.trackables.find(x => x.id === id); if (!t) return;
+    delete t.retiredFrom; if (t.lifecycle === "archived") t.lifecycle = "active";
+    record("restored", { id }); save();
+  }
   /** Onboarding only: nudge a trackable's target by one step, bounded so it can't go to zero or absurd. */
   function setTarget(id, dir) {
     const t = S.trackables.find(x => x.id === id); if (!t) return;
@@ -228,6 +243,6 @@ const Engine = (() => {
     clearedToday: () => !!day().cleared,
     levelInfo, displayStat, credit, progressText, todaysObjectives, split, impactPreview,
     isDue: (spec, d = new Date()) => isDue({ lifecycle: "active", ...spec }, d),
-    log, create, archive, setTarget, allocate, deallocate, reset, dayKey, isTrial, value: id => day().values[id],
+    log, create, archive, retire, restore, isLive, setTarget, allocate, deallocate, reset, dayKey, isTrial, value: id => day().values[id],
   };
 })();

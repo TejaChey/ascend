@@ -233,6 +233,8 @@ body.paged #page{display:block}
 #pgBody .taskcard-bar{position:absolute;left:16px;right:16px;bottom:0;height:3px;border-radius:2px 2px 0 0;background:rgba(255,255,255,.12);overflow:hidden}
 #pgBody .taskcard-bar i{display:block;height:100%;background:#fff;transition:width .25s var(--ease)}
 #pgBody .taskgrid-empty{grid-column:1/-1;margin:8px 0}
+#pgBody .rowbtn{all:unset;font:500 15px/20px var(--sys);color:rgb(var(--tint));cursor:pointer;padding:6px 2px;margin-left:12px}
+#pgBody .rowbtn.quiet{color:var(--label2)}
 .artpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-top:.4em}
 .artpick .opt{align-self:center}
 .artpick-item{position:relative;aspect-ratio:1;border-radius:10px;border:0;padding:0;overflow:hidden;cursor:pointer;background:#17191f center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
@@ -1987,7 +1989,7 @@ const STAT_NUMERAL = { STR: ["#ff7a45", "#ffd3a0"], VIT: ["#36d873", "#c8ffd9"],
  * manual part is the free-point bonus from levelling up, which this card's +/- spends. The footer
  * names whichever active task feeds this stat most, so that automatic half is visible, not hidden. */
 function statFeederName(s){
-  const ts = Engine.state.trackables.filter(t => t.lifecycle === "active" && (t.statMap[s] || 0) > 0)
+  const ts = Engine.state.trackables.filter(t => Engine.isLive(t) && (t.statMap[s] || 0) > 0)
     .sort((a, b) => b.statMap[s] - a.statMap[s]);
   return ts[0]?.name || null;
 }
@@ -2430,6 +2432,24 @@ function forgeSpec(){
     difficulty: F.difficulty, effortMinutes: +F.effort || 10, art: F.art };
 }
 const opt = (on, attrs, label) => `<span class="opt ${on ? "on" : ""}" ${attrs}>${label}</span>`;
+/* Your quests, on the Forge page: retire one from tomorrow (today's Daily Quest stays as it is), undo a retirement,
+   or restore a retired quest. Retired quests keep their XP, stats and history. */
+function questListHtml(){
+  const today = Engine.dayKey(), all = Engine.state.trackables;
+  if (!all.length) return "";
+  const row = (t, button) => `<div class="lrow"><div class="lt"><div class="ln">${esc(t.name)}</div><div class="ls">${esc(questDomStat(t))} · ${questSchedule(t)} · ${questDifficulty(t)}</div></div>${button}</div>`;
+  const section = (title, list, button, note) => list.length
+    ? `<p class="sechead">${title}</p><div class="group">${list.map(t => row(t, button(t))).join("")}</div>${note ? `<p class="secfoot">${note}</p>` : ""}`
+    : "";
+  const active = all.filter(t => t.lifecycle === "active" && !t.retiredFrom);
+  const retiring = all.filter(t => t.lifecycle === "active" && t.retiredFrom && t.retiredFrom > today);
+  const retired = all.filter(t => t.lifecycle === "archived" || (t.retiredFrom && t.retiredFrom <= today));
+  return section("Your quests", active, t => `<button class="rowbtn" data-retire="${t.id}">Retire</button>`,
+            "Retiring takes effect at 04:00 tomorrow. Today's Daily Quest stays as it is.")
+    + section("Retiring tomorrow", retiring, t => `<button class="rowbtn quiet" data-restore="${t.id}">Undo</button>`, "")
+    + section("Retired", retired, t => `<button class="rowbtn" data-restore="${t.id}">Restore</button>`,
+            "Its XP, stats and history are kept.");
+}
 function forgeHtml(){
   const types = [["boolean", "Done / not done"], ["count", "Count"], ["duration", "Minutes"], ["atMost", "At most"], ["checklist", "Routine (exercises)"]];
   return `<div class="scroll">
@@ -2453,6 +2473,7 @@ function forgeHtml(){
     <div class="f"><div class="k">Difficulty</div><div class="opts">${["easy", "normal", "hard"].map(d => opt(F.difficulty === d, `data-diff="${d}"`, d[0].toUpperCase() + d.slice(1))).join("")}</div></div>
     <div class="f"><div class="k">Effort (minutes per session)</div><input class="in" id="fEffort" type="number" min="1" value="${F.effort}"></div>
     <div class="f"><div class="k">Impact on today's quest</div><div class="impact" id="impact"></div></div>
+    ${questListHtml()}
   </div>`;
 }
 function renderImpact(){
@@ -2484,6 +2505,8 @@ function bindForge(){
   on("[data-stat]", el => { const s = el.dataset.stat; F.stats = F.stats.includes(s) ? F.stats.filter(x => x !== s) : [...F.stats, s].slice(-2); });
   on("[data-diff]", el => F.difficulty = el.dataset.diff);
   on("[data-art]", el => F.art = el.dataset.art || null);
+  on("[data-retire]", el => Engine.retire(el.dataset.retire));
+  on("[data-restore]", el => Engine.restore(el.dataset.restore));
   on("[data-del]", el => { F.items.splice(+el.dataset.del, 1); if (!F.items.length) F.items.push({ name: "", target: 10 }); });
   on("#fAdd", () => F.items.push({ name: "", target: 10 }));
   const input = (sel, fn) => body.querySelectorAll(sel).forEach(el => el.oninput = () => { fn(el); renderImpact(); });
