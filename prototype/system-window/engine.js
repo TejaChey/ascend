@@ -141,18 +141,21 @@ const Engine = (() => {
     D.values[id] = value;
     const c = credit(t, value);
     const target = Math.round(pot() * weight(t, today) / W * c);
-    const delta = Math.max(0, target - (D.awarded[id] || 0));   // XP is never taken back (INV-01)
+    const delta = target - (D.awarded[id] || 0);   // the open day's XP follows its progress (INV-01)
     if (delta) {
       D.awarded[id] = (D.awarded[id] || 0) + delta;
       award(delta, t.statMap);
-      record("credited", { id, value, c, xp: delta });
+      record(delta > 0 ? "credited" : "uncredited", { id, value, c, xp: delta });
     }
     if (c >= 1) out.push({ type: "objective-complete", name: t.name, xp: delta });
     else out.push({ type: "progress", name: t.name, xp: delta });
 
-    if (!D.cleared && objs.length && objs.every(o => credit(o, D.values[o.id]) >= 1)) {
+    const cleared = objs.length > 0 && objs.every(o => credit(o, D.values[o.id]) >= 1);
+    if (!D.cleared && cleared) {
       D.cleared = true; award(RULES.clearBonus, null); record("daily-cleared", {});
       out.push({ type: "daily-clear", xp: RULES.clearBonus });
+    } else if (D.cleared && !cleared) {
+      D.cleared = false; award(-RULES.clearBonus, null); record("daily-uncleared", {});
     }
     const after = levelInfo();
     if (after.level > before.level) {
@@ -160,6 +163,10 @@ const Engine = (() => {
       S.player.freePoints += gained * RULES.pointsPerLevel;
       out.push({ type: "level-up", from: before.level, to: after.level, points: gained * RULES.pointsPerLevel, gains: lastGains });
       lastGains = {};
+    } else if (after.level < before.level) {
+      S.player.freePoints = Math.max(0, S.player.freePoints - (before.level - after.level) * RULES.pointsPerLevel);
+      out.push({ type: "level-down", from: before.level, to: after.level });
+      record("level-down", { from: before.level, to: after.level });
     }
     save();
     return out;

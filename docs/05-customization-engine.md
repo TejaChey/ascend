@@ -137,7 +137,7 @@ statPoints[s] += XP_i × statMap_i[s]          (append-only)
 displayedStat[s] = floor( sqrt(statPoints[s]) ) (readable numbers that keep rising)
 ```
 
-Stats are **monotonic** (PRD INV-01). A new habit tagged `{VIT: 1.0}` starts feeding VIT the day it's added, and old VIT stays where it was.
+Stats are **monotonic once the day closes** (PRD INV-01). Within the open day they follow today's progress. A new habit tagged `{VIT: 1.0}` starts feeding VIT the day it's added, and old VIT stays where it was.
 
 **Auto-tagging:** the template library (§7) pre-fills `statMap`. Custom trackables get a suggestion from keywords ("gym" → STR 0.8 / VIT 0.2) and the user confirms with a slider.
 

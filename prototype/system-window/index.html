@@ -2106,6 +2106,10 @@ function questDomStat(t){ return Object.entries(t.statMap || {}).sort((a, b) => 
 /** The value a tap on the tick button sets: the full target, however this task measures progress —
  * "fills all the reps" for a count/duration/quantity quest, every item for a checklist, done for a
  * boolean one. */
+function emptyTaskValue(t){
+  if (t.measurement.type === "checklist") return t.measurement.items.map(() => 0);
+  return 0;
+}
 function fullTaskValue(t){
   const m = t.measurement;
   if (m.type === "boolean") return 1;
@@ -2272,11 +2276,12 @@ function bindToday(){
   body.querySelectorAll(".taskcard[data-id]").forEach(card => {
     const t = Engine.state.trackables.find(x => x.id === card.dataset.id);
     if (!t) return;
+    const isDone = () => Engine.credit(t, Engine.value(t.id)) >= 1;
     card.querySelector("[data-tick]")?.addEventListener("click", e => {
       e.stopPropagation(); if (isLockedNow(t)) return;
-      fx("check"); logAndReact(t, fullTaskValue(t), card);
+      const undo = isDone();
+      fx(undo ? "click" : "check"); logAndReact(t, undo ? emptyTaskValue(t) : fullTaskValue(t), card);
     });
-    const isDone = () => Engine.credit(t, Engine.value(t.id)) >= 1;
     card.querySelector("[data-plus]")?.addEventListener("click", e => {
       e.stopPropagation(); if (isLockedNow(t) || isDone()) return;
       fx("count"); logAndReact(t, nextValue(t, Engine.value(t.id)), card);
@@ -2405,6 +2410,7 @@ function react(ev, quiet){
              for (const [s, n] of Object.entries(e.gains || {})) pendingLevel.gains[s] = (pendingLevel.gains[s] || 0) + n; }
     }
     if (e.type === "daily-clear") next = "clear";
+    if (e.type === "level-down") pendingLevel = null;
   }
   if (!next && pendingLevel) next = "levelup";
   if (next) later(() => close(() => show(next)), 750);

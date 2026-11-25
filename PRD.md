@@ -759,9 +759,11 @@ This is how the concept fares in front of each function that would actually revi
 These are hard rules. Any AI agent or developer building Cheyme must treat them as tests that must always pass. They're written to be directly translatable into unit/property tests.
 
 ```
-INV-01  No code path decreases: level, XP total, any stat, earned Gold balance
+INV-01  Once a day has closed (04:00), no code path decreases: level, XP total, any stat, earned Gold balance
         (except Shop spending initiated by the user, and the opt-in Hard Mode
         Gold tithe of at most 10%), Echoes, Titles, world items.
+        Within the open day, XP and stats follow that day's progress: lowering or unchecking a quest takes back what it gave
+        today, including a level reached today.
 INV-02  Penalty Quests are always: finite, time-boxed, and cleared fully on completion.
 INV-03  Penalty restitution ≤ 50% of a Full Daily, then scaled by Condition.
 INV-04  Condition = Minimum ⇒ Daily Quest has 1 objective ≤ 10 minutes,
