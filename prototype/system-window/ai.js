@@ -9,7 +9,10 @@
 const AI = (() => {
   const PRESETS = {
     off:        { label: "Off", base: "", model: "" },
-    gemini:     { label: "Gemini", base: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-3.8-flash",
+    gemini:     { label: "Gemini", base: "https://generativelanguage.googleapis.com/v1beta/openai",
+                  // The friends build has no canon art, so no window.SKIN_ART; it gets the Lite model. Personal keeps 3.8 Flash.
+                  // A getter, because canon/skin.js loads after this file.
+                  get model() { return typeof window !== "undefined" && window.SKIN_ART ? "gemini-3.8-flash" : "gemini-3.5-flash-lite"; },
                   note: "Free tier: prompts may be used by Google to improve its products." },
     groq:       { label: "Groq", base: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile",
                   note: "Free tier with small daily limits. Text only for this model." },
