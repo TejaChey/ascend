@@ -107,14 +107,14 @@ Include cooking oil you can reasonably infer. Only list foods. No advice, no com
 
   const FORGE_SYSTEM = `You turn a person's goal into ONE trackable for a habit app. Reply with JSON only:
 {"name":string(max 40),"measurement":{"type":"boolean"|"count"|"duration"|"atMost"|"checklist","target":number?,"unit":string?,
-"items":[{"name":string,"target":number}]?},"schedule":{"type":"daily"}|{"type":"weekdays","days":[0-6]}|{"type":"interval","every":2-60}|{"type":"perWeek","times":1-6}|{"type":"window","start":"HH:MM","end":"HH:MM"},
+"items":[{"name":string,"target":number}]?},"schedule":{"type":"daily"}|{"type":"weekdays","days":[0-6]}|{"type":"interval","every":2-60}|{"type":"perWeek","times":1-6}|{"type":"repeat","times":1-30,"every":5-240,"start":"HH:MM"}|{"type":"window","start":"HH:MM","end":"HH:MM"},
 "statMap":{"STR"|"VIT"|"AGI"|"INT"|"SEN":number},"difficulty":"easy"|"normal"|"hard","effortMinutes":number}
 Rules:
 - One exercise or activity named ("just pushups", "read 20 pages", "plank") is ONE "count" quest. Its target is the amount for one session, and its unit names what is counted (reps, pages, sec, min). "Just" means nothing else gets added.
 - Use "checklist" only for a routine (e.g. "push pull legs") or when the person names two or more exercises. Checklist items are the exercises they named; for a routine, add exercises to make 3–8 in all. Each item "target" is the TOTAL for one session in reps (3 sets of 10 = 30, never the number of sets) or seconds for holds (name them "Plank (sec)").
 - If no numbers are given, pick beginner totals: push-ups 30 reps, pull-ups 15, squats 40, plank 60 sec, reading 20 pages.
 - effortMinutes is how long one session takes: 30 push-ups is about 5, a 45-minute workout is 45.
-- Schedule: "every N days" or "every other day" is interval (every N). "N times a week" with no named days is perWeek (times N). Named days like "Mon, Wed, Fri" are weekdays (0 = Sunday), and "weekdays" means Monday to Friday, [1,2,3,4,5]. A time such as "at 7am" is window with start 07:00 and end one hour later; "8 to 10" is 08:00 to 10:00. Otherwise daily.
+- Schedule: "every N days" or "every other day" is interval (every N). "N times a week" with no named days is perWeek (times N). Named days like "Mon, Wed, Fri" are weekdays (0 = Sunday), and "weekdays" means Monday to Friday, [1,2,3,4,5]. A time such as "at 7am" is window with start 07:00 and end one hour later; "8 to 10" is 08:00 to 10:00. Several reminders a day, such as "10 times every 40 minutes from 8am", are repeat (times 10, every 40, start "08:00"). Otherwise daily.
 - Example: "just pushups" → {"name":"Push-ups","measurement":{"type":"count","target":30,"unit":"reps"},"schedule":{"type":"daily"},"statMap":{"STR":1},"difficulty":"normal","effortMinutes":5}
 Limits (screen time, junk food) are "atMost";
 statMap names exactly one stat with weight 1: the ability the goal trains (STR, VIT, AGI, INT or SEN). Days use 0=Sunday. Never give medical or injury advice.`;
@@ -143,6 +143,7 @@ statMap names exactly one stat with weight 1: the ability the goal trains (STR, 
     } else if (sc.type === "interval") sched = { type: "interval", every: num(sc.every, 2, 60, 2) };
     else if (sc.type === "perWeek") sched = { type: "perWeek", times: num(sc.times, 1, 6, 3) };
     else if (sc.type === "window" && clock(sc.start) && clock(sc.end) && sc.end > sc.start) sched = { type: "window", start: sc.start, end: sc.end };
+    else if (sc.type === "repeat" && clock(sc.start)) sched = { type: "repeat", times: num(sc.times, 1, 30, 10), every: num(sc.every, 5, 240, 40), start: sc.start };
     return { name: String(s.name || "New quest").slice(0, 40), measurement, schedule: sched, statMap,
              difficulty: ["easy", "normal", "hard"].includes(s.difficulty) ? s.difficulty : "normal",
              effortMinutes: num(s.effortMinutes, 1, 240, 15) };

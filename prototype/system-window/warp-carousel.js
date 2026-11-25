@@ -136,13 +136,6 @@ function spinN(frames, n){
 
 const LEAD = (STEP_FRAMES - REST_PHASE) / 30;
 
-/** Ring progress for pure autoplay at time t (seconds) after mount, starting on card `start`. Matches the live loop. */
-function autoplayProgress(t, start, step, interval){
-  if (t < LEAD) return start - step + DRIFT + step * spin(REST_PHASE + t * 30);
-  const k = Math.floor((t - LEAD) / interval);
-  const tau = (t - LEAD - k * interval) * 30;
-  return start + k * step + DRIFT + step * spinN(tau, interval * 30);
-}
 
 /* ------------------------------------------------------------------ */
 /* Colour helpers                                                      */
@@ -884,7 +877,6 @@ function mount(container, opts = {}){
   const gap = Math.max(0.5, interval);
 
   let current = opts.index !== undefined ? opts.index : (opts.defaultIndex || 0);
-  const startIdx = current;
 
   const reduced = (() => {
     try { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }

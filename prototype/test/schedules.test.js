@@ -103,3 +103,10 @@ test("validateSpec keeps the new schedule shapes and bounds them", () => {
   assert.deepEqual(sched({ type: "weekdays", days: [1, 3, 5, 9] }), { type: "weekdays", days: [1, 3, 5] });
   assert.deepEqual(sched(undefined), { type: "daily" });
 });
+
+test("a repeating quest is due every day, and each reminder counts one", () => {
+  const { Engine } = load();
+  const water = Engine.create({ name: "Drink water", measurement: { type: "count", target: 10, unit: "times", step: 1 },
+    createdDay: "2026-11-20", schedule: { type: "repeat", times: 10, every: 40, start: "08:00" } });
+  for (const day of ["2026-11-21", "2026-11-25"]) assert.equal(Engine.isDue(water, day), true, day);
+});

@@ -40,12 +40,15 @@ object WindowAlerts {
     private const val CHANNEL_QUIET = "window_quiet"
     private const val ALARM_REQUEST = 4731
 
-    /** A window quest: opens at [start] and closes at [end] (minutes after midnight). Retired from [retiredFrom] on. */
-    data class Def(val id: String, val name: String, val start: Int, val end: Int, val retiredFrom: String?)
+    /** A window quest: opens at [start] and closes at [end] (minutes after midnight). Retired from [retiredFrom] on.
+     *  A repeating quest ([times] above 1) pops up [times] times a day, [every] minutes apart, from [start]. */
+    data class Def(val id: String, val name: String, val start: Int, val end: Int, val retiredFrom: String?,
+                   val every: Int = 0, val times: Int = 1)
     /** What the page last reported: its window quests, and which of them were done on [doneDay]. */
     data class Sync(val defs: List<Def>, val doneDay: String, val done: Set<String>)
-    /** A window that opened on engine day [day], at [opensAt] (epoch millis). */
-    data class Open(val def: Def, val day: String, val opensAt: Long)
+    /** Pop-up [k] of a window on engine day [day] (k is 0 for a window's only pop-up, or a repeating quest's first),
+     *  at [opensAt] (epoch millis). */
+    data class Open(val def: Def, val day: String, val opensAt: Long, val k: Int = 0)
 
     /* ----- The time rules: pure functions, so they can be tested without a phone. ----- */
 
@@ -60,34 +63,46 @@ object WindowAlerts {
         return at.atZone(zone).toInstant().toEpochMilli()
     }
 
-    /** Windows that opened within the grace period and still want their alert: not done, not retired, not shown yet. */
+    /** When each pop-up of [d] falls on engine day [day]: its start, then every [d.every] minutes, [d.times] times. */
+    fun occurrences(d: Def, day: String, zone: ZoneId): List<Pair<Int, Long>> {
+        val first = opensAt(day, d.start, zone)
+        return (0 until d.times.coerceAtLeast(1)).map { k -> k to first + k * d.every * 60_000L }
+    }
+
+    /** The key a pop-up is remembered by. A window's first (or only) pop-up keeps the key it always had. */
+    fun key(day: String, d: Def, k: Int): String = if (k == 0) "$day|${d.id}" else "$day|${d.id}|$k"
+
+    /** Whether a window quest still wants its pop-ups on [day]: not retired by then, and not done that day. */
+    private fun wantedDay(d: Def, day: String, s: Sync): Boolean =
+        (d.retiredFrom == null || day < d.retiredFrom)      // retired from that day on
+            && !(day == s.doneDay && d.id in s.done)        // done that day: no pop-ups
+
+    /** Pop-ups that opened within the grace period and still want their alert: not done, not retired, not shown yet. */
     fun due(s: Sync, fired: Set<String>, now: Long, zone: ZoneId): List<Open> {
         val today = dayOf(now, zone)
         val out = mutableListOf<Open>()
         for (day in listOf(LocalDate.parse(today).minusDays(1).toString(), today)) for (d in s.defs) {
-            if (!wanted(d, day, s, fired)) continue
-            val at = opensAt(day, d.start, zone)
-            if (now >= at && now - at <= GRACE_MS) out += Open(d, day, at)
+            if (!wantedDay(d, day, s)) continue
+            for ((k, at) in occurrences(d, day, zone)) {
+                if (key(day, d, k) in fired) continue
+                if (now >= at && now - at <= GRACE_MS) out += Open(d, day, at, k)
+            }
         }
         return out
     }
 
-    /** The next window that will open and still wants its alert, or null. */
+    /** The next pop-up that will open and still wants its alert, or null. */
     fun nextOpen(s: Sync, fired: Set<String>, now: Long, zone: ZoneId): Long? {
         val today = dayOf(now, zone)
         var best: Long? = null
         for (day in listOf(today, LocalDate.parse(today).plusDays(1).toString())) for (d in s.defs) {
-            if (!wanted(d, day, s, fired)) continue
-            val at = opensAt(day, d.start, zone)
-            if (at > now && (best == null || at < best)) best = at
+            if (!wantedDay(d, day, s)) continue
+            for ((k, at) in occurrences(d, day, zone)) {
+                if (at > now && key(day, d, k) !in fired && (best == null || at < best)) best = at
+            }
         }
         return best
     }
-
-    private fun wanted(d: Def, day: String, s: Sync, fired: Set<String>): Boolean =
-        (d.retiredFrom == null || day < d.retiredFrom)      // retired from that day on
-            && !(day == s.doneDay && d.id in s.done)        // done that day: no alert
-            && "$day|${d.id}" !in fired                      // already shown that day
 
     /** "07:30" to 450. */
     fun clock(hhmm: String): Int = hhmm.split(":").let { it[0].toInt() * 60 + it[1].toInt() }
@@ -101,7 +116,8 @@ object WindowAlerts {
             (0 until arr.length()).map { i ->
                 val x = arr.getJSONObject(i)
                 Def(x.getString("id"), x.getString("name"), clock(x.getString("start")), clock(x.getString("end")),
-                    x.optString("retiredFrom").takeIf { it.isNotEmpty() && it != "null" })
+                    x.optString("retiredFrom").takeIf { it.isNotEmpty() && it != "null" },
+                    every = x.optInt("every", 0), times = x.optInt("times", 1).coerceAtLeast(1))
             }
         } ?: emptyList()
         val done = o.optJSONArray("done")?.let { arr -> (0 until arr.length()).map { arr.getString(it) }.toSet() } ?: emptySet()
@@ -127,7 +143,7 @@ object WindowAlerts {
     fun markFired(ctx: Context, o: Open) {
         val keepFrom = LocalDate.now(zone()).minusDays(2).toString()
         val f = fired(ctx).filter { it.substringBefore('|') >= keepFrom }.toMutableSet()
-        f += "${o.day}|${o.def.id}"
+        f += key(o.day, o.def, o.k)
         prefs(ctx).edit().putStringSet(KEY_FIRED, f).apply()
     }
 
@@ -162,20 +178,22 @@ object WindowAlerts {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL_LOUD, "Windows opening", NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CHANNEL_QUIET, "Windows opening (quiet)", NotificationManager.IMPORTANCE_LOW))
-        val open = PendingIntent.getActivity(ctx, o.def.id.hashCode(),
+        val id = key(o.day, o.def, o.k).hashCode()
+        val open = PendingIntent.getActivity(ctx, id,
             Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_FULL, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(ctx, if (loud) CHANNEL_LOUD else CHANNEL_QUIET)
             .setSmallIcon(R.drawable.ic_system)
             .setContentTitle("[WINDOW OPEN]")
-            .setContentText("[${o.def.name}. Open until ${clockText(o.def.end)}.]")
+            .setContentText(if (o.def.times > 1) "[${o.def.name}. Reminder ${o.k + 1} of ${o.def.times}.]"
+                            else "[${o.def.name}. Open until ${clockText(o.def.end)}.]")
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(if (loud) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
             .setAutoCancel(true)
             .setContentIntent(open)
             .build()
-        nm.notify(o.def.id.hashCode(), n)
+        nm.notify(id, n)
     }
 
     /** The Watcher can't be woken: every window that is due goes out as a notification. The Lantern silences it. */

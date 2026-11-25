@@ -152,14 +152,13 @@ body.paged #page{display:block}
 /* app pages: Jost in two weights (400, 600) and six sizes: large title 34, title 22, body 18, subhead 16, footnote 14, caption 12 */
 #pgBody{font:400 18px/24px var(--sys);color:var(--label)}
 #pgBody .scroll{max-height:none;overflow:visible;padding:0}
-#pgBody .f,#pgBody .pcard,#pgBody>.scroll:has(>.row,>.stat,>p.row){background:var(--material);border:0;border-radius:16px;
+#pgBody .f,#pgBody>.scroll:has(>.row,>.stat,>p.row){background:var(--material);border:0;border-radius:16px;
   padding:4px 16px;margin:0 0 24px;-webkit-backdrop-filter:none;backdrop-filter:none}
 #pgBody .f{padding:12px 16px 16px}
 #pgBody .f>.k{font:600 14px/20px var(--sys);letter-spacing:0;text-transform:none;color:var(--label2);margin:0 0 8px}
 #pgBody .row{min-height:44px;padding:11px 0;border-bottom:.5px solid var(--sep);font-size:18px;line-height:24px}
 #pgBody .row:last-child{border-bottom:0}
 #pgBody .row .dim,#pgBody .dim{opacity:1;color:var(--label2);font-size:16px;letter-spacing:0;text-transform:none}
-#pgBody .lvl{font:600 34px/1 var(--display);color:var(--label)}
 #pgBody .xpbar{height:4px;border-radius:2px;background:rgba(120,120,128,.32);overflow:hidden;margin:8px 0 4px}
 #pgBody .xpbar i{border-radius:2px;background:rgb(var(--tint));box-shadow:none}
 #pgBody .stat{min-height:44px;font-size:18px;border-bottom:.5px solid var(--sep);padding:6px 0;margin:0}
@@ -326,8 +325,6 @@ body.paged #page{display:block}
 
 
 
-.artpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-top:.4em}
-.artpick .opt{align-self:center}
 .artpick-item{position:relative;aspect-ratio:1;border-radius:10px;border:0;padding:0;overflow:hidden;cursor:pointer;background:#17191f center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .artpick-item.on{box-shadow:inset 0 0 0 2px #fff}
 .artpick-item span{position:absolute;left:0;right:0;bottom:0;padding:2px 4px;font:600 12px/16px var(--sys);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(9,10,13,.72)}
@@ -404,7 +401,6 @@ body.paged #page{display:block}
 #pgBody .lt{flex:1;min-width:0}
 #pgBody .ln{font:400 18px/24px var(--sys);color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pgBody .ls{font:400 16px/22px var(--sys);color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pgBody .dimrow .ln{color:var(--label2)}
 #pgBody .chev{width:8px;height:14px;fill:none;stroke:var(--label3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #pgBody .lockic{width:14px;height:16px;fill:none;stroke:var(--label3);stroke-width:1.6;flex:none}
 /* Today's cards (doc 14 §5.1): one row each, a leading figure, a title and a one-line subtitle. */
@@ -416,13 +412,6 @@ body.paged #page{display:block}
 #pgBody .todaycard-body .ls{font:400 14px/20px var(--sys);color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the bracket readout (doc 14 §3.1 Signature): the one place the System's own habit lands on a page */
 #pgBody .br{font:600 1em var(--sys);letter-spacing:.02em;color:rgb(var(--tint));font-variant-numeric:tabular-nums}
-#pgBody .todayring{position:relative;flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
-  background:conic-gradient(rgb(var(--tint)) var(--pct,0deg),rgba(118,118,128,.28) 0deg)}
-#pgBody .todayring::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--material)}
-#pgBody .todayring span{position:relative;z-index:1;font:600 12px/1 var(--sys);color:var(--label);font-variant-numeric:tabular-nums}
-#pgBody .todaygauge{position:relative;flex:none;width:28px;height:44px;border-radius:9px;overflow:hidden;background:rgba(118,118,128,.28);display:flex;align-items:flex-end}
-#pgBody .todaygauge i{display:block;width:100%;background:rgb(var(--tint))}
-#pgBody .todaygauge.warn i{background:rgb(255,196,70)}
 #pgBody .todaygauge.low i{background:rgb(255,69,58)}
 /* the hero card on Status: your current form, title, level and the path of forms */
 #pgBody .hero-name{font:600 22px/28px var(--display);color:var(--label)}
@@ -623,9 +612,6 @@ body.paged #page{display:block}
 #pgBody .segc button.on{background:rgba(99,99,102,.9);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.25)}
 #pgBody .chev.down{transform:rotate(90deg)}
 #pgBody .chev{transition:transform .2s}
-#pgBody .ldet{padding:0 16px 12px 72px;font:400 16px/22px var(--sys);color:var(--label)}
-#pgBody .ldet>div{padding:4px 0}
-#pgBody .ldet span{display:block;font:400 14px/20px var(--sys);color:var(--label2)}
 #pgBody .hpbar{height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:6px;overflow:hidden}
 #pgBody .hpbar i{display:block;height:100%;background:rgb(255,69,58)}
 #pgBody .pill{font:600 12px/16px var(--sys);color:rgb(48,209,88);background:rgba(48,209,88,.16);border-radius:6px;padding:1px 6px;vertical-align:2px}
@@ -770,11 +756,9 @@ body.paged #page{display:block}
 #pgBody .msg.center{text-align:center;margin:-8px 0 16px}
 
 #pgBody .army{cursor:pointer}
-#pgBody .armyrow{display:flex;gap:16px;padding:14px 16px 4px;overflow-x:auto;scrollbar-width:none}
 #pgBody .sol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
 #pgBody .sol .por.round{width:56px;box-shadow:0 0 0 1.5px rgba(150,90,255,.85),0 0 14px rgba(140,80,255,.45)}
 #pgBody .sol span{font:400 14px/20px var(--sys);color:var(--label)}
-#pgBody .armyfoot{display:flex;justify-content:space-between;align-items:center;padding:8px 16px 12px;font:400 14px/20px var(--sys);color:var(--label2)}
 
 /* the gate icon: a round portal (dark core, glowing rim in the rank colour), not a stretched oval */
 .portal{flex:none;width:32px;height:32px;border-radius:50%;
@@ -782,7 +766,6 @@ body.paged #page{display:block}
              conic-gradient(from 0deg,rgba(var(--rk),.0),rgba(var(--rk),.5),rgba(var(--rk),0),rgba(var(--rk),.5),rgba(var(--rk),0));
   box-shadow:0 0 10px rgba(var(--rk),.35)}
 .portal.lg{width:40px;height:40px}
-.dimrow .portal{opacity:.55;box-shadow:none}
 
 /* buttons: one prominent (tinted background) per view, the rest plain (buttons.md). The prominent one
    is liquid-glass (blur + a thin gradient border, site/index.html's recipe) — not the pasted React
@@ -862,10 +845,6 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 body.app #gate{display:none}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;font:500 13px Jost;letter-spacing:.06em;color:#dbeeff;padding:9px 14px;border-radius:999px;cursor:pointer;
-  background:rgba(20,40,70,.45);border:1px solid rgba(120,180,255,.35);backdrop-filter:blur(6px)}
-.chip.active{border-color:rgba(160,215,255,.9);box-shadow:0 0 12px rgba(var(--acc),.6)}
-.toggles{display:flex;gap:8px;justify-content:center}
 .tog{font:400 12px Jost;color:#9fc4ea;background:none;border:1px solid rgba(120,180,255,.25);border-radius:999px;padding:6px 12px;cursor:pointer}
 .tog[aria-pressed="false"]{opacity:.45}
 /* ---------- engine-driven windows ---------- */
@@ -875,7 +854,6 @@ body.app #gate{display:none}
 .xpbar i{position:absolute;inset:0 auto 0 0;background:rgb(var(--acc));box-shadow:0 0 10px rgba(var(--acc),.9)}
 .stat{display:grid;grid-template-columns:1fr auto 1.7em;gap:.7em;align-items:center;margin:.1em 0}
 .plus{font:600 .8em Jost;color:#fff;border:1px solid rgba(220,235,255,.75);background:rgba(var(--acc),.18);height:1.7em;display:grid;place-items:center;cursor:pointer;text-shadow:0 0 6px #fff}
-.lvl{font-weight:600;font-size:2em;line-height:1}
 .dim{opacity:.7;font-size:.82em;letter-spacing:.08em}
 .f{margin:.75em 0}
 .f>.k{font:500 .7em Jost;letter-spacing:.2em;text-transform:uppercase;color:rgba(170,215,255,.85);margin-bottom:.4em}
@@ -909,9 +887,6 @@ textarea.in{resize:none;line-height:1.45}
 .gt{flex:1 1 auto;min-width:0}
 .gn{font-weight:500;line-height:1.3}
 .gd{font-size:.72em;opacity:.8;line-height:1.4}
-.gate-ic{flex:none;width:1.5em;height:2.3em;border-radius:50%;
-  background:radial-gradient(ellipse at center,#01030a 34%,rgba(var(--rk,var(--acc)),.95) 58%,rgba(var(--rk,var(--acc)),.0) 72%);
-  box-shadow:0 0 14px rgba(var(--rk,var(--acc)),.55);animation:breathe 3s ease-in-out infinite}
 .por{position:relative;flex:none;width:2.7em;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;
   border:1.2px solid rgba(var(--rk,var(--acc)),.9);background:radial-gradient(circle at 50% 40%,rgba(var(--rk,var(--acc)),.35),rgba(5,15,30,.8) 70%);
   box-shadow:0 0 10px rgba(var(--rk,var(--acc)),.55);clip-path:polygon(14% 0,100% 0,100% 86%,86% 100%,0 100%,0 14%)}
@@ -1502,7 +1477,7 @@ const V = {
   windowopen: { label: "Window open", title: "WINDOW OPEN", accent: [70,160,255], noType: true, overApp: () => OVERLAY,
     sfx: "open",
     html: () => `<p class="center">[Window open: <em>${esc(param("name") || "a quest")}</em>.]</p>
-                 <p class="center g">${esc(param("start") || "")} – ${esc(param("end") || "")}</p>`,
+                 <p class="center g">${esc(param("start") || "")}${param("end") ? ` – ${esc(param("end"))}` : ""}</p>`,
     buttons: () => OVERLAY ? [["Later", () => {}], ["Accept", openSystem]] : [["Today", () => show("status")]] },
   status: { label: "System", title: "SYSTEM", accent: [70,160,255], noType: true,
     html: todayHtml, after: bindToday, buttons: () => [] },   // the quest list lives on the page now; no redundant CTA
@@ -1789,8 +1764,12 @@ const EYEBROW = { status: () => `Level ${Engine.levelInfo().level} · ${profile.
 /* The window quests, handed to the phone (docs/05 §1.2): it pops each window up when it opens, even with the app closed. */
 function syncWindowAlerts(){
   if (!window.System?.setWindowAlerts) return;
-  const defs = Engine.state.trackables.filter(t => t.lifecycle === "active" && t.schedule?.type === "window")
-    .map(t => ({ id: t.id, name: t.name, start: t.schedule.start, end: t.schedule.end, retiredFrom: t.retiredFrom || null }));
+  const defs = Engine.state.trackables.filter(t => t.lifecycle === "active" && (t.schedule?.type === "window" || t.schedule?.type === "repeat"))
+    .map(t => { const s = t.schedule, rep = s.type === "repeat", [hh, mm] = (s.start || "00:00").split(":").map(Number);
+      // a repeating quest's last reminder is its end: its start plus (times - 1) gaps, kept within the day
+      const last = rep ? (hh * 60 + mm + (s.times - 1) * s.every) % 1440 : 0;
+      return { id: t.id, name: t.name, start: s.start, end: rep ? `${String(Math.floor(last / 60)).padStart(2, "0")}:${String(last % 60).padStart(2, "0")}` : s.end,
+        retiredFrom: t.retiredFrom || null, every: rep ? s.every : 0, times: rep ? s.times : 1 }; });
   const done = defs.filter(d => isQuestDone(Engine.state.trackables.find(t => t.id === d.id))).map(d => d.id);
   System.setWindowAlerts(JSON.stringify({ defs, doneDay: Engine.dayKey(), done }));
 }
@@ -2530,8 +2509,10 @@ function loadArt(c){
 /* Shadow Army as a Warp Carousel strip (doc 14 §5.1): one card per extracted shadow, its own portrait
    and what it represents; locked slots keep the strip from looking bare at zero shadows. No +/- here —
    shadows are collected, not allocated. */
-// Demo: show every shadow in the Army until real extraction is wired up. Set to false to go back to earned-only.
-const SHADOW_DEMO = true;
+// Browser preview only: every shadow, so a layout can be checked with no progress. Phones show the earned ones.
+// The browser build has no phone bridges, so it is the only place previews run.
+const BROWSER_PREVIEW = !window.System;
+const SHADOW_DEMO = BROWSER_PREVIEW;
 const SHADOW_MESH = {
   boss: ["#140a28", "#241240", "#3c1d66", "#6a3bc9", "#b98bff", "#0a0518"],
   mid: ["#06161c", "#0b2a33", "#134a57", "#1f7a8a", "#7fd1df", "#031016"],
@@ -2598,8 +2579,8 @@ function statsShellHtml(){
    (known() already admits exactly those). Each card shows the boss's own portrait and either its
    defeat or the HP still left to take. */
 const BOSS_MESH = ["#02081c", "#06194a", "#0c3180", "#1f6ae0", "#8cc2ff", "#01040d"];
-// Demo: list the whole boss ladder and not just defeated + next up, until real progress is wired up.
-const BOSS_DEMO = true;
+// Browser preview only: the whole boss ladder. Phones show the defeated ones and the next up.
+const BOSS_DEMO = BROWSER_PREVIEW;
 async function bossWarpCards(){
   const ladder = Gates.CAST.filter(c => c.kind === "boss" && c.order && (BOSS_DEMO || known(c))).sort((a, b) => a.order - b.order);
   return Promise.all(ladder.map(async c => {
@@ -2615,8 +2596,8 @@ function bossShellHtml(){
 /* Trophies as a Warp Carousel strip: the real unlock text already attached to each defeated boss
    (Gates.cast(id).drop — a title, a shadow, a dagger, an orb), not a fabricated item/equipment system —
    Cheyme has no inventory model yet, so this surfaces what's actually been earned, portrait and all. */
-// Demo: list every boss reward and always show the Trophies strip until real kills are wired up.
-const TROPHY_DEMO = true;
+// Browser preview only: every boss reward and the Trophies strip. Phones show the real kills.
+const TROPHY_DEMO = BROWSER_PREVIEW;
 async function trophyWarpCards(){
   const ids = TROPHY_DEMO ? Gates.CAST.filter(c => c.kind === "boss").map(c => c.id) : (Gates.state.defeated || []);
   const drops = ids.map(id => ({ c: Gates.cast(id), drop: Gates.cast(id)?.drop })).filter(x => x.c && x.drop);
@@ -2792,9 +2773,9 @@ function taskPct(t, v){
    the tasks for today") as clean responsive liquid-glass cards, not a plain terminal-style list — each
    with its own stat icon/colour, a progress bar, +/− for incrementable quests, and one tick button that
    fills the whole quest at once (all its reps, or every checklist item) instead of one step at a time. */
-/* Demo: extra Daily Quest cards to preview the layout. Display only (no data-id, so bindToday leaves
-   them alone and they can't be logged); the engine's five-objective cap and saved quests are untouched. */
-const TODAY_DEMO = true;
+/* Browser preview only: sample Daily Quest cards to preview the layout. Display only (no data-id, so bindToday leaves
+   them alone and they can't be logged). Phones never show them; the engine's five-objective cap is untouched. */
+const TODAY_DEMO = BROWSER_PREVIEW;
 const DEMO_QUESTS = [
   { name: "Morning walk", stat: "AGI", value: 18, target: 30, unit: "min" },
   { name: "Read 20 pages", stat: "INT", value: 20, target: 20, unit: "pages" },
@@ -2846,6 +2827,7 @@ const questSchedule = t => {
   if (s.type === "weekdays") return s.days.length === 7 ? "Daily" : s.days.map(d => DAY_NAMES[d]).join(" · ");
   if (s.type === "interval") return `Every ${s.every} days`;
   if (s.type === "perWeek") return `${s.times}× a week`;
+  if (s.type === "repeat") return `${s.times}× every ${s.every} min`;
   if (s.type === "window") return `${s.start}–${s.end}`;
   return "Daily";
 };
@@ -2955,6 +2937,10 @@ function bindToday(){
     const isDone = () => Engine.credit(t, Engine.value(t.id)) >= 1;
     card.querySelector("[data-tick]")?.addEventListener("click", e => {
       e.stopPropagation(); if (isLockedNow(t)) return;
+      if (t.schedule?.type === "repeat") {   // a reminder: the tick adds one, and the minus takes one back
+        if (isDone()) return fx("click");
+        fx("check"); return logAndReact(t, nextValue(t, Engine.value(t.id)), card);
+      }
       const undo = isDone();
       fx(undo ? "click" : "check"); logAndReact(t, undo ? emptyTaskValue(t) : fullTaskValue(t), card);
     });
@@ -3098,7 +3084,7 @@ function react(ev, quiet){
    Top to bottom: your quests, then one quest in the order it is decided: what it is, how it is done, when it is due,
    what it trains, how hard it is, and what it does to today's XP. */
 const FORGE_START = { editId: null, tpl: "", name: "", art: null, type: "count", target: 10, unit: "", items: [{ name: "", target: 10 }],
-  sched: "daily", days: [1, 3, 5], every: 2, times: 3, from: "07:00", to: "08:00", stats: ["INT"], difficulty: "normal", effort: 20,
+  sched: "daily", days: [1, 3, 5], every: 2, times: 3, reps: 10, gap: 40, from: "07:00", to: "08:00", stats: ["INT"], difficulty: "normal", effort: 20,
   origStatMap: null, statsTouched: false };
 const F = structuredClone(FORGE_START);
 /** A fresh quest in the form (not an edit). */
@@ -3112,6 +3098,8 @@ const WHEN_GROUPS = [
     note: "Comes back on a rhythm: every day, every few days, or a number of times a week." },
   { key: "fixed", label: "Fixed time", first: "window", shapes: ["window"],
     note: "Opens at a set time each day and stays locked until then. The closing time isn't enforced yet." },
+  { key: "repeat", label: "Repeating", first: "repeat", shapes: ["repeat"],
+    note: "Reminds you a set number of times a day, a set number of minutes apart, from a start time. Each reminder adds one." },
   { key: "dayBased", label: "Day-based", first: "days", shapes: ["days"],
     note: "Due only on the weekdays you choose." },
 ];
@@ -3131,6 +3119,7 @@ function scheduleOf(f){
   if (f.sched === "days") return { type: "weekdays", days: [...f.days] };
   if (f.sched === "every") return { type: "interval", every: clampInt(f.every, 2, 60, 2) };
   if (f.sched === "perWeek") return { type: "perWeek", times: clampInt(f.times, 1, 6, 3) };
+  if (f.sched === "repeat") return { type: "repeat", times: clampInt(f.reps, 1, 30, 10), every: clampInt(f.gap, 5, 240, 40), start: f.from };
   if (f.sched === "window") return { type: "window", start: f.from, end: f.to };
   return { type: "daily" };
 }
@@ -3139,11 +3128,13 @@ function formSched(s = {}){
   if (s.type === "weekdays") return { sched: "days", days: [...(s.days || [1, 3, 5])] };
   if (s.type === "interval") return { sched: "every", every: s.every || 2 };
   if (s.type === "perWeek") return { sched: "perWeek", times: s.times || 3 };
+  if (s.type === "repeat") return { sched: "repeat", reps: s.times || 10, gap: s.every || 40, from: s.start || "08:00" };
   if (s.type === "window") return { sched: "window", from: s.start || "07:00", to: s.end || "08:00" };
   return { sched: "daily" };
 }
 function forgeSpec(){
-  const m = F.type === "boolean" ? { type: "boolean" }
+  const m = F.sched === "repeat" ? { type: "count", target: clampInt(F.reps, 1, 30, 10), unit: "times", step: 1 }
+    : F.type === "boolean" ? { type: "boolean" }
     : F.type === "checklist" ? { type: "checklist", items: F.items.filter(i => i.name.trim()).map(i => ({ name: i.name.trim(), target: +i.target || 1, step: Math.max(1, Math.round((+i.target || 1) / 3)) })) }
     : { type: F.type, target: +F.target || 1, unit: F.unit || (F.type === "duration" || F.type === "atMost" ? "min" : "x"), step: Math.max(1, Math.round((+F.target || 1) / 4)) };
   // Editing without touching the ability keeps the quest's own weights; otherwise the quest trains one ability.
@@ -3198,6 +3189,7 @@ function whenRows(){
   if (g.key === "recurring") detail = `<div class="opts">${opt(F.sched === "daily", 'data-sched="daily"', "Every day")}${opt(F.sched === "every", 'data-sched="every"', "Every N days")}${opt(F.sched === "perWeek", 'data-sched="perWeek"', "N times a week")}</div>`
     + (F.sched === "every" ? numInline("fEvery", F.every, 2, 60, "days, counted from the day you forge it") : "")
     + (F.sched === "perWeek" ? numInline("fTimes", F.times, 1, 6, "times a week, Monday to Sunday") : "");
+  else if (g.key === "repeat") detail = `${numInline("fReps", F.reps, 1, 30, "reminders a day")}${numInline("fGap", F.gap, 5, 240, "minutes apart")}<label class="fcol"><span class="flabel">Starts</span><input class="in" id="fFrom" type="time" value="${F.from}"></label>`;
   else if (g.key === "fixed") detail = `<div class="fpair times"><label class="fcol"><span class="flabel">Opens</span><input class="in" id="fFrom" type="time" value="${F.from}"></label><label class="fcol"><span class="flabel">Closes</span><input class="in" id="fTo" type="time" value="${F.to}"></label></div>`;
   else detail = `<div class="opts">${DAY_NAMES.map((d, i) => opt(F.days.includes(i), `data-day="${i}"`, d)).join("")}</div>`;
   return frow("", segc(WHEN_GROUPS.map(x => [x.key === g.key, `data-when="${x.key}"`, x.label])))
@@ -3329,6 +3321,8 @@ function bindForge(){
   input("#fTimes", el => F.times = el.value);
   input("#fFrom", el => F.from = el.value);
   input("#fTo", el => F.to = el.value);
+  input("#fReps", el => F.reps = el.value);
+  input("#fGap", el => F.gap = el.value);
   input("[data-item]", el => F.items[+el.dataset.item].name = el.value);
   input("[data-itarget]", el => F.items[+el.dataset.itarget].target = el.value);
   const submitAdd = async () => {
@@ -3369,7 +3363,7 @@ function formHasContent(){
   const sameArr = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   return !!F.name.trim() || !!F.tpl || !!F.art || F.type !== FORGE_START.type || String(F.unit) !== ""
     || num(F.target) !== FORGE_START.target || F.sched !== FORGE_START.sched || !sameArr(F.days, FORGE_START.days)
-    || num(F.every) !== FORGE_START.every || num(F.times) !== FORGE_START.times || F.from !== FORGE_START.from || F.to !== FORGE_START.to
+    || num(F.every) !== FORGE_START.every || num(F.times) !== FORGE_START.times || F.from !== FORGE_START.from || F.to !== FORGE_START.to || num(F.reps) !== FORGE_START.reps || num(F.gap) !== FORGE_START.gap
     || F.difficulty !== FORGE_START.difficulty || num(F.effort) !== FORGE_START.effort || F.statsTouched
     || F.items.length !== FORGE_START.items.length || F.items.some(i => i.name.trim() || num(i.target) !== 10);
 }
@@ -3653,14 +3647,14 @@ function briefHtml(){
    <div class="f"><div class="k">Loot on clear</div><p class="gd">Gold +${Math.round(R.min * .6 * t.lootX)} · Mana +${Math.floor(R.min / 30) * 5 * t.lootX} · ${esc(b.drop)} when its HP reaches 0</p></div>
    <div class="f"><div class="k">Exit</div><p class="gd">${t.retreat ? "Retreat any time (hold 3s). You keep the boss damage and Mana already earned. You lose the clear loot."
       : '<span class="r">No retreat</span> until the timer ends. Calls, maps, banking and the Lantern stay open.'}</p></div>
-   <div class="f"><div class="k">Prototype speed</div><div class="opts">${opt(G.speed === 1, 'data-speed="1"', "Real time")}${opt(G.speed === 60, 'data-speed="60"', "Demo ×60")}</div></div>
+   ${BROWSER_PREVIEW ? `<div class="f"><div class="k">Prototype speed</div><div class="opts">${opt(G.speed === 1, 'data-speed="1"', "Real time")}${opt(G.speed === 60, 'data-speed="60"', "Demo ×60")}</div></div>` : ""}
   </div>${comms("choi", "brief")}`;
 }
 function bindBrief(){
   body.querySelectorAll("[data-rank]").forEach(el => el.onclick = () => { fx("click"); G.rank = el.dataset.rank; setAccent(briefRgb()); portalRgb = briefRgb(); rerender(); });
   body.querySelectorAll("[data-speed]").forEach(el => el.onclick = () => { fx("click"); G.speed = +el.dataset.speed; rerender(); });
 }
-function enterGate(){ Gates.enter(G.type, G.rank, G.speed); reportGate(); show("entered"); }
+function enterGate(){ Gates.enter(G.type, G.rank, BROWSER_PREVIEW ? G.speed : 1); reportGate(); show("entered"); }
 /** Tell the phone about the Gate in progress, so the companion can show its timer and the boss's HP. */
 function reportGate(){
   if (!window.System?.reportGate) return;

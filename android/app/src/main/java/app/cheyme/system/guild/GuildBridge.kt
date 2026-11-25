@@ -21,10 +21,6 @@ class GuildBridge(private val context: Context) {
         .put("today", ledger.today().toString())
         .toString()
 
-    /** Start using Guilds (registers on the next sync). */
-    @JavascriptInterface fun enable() { g.store.put("enabled", "1"); g.kick() }
-    @JavascriptInterface fun syncNow() = g.kick()
-
     @JavascriptInterface fun setCard(json: String) = runCatching { g.setCard(JSONObject(json)) }.isSuccess
     @JavascriptInterface fun create(name: String, colour: String): String = g.createGuild(name.trim().take(24), colour)
     @JavascriptInterface fun join(code: String) = g.join(code)

@@ -295,8 +295,10 @@ class WatcherService : Service(), OverlayController.Listener {
                 && !inCall() && now - WindowAlerts.lastPopupAt(this) >= WindowAlerts.POPUP_GAP_MS
             if (popup) {
                 WindowAlerts.recordPopup(this, now)
-                overlay.show("windowopen", mapOf("name" to o.def.name, "start" to WindowAlerts.clockText(o.def.start),
-                    "end" to WindowAlerts.clockText(o.def.end), "id" to o.def.id))
+                val reminder = o.def.times > 1
+                overlay.show("windowopen", mapOf("name" to if (reminder) "${o.def.name} · ${o.k + 1} of ${o.def.times}" else o.def.name,
+                    "start" to WindowAlerts.clockText((o.def.start + o.k * o.def.every) % 1440),
+                    "end" to if (reminder) "" else WindowAlerts.clockText(o.def.end), "id" to o.def.id))
                 DebugLog.add(this, "Cheyme", "window open: ${o.def.name} (pop-up)")
             } else {
                 WindowAlerts.notify(this, o, loud = power.isInteractive && !inCall())
