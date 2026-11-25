@@ -59,46 +59,57 @@ class CompanionPill(
     }
 
     /**
-     * A quick-action button in the fan, drawn like the icon box in a System window header: a dark
-     * glass square with a thin bright border, cut corners, and a glowing line-art icon.
+     * A quick-action button in the fan: a quiet dark tile with a hairline edge and cut corners, holding one
+     * line icon. The three icons share one 24-unit grid and one stroke, so they weigh the same.
      */
     private inner class FanButton(val kind: String, val action: () -> Unit) : View(context) {
         private val size = dp(40f).toInt()
-        private val glass = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(215, 6, 16, 32) }
-        private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-        private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(236, 7, 13, 24) }
+        private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(1f); color = Color.argb(40, 150, 190, 235) }
+        // Icon ink, in 24-unit space: a 2-unit stroke is 1.5dp at the 18dp icon size.
+        private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = 2f; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+            color = if (kind == "lantern") Color.rgb(255, 170, 80) else Color.rgb(214, 224, 238)
+        }
         private val p = Path()
         init { setOnClickListener { collapse(); action() } }
         override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(size, size)
-        private fun glowStroke(c: Canvas, tint: Int, draw: (Paint) -> Unit) {
-            line.strokeWidth = dp(3.5f); line.color = Color.argb(90, Color.red(tint), Color.green(tint), Color.blue(tint)); draw(line)
-            line.strokeWidth = dp(1.3f); line.color = Color.argb(250, 235, 248, 255); draw(line)
-        }
         override fun onDraw(c: Canvas) {
-            val w = size.toFloat(); val k = dp(6f); val r = w / 2; val s = w * 0.22f
-            val tint = if (kind == "lantern") Color.rgb(255, 170, 80) else Color.rgb(80, 165, 255)
-            // cut-corner square frame
-            p.reset(); p.moveTo(k, dp(2f)); p.lineTo(w - dp(2f), dp(2f)); p.lineTo(w - dp(2f), w - k); p.lineTo(w - k, w - dp(2f))
-            p.lineTo(dp(2f), w - dp(2f)); p.lineTo(dp(2f), k); p.close()
-            c.drawPath(p, glass)
-            glowStroke(c, tint) { c.drawPath(p, it) }
+            val w = size.toFloat(); val k = dp(6f); val i = dp(1f)
+            // cut-corner tile with a hairline edge
+            p.reset(); p.moveTo(k, i); p.lineTo(w - i, i); p.lineTo(w - i, w - k); p.lineTo(w - k, w - i)
+            p.lineTo(i, w - i); p.lineTo(i, k); p.close()
+            c.drawPath(p, fill); c.drawPath(p, edge)
+            // the glyph, drawn on the 24-unit grid centred in the tile
+            val box = dp(18f); val u = box / 24f; val o = (w - box) / 2f
+            c.save(); c.translate(o, o); c.scale(u, u)
             p.reset()
             when (kind) {
-                "quest" -> {   // the Daily Quest list
-                    for (i in 0 until 3) { val y = r - s * 0.6f + i * s * 0.6f
-                        p.moveTo(r - s, y); p.lineTo(r + s * 0.25f, y); p.addRect(r + s * 0.5f, y - s * 0.17f, r + s * 0.84f, y + s * 0.17f, Path.Direction.CW) }
-                    glowStroke(c, tint) { c.drawPath(p, it) }
+                "quest" -> {   // the Daily Quest checklist: one done, one to do
+                    p.moveTo(4.6f, 7.6f); p.lineTo(5.5f, 8.5f); p.lineTo(7.1f, 6.6f)
+                    p.addRoundRect(3f, 5f, 8f, 10f, 1.4f, 1.4f, Path.Direction.CW)
+                    p.moveTo(11.5f, 7.5f); p.lineTo(20.5f, 7.5f)
+                    p.addRoundRect(3f, 13f, 8f, 18f, 1.4f, 1.4f, Path.Direction.CW)
+                    p.moveTo(11.5f, 15.5f); p.lineTo(20.5f, 15.5f)
                 }
-                "lantern" -> {   // line-art flame
-                    p.moveTo(r, r - s * 1.1f); p.cubicTo(r + s, r - s * 0.1f, r + s * 0.8f, r + s, r, r + s)
-                    p.cubicTo(r - s * 0.8f, r + s, r - s, r - s * 0.1f, r, r - s * 1.1f)
-                    glowStroke(c, tint) { c.drawPath(p, it) }
+                "lantern" -> {   // a hanging lantern with its flame
+                    p.moveTo(9.2f, 5.5f); p.cubicTo(9.2f, 2.4f, 14.8f, 2.4f, 14.8f, 5.5f)
+                    p.moveTo(8.5f, 5.5f); p.lineTo(15.5f, 5.5f); p.lineTo(17.5f, 9.5f); p.lineTo(17.5f, 15.5f)
+                    p.lineTo(15.5f, 18.5f); p.lineTo(8.5f, 18.5f); p.lineTo(6.5f, 15.5f); p.lineTo(6.5f, 9.5f); p.close()
+                    p.moveTo(12f, 9.8f); p.cubicTo(13.1f, 11f, 13.6f, 11.9f, 13.6f, 13f)
+                    p.cubicTo(13.6f, 14.2f, 12.9f, 15f, 12f, 15f); p.cubicTo(11.1f, 15f, 10.4f, 14.2f, 10.4f, 13f)
+                    p.cubicTo(10.4f, 11.9f, 10.9f, 11f, 12f, 9.8f); p.close()
                 }
-                else -> {   // the System's "!"
-                    glowStroke(c, tint) { c.drawCircle(r, r, s * 1.05f, it); c.drawLine(r, r - s * 0.55f, r, r + s * 0.15f, it) }
-                    dot.color = Color.rgb(235, 248, 255); c.drawCircle(r, r + s * 0.52f, dp(1.5f), dot)
+                else -> {   // Open Ascend: the launcher's window corners around a climbing chevron
+                    p.moveTo(4f, 9f); p.lineTo(4f, 4f); p.lineTo(9f, 4f)
+                    p.moveTo(15f, 4f); p.lineTo(20f, 4f); p.lineTo(20f, 9f)
+                    p.moveTo(20f, 15f); p.lineTo(20f, 20f); p.lineTo(15f, 20f)
+                    p.moveTo(9f, 20f); p.lineTo(4f, 20f); p.lineTo(4f, 15f)
+                    p.moveTo(8.5f, 13.5f); p.lineTo(12f, 10f); p.lineTo(15.5f, 13.5f)
                 }
             }
+            c.drawPath(p, ink)
+            c.restore()
         }
     }
 

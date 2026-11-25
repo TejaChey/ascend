@@ -14,7 +14,7 @@ import org.json.JSONObject
  * What the in-app System (first-run setup, Settings) can ask of the phone, as window.Setup.*.
  * Only added to the full-app WebView, which has an Activity to open settings screens from.
  */
-class SetupBridge(private val activity: Activity, private val openDev: () -> Unit) {
+class SetupBridge(private val activity: Activity) {
 
     /** Which permissions are granted, as JSON, plus the brand (for the autostart step). */
     @JavascriptInterface fun status(): String = JSONObject()
@@ -51,9 +51,4 @@ class SetupBridge(private val activity: Activity, private val openDev: () -> Uni
     /** Start the Watcher (the part that sees your apps and shows windows over them). */
     @JavascriptInterface fun start() = WatcherService.start(activity)
 
-    /** Developer tools (debug builds): the plain setup and test screen. */
-    @JavascriptInterface fun dev() = activity.runOnUiThread { openDev() }
-
-    /** Fire a test window over whatever app you switch to in the next 5 seconds. */
-    @JavascriptInterface fun test(variant: String) = WatcherService.test(activity, variant)
 }

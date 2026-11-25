@@ -33,12 +33,8 @@ class WatcherService : Service(), OverlayController.Listener {
 
         /** The running Watcher, so the Accessibility service can nudge it. */
         @Volatile var instance: WatcherService? = null
-        const val ACTION_TEST = "app.cheyme.system.TEST"
-        const val EXTRA_VARIANT = "variant"
         private const val CHANNEL = "watcher"
         fun start(ctx: Context) = ctx.startForegroundService(Intent(ctx, WatcherService::class.java))
-        fun test(ctx: Context, variant: String) = ctx.startForegroundService(
-            Intent(ctx, WatcherService::class.java).setAction(ACTION_TEST).putExtra(EXTRA_VARIANT, variant))
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -92,11 +88,6 @@ class WatcherService : Service(), OverlayController.Listener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == WindowAlerts.ACTION_CHECK) handler.post { windowTick(force = true) }
-        if (intent?.action == ACTION_TEST) {
-            // Test pop-up: wait 5s so you can switch to any app first, then appear over it.
-            val v = intent.getStringExtra(EXTRA_VARIANT) ?: "arrived"
-            handler.postDelayed({ overlay.show(v) }, 5000)
-        }
         return START_STICKY
     }
 

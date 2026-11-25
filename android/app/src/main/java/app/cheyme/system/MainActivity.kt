@@ -27,8 +27,6 @@ class MainActivity : Activity() {
     companion object {
         /** Open straight into the System UI (from the Penalty Zone window). Now the default anyway. */
         const val EXTRA_FULL = "full"
-        /** Open the developer screen (permissions, test pop-ups, debug buttons) instead of the System. */
-        const val EXTRA_DEV = "dev"
     }
 
     private var web: WebView? = null
@@ -38,69 +36,9 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Drain.load(this)   // your Drain apps and sites, from Settings
-        // The app opens straight into the System: Status, or the first-run setup. The plain developer
-        // screen is only reachable from Settings → Developer.
-        if (intent?.getBooleanExtra(EXTRA_DEV, false) == true) devScreen()
-        else {
-            if (Permissions.ready(this)) WatcherService.start(this)
-            openFull()
-        }
-    }
-
-    private fun devScreen() {
-        val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 32, 48, 48)
-            setBackgroundColor(Color.rgb(4, 9, 20))
-        }
-        fun title(t: String, size: Float) = TextView(this).apply {
-            text = t; textSize = size; setTextColor(Color.rgb(220, 238, 255)); setPadding(0, 0, 0, 24)
-        }
-        col.addView(title("[ THE SYSTEM ]", 26f))
-        status = title("", 14f).also { col.addView(it) }
-
-        fun btn(label: String, onClick: () -> Unit) = col.addView(Button(this).apply {
-            text = label; isAllCaps = false; setOnClickListener { onClick() }
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = 16 })
-
-        btn("1 · Allow display over other apps") { startActivity(Permissions.overlayIntent(this)) }
-        btn("2 · Allow usage access (to see which app is open)") { startActivity(Permissions.usageIntent()) }
-        btn("3 · Allow notifications") {
-            if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-        }
-        btn("4 · Don't restrict battery") { startActivity(Permissions.batteryIntent(this)) }
-        btn("5 · Allow autostart (${Build.MANUFACTURER})") {
-            Permissions.oemAutostartIntents(this).firstOrNull { it.resolveActivity(packageManager) != null }
-                ?.let { runCatching { startActivity(it) } }
-        }
-        btn("6 · Turn on Accessibility (closes locked apps properly)") { startActivity(Permissions.accessibilityIntent()) }
-        btn("7 · Volume-key shortcut (turn it back on after paying)") {
-            // Opens Cheyme System's own Accessibility page, where the shortcut toggle lives (Android 12+).
-            val details = Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
-                .putExtra(Intent.EXTRA_COMPONENT_NAME, android.content.ComponentName(this, SystemAccessibility::class.java).flattenToString())
-            runCatching { startActivity(details) }.onFailure { startActivity(Permissions.accessibilityIntent()) }
-        }
-        btn("Start the System") { WatcherService.start(this); refresh() }
-        btn("Test pop-up in 5s (switch to any app now)") { WatcherService.test(this, "arrived") }
-        btn("Test level-up in 5s") { WatcherService.test(this, "levelup") }
-        btn("Test Drain gate in 5s") { WatcherService.test(this, "drain") }
-        btn("Open the System") { openFull() }
-        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-            val ledger = ManaLedger(ManaLedger.prefs(this))
-            btn("Debug · set Mana to 1") { ledger.debugSetCrystals(1); refresh() }
-            btn("Debug · enter the Penalty Zone") { ledger.debugPenalty(); refresh() }
-            btn("Debug · clear today's Daily Quest") { ledger.dailyCleared(); refresh() }
-            btn("Debug · reset today") { ledger.debugResetToday(); refresh() }
-        }
-
-        val scroll = ScrollView(this).apply { addView(col); setBackgroundColor(Color.rgb(4, 9, 20)) }
-        // Android 15+ draws apps edge to edge: keep the content clear of the status and navigation bars.
-        ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(0, bars.top, 0, bars.bottom); insets
-        }
-        setContentView(scroll)
-        refresh()
+        // The app opens straight into the System: Status, or the first-run setup.
+        if (Permissions.ready(this)) WatcherService.start(this)
+        openFull()
     }
 
     /** The Guild cache changed (a sync finished, an action was queued): let the page redraw from it. */
@@ -141,6 +79,11 @@ class MainActivity : Activity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
+            // The page is a file:// page, so Chrome treats its images as cross-origin and refuses to upload them to the
+            // Hunter carousels' WebGL textures. Only the app's own bundled files are loaded here, and the origin stays
+            // file://, so saved data is untouched.
+            @Suppress("DEPRECATION")
+            settings.allowUniversalAccessFromFileURLs = true
             webViewClient = WebViewClient()
             // Page errors go to logcat (tag CheymeJS) so on-device problems can be read without screenshots.
             webChromeClient = object : android.webkit.WebChromeClient() {
@@ -155,9 +98,7 @@ class MainActivity : Activity() {
             addJavascriptInterface(Vault(this@MainActivity), "Vault")   // the user's API key, Keystore-encrypted
             addJavascriptInterface(SystemBridge(this@MainActivity), "System")   // Mana, Daily Quest clears
             addJavascriptInterface(app.cheyme.system.guild.GuildBridge(this@MainActivity), "Guild")   // friends, boards, duels (doc 12)
-            addJavascriptInterface(SetupBridge(this@MainActivity) {
-                startActivity(Intent(this@MainActivity, MainActivity::class.java).putExtra(EXTRA_DEV, true))
-            }, "Setup")   // first-run setup and Settings
+            addJavascriptInterface(SetupBridge(this@MainActivity), "Setup")   // first-run setup and Settings
             loadUrl("file:///android_asset/system-window/index.html?app=1")
         }
         this.web = web

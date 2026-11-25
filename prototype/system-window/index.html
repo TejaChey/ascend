@@ -553,6 +553,43 @@ body.firstrun .dock,body.firstrun .pghead{display:none}
 #pgBody .fr-go:disabled{opacity:.4;cursor:default}
 #pgBody .fr-back{min-height:48px;padding:0 12px;border:0;background:none;color:rgb(var(--tint));font:400 17px/22px var(--sys);cursor:pointer}
 
+/* Performance (Android WebView): blur is the costliest thing a frame can do, so only the tab bar keeps it. Cards and
+   chips stay translucent; the small Gate arches in lists stay still (only the featured Gate moves). */
+#pgBody .glasscard,#pgBody .gcard,#pgBody .aibar,#pgBody .segc{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#pgBody .ga-mini,#pgBody .ga-mini *{animation:none!important}
+body.app #page .bg{animation:none}
+/* The info sheet (infoHtml): what a card is, where it stands, and how you get it. Each part sits in its own small block. */
+.ic{display:flex;flex-direction:column;gap:16px;font-family:var(--sys);text-align:left}
+.ic-hero{display:flex;align-items:center;gap:16px}
+.ic-frame{position:relative;flex:none;width:96px;height:96px;display:grid;place-items:center}
+.ic-frame::before,.ic-frame::after{content:"";position:absolute;width:14px;height:14px;border:0 solid rgb(var(--tint));pointer-events:none}
+.ic-frame::before{top:0;left:0;border-top-width:2px;border-left-width:2px}
+.ic-frame::after{right:0;bottom:0;border-right-width:2px;border-bottom-width:2px}
+.ic-frame .por{width:84px;height:84px;border:0;border-radius:50%;background:rgba(118,118,128,.24);box-shadow:none;clip-path:none}
+.ic-stat{display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff}
+.ic-stat b{font:500 36px/1 var(--display)}
+.ic-stat small{font-size:13px;color:rgba(235,235,245,.6)}
+.ic-id{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.ic-kind{margin:0;font-size:14px;line-height:20px;color:rgba(235,235,245,.62)}
+.ic-chip{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;font-size:13px;line-height:18px;background:rgba(255,255,255,.08);color:rgba(235,235,245,.78)}
+.ic-chip.ok{background:rgba(48,209,88,.16);color:rgb(130,236,160)}
+.ic-chip.accent{background:rgba(70,160,255,.2);color:rgb(160,212,255)}
+.ic-chip.warn{background:rgba(255,196,70,.16);color:rgb(255,216,130)}
+.ic-lede{margin:0;font-size:18px;line-height:1.45;color:#fff}
+.ic-bar{display:flex;flex-direction:column;gap:8px}
+.ic-barn{display:flex;justify-content:space-between;font-size:14px;color:rgba(235,235,245,.62);font-variant-numeric:tabular-nums}
+.ic-bar i{position:relative;display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1)}
+.ic-bar i::before{content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--f) * 100%);border-radius:3px;background:rgb(255,69,58)}
+.ic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.ic-tile{display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.ic-tile.wide{grid-column:1 / -1}
+.ic-tile span{font-size:13px;line-height:18px;color:rgba(235,235,245,.6)}
+.ic-tile b{font-size:16px;line-height:22px;font-weight:500;color:#fff;overflow-wrap:anywhere}
+.ic-note{padding:12px 14px;border-radius:0;border-left:2px solid rgb(70,160,255);background:rgba(70,160,255,.08)}
+.ic-note > span{display:block;font-size:13px;line-height:18px;color:rgba(235,235,245,.6)}
+.ic-note p{margin:4px 0 0;font-size:16px;line-height:1.5;color:#fff}
+@media (max-width:360px){.ic-hero{gap:12px}.ic-frame{width:84px;height:84px}.ic-frame .por{width:74px;height:74px}.ic-lede{font-size:16px}}
+
 /* The Hunter card (heroHtml): a System window's ID sheet. The portrait is the one bright thing, framed in the System's
    corner brackets; the System speaks in brackets; the XP gauge is segmented like a status bar. The entrance plays once per
    visit to the page (heroPlayed); the card is still otherwise. --hp is the guild's colour (blue without one). */
@@ -1887,8 +1924,12 @@ const later = (fn, ms) => timers.push(setTimeout(fn, ms));
    innerHTML-swap lifecycle — it must be torn down explicitly before any page's HTML is replaced,
    or it keeps animating a detached canvas forever. */
 let carouselHandle = [];
+let carouselWaiting = [];   // observers for carousels not yet scrolled into view
 let hunterGen = 0;   // bumped on every Hunter (re)render so a late-resolving image-load mount can tell it's stale
-function teardownCarousel(){ carouselHandle.forEach(h => { try { h.destroy(); } catch {} }); carouselHandle = []; }
+function teardownCarousel(){
+  carouselHandle.forEach(h => { try { h.destroy(); } catch {} }); carouselHandle = [];
+  carouselWaiting.forEach(io => io.disconnect()); carouselWaiting = [];
+}
 
 function charify(el){
   // wrap every visible character in a span so it can "light up" as it types
@@ -3027,7 +3068,7 @@ function bindHunterPage(){
     if (el && typeof WarpCarousel !== "undefined") carouselHandle.push(WarpCarousel.mount(el, opts));
   };
   const statCards = statWarpCards();
-  mountIfCurrent("statsWarp", {
+  setTimeout(() => mountIfCurrent("statsWarp", {
     cards: statCards, onTap: i => openInfo(statCards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, ambient: false, halo: false, spread: 0.85, adjustable: true,
     // Repaint just the one card that changed (setCardData) instead of rerender()'s full page
     // teardown/remount — that kept recreating all three WebGL contexts and resetting drag position
@@ -3039,11 +3080,21 @@ function bindHunterPage(){
       carouselHandle[0]?.setCardData(i, statWarpCard(s));
       const head = document.getElementById("statsHead"); if (head) head.textContent = statsHeadText();
     },
-  });
-  armyWarpCards().then(cards => mountIfCurrent("armyWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, spread: 0.85, halo: false }));
-  bossWarpCards().then(cards => mountIfCurrent("bossWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, spread: 0.85, halo: false }));
+  }), 40);
+  // Each carousel creates its own WebGL context, which is the slow part of entering this page. They mount one after
+  // another, a frame apart, so no single frame has to build all of them (the frame that did was over 100 ms).
+  // A carousel mounts once it scrolls near the screen, so entering the page only builds the one you can see.
+  const whenInView = (id, mount) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") return mount();
+    const io = new IntersectionObserver(ents => { if (ents.some(e => e.isIntersecting)) { io.disconnect(); mount(); } }, { rootMargin: "160px 0px" });
+    carouselWaiting.push(io); io.observe(el);
+  };
+  armyWarpCards().then(cards => whenInView("armyWarp", () => mountIfCurrent("armyWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, spread: 0.85, halo: false })));
+  bossWarpCards().then(cards => whenInView("bossWarp", () => mountIfCurrent("bossWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, spread: 0.85, halo: false })));
   if (document.getElementById("trophyWarp")) trophyWarpCards().then(cards => {
-    if (cards.length) mountIfCurrent("trophyWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, spread: 0.85, halo: false });
+    if (cards.length) whenInView("trophyWarp", () => mountIfCurrent("trophyWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, spread: 0.85, halo: false }));
   });
 }
 
@@ -3884,36 +3935,51 @@ const STAT_INFO = {
   INT: "Learning and planning. Grows from quests tagged to intelligence, like study, reading and planning.",
   SEN: "Awareness. Grows from quests tagged to sense, like reflection, journaling and noticing.",
 };
-function infoRows(rows){
-  return `<div class="group">${rows.map(([k, v]) => `<div class="lrow"><div class="lt"><div class="ln">${esc(k)}</div><div class="ls">${esc(v)}</div></div></div>`).join("")}</div>`;
+const TIER_NAME = { boss: "Boss tier", mid: "Mid tier", low: "Low tier" };
+/* The info sheet: what the card is, where it stands, and how you get it. Each part is its own block. */
+function infoSheet({ art, kind, status, tone, lede, bar = "", tiles = [], note = null }){
+  return `<div class="ic">
+    <div class="ic-hero">${art}<div class="ic-id"><p class="ic-kind">${esc(kind)}</p><span class="ic-chip ${tone}">${esc(status)}</span></div></div>
+    <p class="ic-lede">${esc(lede)}</p>
+    ${bar}
+    ${tiles.length ? `<div class="ic-grid">${tiles.join("")}</div>` : ""}
+    ${note ? `<div class="ic-note"><span>${esc(note[0])}</span><p>${esc(note[1])}</p></div>` : ""}
+  </div>`;
 }
+const icTile = (label, value, wide = false) => `<div class="ic-tile${wide ? " wide" : ""}"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
 function infoHtml(){
   const it = infoItem; if (!it) return "";
   if (it.kind === "stat"){
     const fp = Engine.state.player.freePoints, feeder = statFeederName(it.stat);
-    return `<p class="center">${esc(STAT_INFO[it.stat])}</p>${infoRows([
-      ["Current", `Level ${Engine.displayStat(it.stat)}`],
-      ["Fed by", feeder || "No active quest yet"],
-      ["Free points", fp ? `${fp} to spend with +` : "None right now"],
-    ])}`;
+    return infoSheet({
+      art: `<div class="ic-frame"><div class="ic-stat"><b>${Engine.displayStat(it.stat)}</b><small>${esc(it.stat)}</small></div></div>`,
+      kind: "Stat", status: fp ? `${fp} points to spend` : "Nothing to spend", tone: fp ? "accent" : "",
+      lede: STAT_INFO[it.stat] || "",
+      tiles: [icTile("Fed by", feeder || "No active quest yet", true), icTile("Free points", fp ? `${fp} to spend with +` : "None right now")],
+    });
   }
   const c = Gates.cast(it.id); if (!c) return "";
+  const art = `<div class="ic-frame">${por(c, null, "")}</div>`;
   if (c.kind === "shadow"){
     const from = Gates.cast(c.from), got = known(c);
-    return `<p class="center">${esc(c.represents)}</p>${infoRows([
-      ["Status", got ? "Achieved · extracted" : "Not extracted yet"],
-      ["Earned by", from ? `Defeat ${from.name}` : c.unlock],
-      ["Passive", c.passive],
-    ])}`;
+    return infoSheet({
+      art, kind: `Shadow · ${TIER_NAME[c.tier] || "Shadow"}`,
+      status: got ? "Extracted" : "Not extracted yet", tone: got ? "ok" : "",
+      lede: c.represents || "",
+      tiles: [icTile("Earned by", from ? `Defeat ${from.name}` : (c.unlock || "Keep going"), true)],
+      note: c.passive ? ["Passive", c.passive] : null,
+    });
   }
   const dead = Gates.state.defeated.includes(c.id);
-  const status = dead ? "Achieved · defeated" : Gates.nextBoss().id === c.id ? "Next up"
-    : (Gates.state.damage[c.id] || 0) > 0 ? "In progress" : "Not yet";
-  const rows = [["Status", status]];
-  if (c.hp) rows.push(["HP", `${Gates.bossHp(c)} / ${c.hp}`]);
-  if (c.metric) rows.push(["Beat it by", c.metric]);
-  if (c.drop) rows.push(["Reward", c.drop]);
-  return `<p class="center">${esc(c.represents)}</p>${infoRows(rows)}`;
+  const [status, tone] = dead ? ["Defeated", "ok"] : Gates.nextBoss().id === c.id ? ["Next up", "accent"]
+    : (Gates.state.damage[c.id] || 0) > 0 ? ["In progress", "warn"] : ["Not yet", ""];
+  const bar = c.hp ? `<div class="ic-bar"><div class="ic-barn"><span>HP left</span><span>${Gates.bossHp(c)} / ${c.hp}</span></div>
+      <i style="--f:${(Gates.bossHp(c) / c.hp).toFixed(3)}"></i></div>` : "";
+  const tiles = [];
+  if (c.metric) tiles.push(icTile("Beat it by", c.metric, true));
+  if (c.drop) tiles.push(icTile("Reward", c.drop, true));
+  return infoSheet({ art, kind: "Boss", status, tone, lede: c.represents || "", bar, tiles,
+    note: c.minion ? ["Minion", c.minion] : null });
 }
 
 /* Drain apps and sites: your Contract. Adding is instant; removing takes 72 hours (the Ratchet). */
@@ -3968,8 +4034,6 @@ const setChip = (on, attrs, label) => `<button type="button" class="set-chip${on
 function settingsHtml(){
   const c = AI.config, p = AI.PRESETS[c.provider];
   const arrival = window.System?.arrival;
-  // Developer tools: the browser build, or a debuggable install. The friends release is not debuggable, so it doesn't get them.
-  const devTools = !window.Setup || (() => { try { return !!JSON.parse(Setup.status()).debug; } catch { return false; } })();
   const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
   const sections = [
     setSec("Player", setGroup([
@@ -3997,14 +4061,6 @@ function settingsHtml(){
       `<label class="set-row tap"><span class="set-l set-blue">Import</span><input type="file" id="sImp" accept="application/json,.json" hidden></label>`
     ]), "Quests, food, Gates and settings live only on this device. Export saves them as a file you own. The API key is never included."),
     window.Setup ? setSec("The System's sight", setGroup([setTap("sSetup", "Permissions")])) : "",
-    devTools ? setSec("Developer", `<details class="set-group set-dev">
-        <summary class="set-row tap"><span class="set-l">Preview windows</span><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></summary>
-        <p class="set-foot">[Preview any window.]</p>
-        <div class="set-chips wrap">${PREVIEW.map(k => setChip(false, `data-preview="${k}"`, V[k].label || k)).join("")}</div>
-        ${window.Setup ? `<p class="set-foot">[Over another app, in 5 seconds:]</p>
-          <div class="set-chips wrap">${["drain", "pzone", "levelup", "quest"].map(k => setChip(false, `data-test="${k}"`, V[k].label || k)).join("")}</div>
-          ${(() => { try { return JSON.parse(Setup.status()).debug; } catch { return false; } })() ? `<div class="set-chips wrap">${setChip(false, 'id="sDev"', "Developer screen")}</div>` : ""}` : ""}
-      </details>`) : "",
   ];
   return `<div class="scroll">${sections.filter(Boolean).join("")}<p class="set-foot" id="sMsg" style="text-align:center;margin-top:0">${esc(sMsg)}</p></div>`;
 }
@@ -4072,9 +4128,6 @@ function bindSettings(){
   $("sAi").onclick = () => { fx("click"); aiBack = "settings"; close(() => show("ailink")); };
   $("sForget")?.addEventListener("click", () => { AI.forget(); sMsg = "[Key removed from this device.]"; fx("check"); rerender(); });
   body.querySelectorAll("[data-t]").forEach(el => el.onclick = () => { if (el.dataset.t === "sound") A.on = !A.on; else H.on = !H.on; fx("click"); rerender(); });
-  body.querySelectorAll("[data-preview]").forEach(el => el.onclick = () => { fx("click"); close(() => show(el.dataset.preview)); });
-  body.querySelectorAll("[data-test]").forEach(el => el.onclick = () => { Setup.test(el.dataset.test); sMsg = "[Switch to any app: the window appears in 5 seconds.]"; rerender(); });
-  $("sDev")?.addEventListener("click", () => Setup.dev());
   $("sSetup")?.addEventListener("click", () => { fx("click"); close(() => show("setup")); });
   $("sExp").onclick = exportData;
   $("sImp").onchange = e => e.target.files[0] && importData(e.target.files[0]);
@@ -4370,9 +4423,6 @@ document.querySelectorAll(".nav").forEach(b => b.onclick = () => {
 // "I'm not okay": always reachable, from every page and every window (bug fix 2026-11-23: this
 // lost its handler when the app moved onto pages in 98bc364, and nothing reconnected it).
 document.getElementById("lanternBtn").onclick = () => { fx("click"); lightLantern(); };
-// Developer previews (Settings): every window, including the ones that appear over other apps.
-const PREVIEW = ["arise", "drain", "encounter", "passend", "pzone", "mana", "secret", "player", "arrived", "penalty", "levelup", "forge", "fuel", "body", "lantern",
-  "firstrun", "intro1", "onboardQuests", "onboardDrain", "onboardDemo"];
 const setupDone = () => { try { return localStorage.getItem("cheyme.setup") === "1"; } catch { return false; } };
 
 const OVERLAY = param("overlay") === "1";

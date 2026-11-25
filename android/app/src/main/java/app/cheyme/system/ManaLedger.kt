@@ -228,9 +228,6 @@ class ManaLedger(
     fun markArrived() = store.putString("arrivedDay", today().toString())
 
     /** Debug builds only: jump to a state so the wall and the Penalty Zone can be tried without waiting a day. */
-    fun debugSetCrystals(n: Int) { rollover(); spentSeconds = (allowance + earned - n).coerceAtLeast(0) * 60L }
-    fun debugPenalty() { rollover(); penalty = true; clearedToday = false }
-    fun debugResetToday() { rollover(); spentSeconds = 0; earned = 0; penalty = false; clearedToday = false }
 
     /* ---------- the day log (doc 12): what each past day was, for the Guild board ---------- */
 
