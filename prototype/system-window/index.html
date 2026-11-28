@@ -1633,6 +1633,9 @@ const V = {
     bigcheck: () => !!lastLoot?.cleared, html: gclearHtml,
     voice: () => lastLoot?.defeated ? lastLoot.boss : null, voiceAt: 1900,   // the boss's voice as it falls
     buttons: () => shadowOf(lastLoot) ? [["Extract the shadow", () => show("arise")]] : [["Gates", () => show("gates")], ["Codex", () => show("codex")]] },
+  gaway: { hidden: true, title: "NOTIFICATION", accent: () => rk(lastLoot?.rank || "D"), sfx: () => lastLoot?.cleared ? "complete" : "close",
+    bigcheck: () => !!lastLoot?.cleared, html: gawayHtml,
+    buttons: () => shadowOf(lastLoot) ? [["Extract the shadow", () => show("arise")]] : [["Gates", () => show("gates")], ["Codex", () => show("codex")]] },
   arise: { label: "Arise (new shadow)", title: "NOTIFICATION", accent: [150,90,255], sfx: "arise", burst: "arise",
     voice: () => (shadowOf(lastLoot) || Gates.cast("s-igris")).id, voiceAt: 3000,
     html: () => { const c = shadowOf(lastLoot) || Gates.cast("s-igris");
@@ -1717,7 +1720,7 @@ const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", 
    now its own nav tab instead of grouping under it. Anything that used to land on the old quest tab
    (the daily-quest sub-flows and notifications) highlights Today now, since that's where the list lives. */
 const TAB = k => ({ quest: "status", routine: "status", acquired: "status", clear: "status", returned: "status", brief: "gates", entered: "gates",
-  dungeon: "gates", gclear: "gates", codex: "hunter", info: "hunter", settings: "hunter", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
+  dungeon: "gates", gclear: "gates", gaway: "gates", codex: "hunter", info: "hunter", settings: "hunter", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
 /* The glass pill sits under the active tab. The bar and the names grow and shrink, so the pill is followed
    frame by frame while they move. It bounces when it lands on a new tab and leaves dust behind it. */
 let navFollowRaf = 0, navCur = null;
@@ -1863,6 +1866,7 @@ function syncWindowAlerts(){
 }
 function showPage(key, keep = false){
   syncWindowAlerts();
+  settleGate();                              // a Gate that ended while away is paid before the page draws its Mana
   const same = keep || key === pageKey;
   if (!same && key === "firstrun") FR.step = 0;
   if (!same && key === "hunter") heroPlayed = false;   // the card plays its entrance each time the page is opened
@@ -1870,6 +1874,7 @@ function showPage(key, keep = false){
   const v = V[key], val = x => typeof x === "function" ? x() : x;
   cur = key; pageKey = key;
   timers.forEach(clearTimeout); timers = [];
+  if (gawayDue) later(showGaway, 400);      // after the page has drawn, the window says what was paid
   document.body.classList.add("paged");
   document.body.classList.toggle("firstrun", key === "firstrun");
   document.body.classList.toggle("lanternpage", key === "lantern");   // warm, quiet, no game art
@@ -3798,7 +3803,7 @@ function briefHtml(){
    <div class="f"><div class="k">Sealed inside</div>${drainApps().map(app => `<span class="seal">${esc(app)} · ${esc(Gates.guardFor(app).minion)}</span>`).join("")}</div>
    <div class="f"><div class="k">Boss</div><div class="boss">${por(b, briefRgb())}<div class="gt"><div class="gn">${esc(b.name)}</div><div class="gd">${esc(b.represents)}</div>
      <div class="hp"><i style="width:${hp / b.hp * 100}%"></i></div><div class="gd">HP ${hp}/${b.hp} · this Gate deals up to −${Math.max(0, dmg)}${b.fight === "metric" ? " · only its real metric can finish it" : ""}</div></div></div></div>
-   <div class="f"><div class="k">Loot on clear</div><p class="gd">Gold +${Math.round(R.min * .6 * t.lootX)} · Mana +${Math.floor(R.min / 30) * 5 * t.lootX} · ${esc(b.drop)} when its HP reaches 0</p></div>
+   <div class="f"><div class="k">Loot on clear</div><p class="gd">Gold +${Math.round(R.min * .6 * t.lootX)} · ${manaLootLine(Gates.RANK_MANA[G.rank] * t.lootX)} · ${esc(b.drop)} when its HP reaches 0</p></div>
    <div class="f"><div class="k">Exit</div><p class="gd">${t.retreat ? "Retreat any time (hold 3s). You keep the boss damage your trials earned and the Mana. You lose the clear loot."
       : '<span class="r">No retreat</span> until the timer ends. Calls, maps, banking and the Lantern stay open.'}</p></div>
    ${BROWSER_PREVIEW ? `<div class="f"><div class="k">Prototype speed</div><div class="opts">${opt(G.speed === 1, 'data-speed="1"', "Real time")}${opt(G.speed === 60, 'data-speed="60"', "Demo ×60")}</div></div>` : ""}
@@ -3945,6 +3950,7 @@ function encounterHtml(){
     <p class="center dim">“${esc(boss.lines.encounter)}”</p>`;
 }
 
+function gawayHtml(){ return `<p class="center">[The Gate closed while you were away.]</p>` + gclearHtml(); }
 // The shadow a defeated boss leaves behind (Igris → Igris, Kargalgan → Tusk, the Ant King → Beru).
 const shadowOf = L => L?.defeated ? Gates.CAST.find(c => c.kind === "shadow" && c.from === L.boss) : null;
 function gclearHtml(){
@@ -3955,7 +3961,7 @@ function gclearHtml(){
   return (L.cleared ? `<p class="center">[Dungeon <em>cleared</em>.]</p>`
       : `<p class="center">[${L.timedOut ? "The time ran out before every trial was done." : "You retreated from the Gate."}]</p>`) +
     `<div style="margin:.5em 0">${row("TIME", L.mins + " min")}${row("DAMAGE · " + esc(b.name.toUpperCase()), `<span class="g">−${L.damage}</span>`)}
-      ${row("MANA", `<span class="g">+${L.mana}</span>`)}${row("GOLD", L.gold ? `<span class="g">+${L.gold}</span>` : "0")}</div>` +
+      ${row("MANA", L.manaAsked > L.mana ? `<span class="g">+${L.mana}</span> of ${L.manaAsked} (today's extra Mana is full)` : `<span class="g">+${L.mana}</span>`)}${row("GOLD", L.gold ? `<span class="g">+${L.gold}</span>` : "0")}</div>` +
     trials +
     (L.cleared ? "" : `<p class="center dim">[Kept: the damage your trials earned, and the Mana. Lost: the clear loot.]</p>`) +
     (L.defeated ? `<p class="center g">[${esc(b.name)} has been defeated.]</p><p class="center">[Acquired: <em>${esc(L.drop)}</em>]</p>` : "") +
@@ -4460,7 +4466,7 @@ function finishFirstRun(){
   show("status");
 }
 /* The app came back to the front (e.g. from a settings screen): refresh the setup ticks. */
-window.systemResume = () => { publishCard(); if (cur === "setup" || cur === "settings" || cur === "guild" || cur === "firstrun") rerender(); if (!claimRaids()) guildAlert(); };
+window.systemResume = () => { publishCard(); if (cur === "setup" || cur === "settings" || cur === "guild" || cur === "firstrun") rerender(); if (!claimRaids()) guildAlert(); settleGate(); showGaway(); };
 /* Android Back: close the window back to Status; at Status, let the app go to the background. */
 window.systemBack = () => {
   if (state.visible && !["intro1", "intro2", "intro3", "setup", "secret", "player", "onboardQuests", "onboardDrain", "onboardDemo"].includes(cur)) { close(); return true; }
@@ -4548,7 +4554,22 @@ function reentryCheck(t){
 
 /** Gate loot goes into the phone's ledger when there is one. */
 // The Gate is over: clear the companion's timer, then bank the Mana.
-function bank(loot){ reportGate(); if (loot?.mana && window.System) loot.mana = System.earn(loot.mana); return loot; }
+function bank(loot){ reportGate(); if (loot?.mana && window.System){ loot.manaAsked = loot.mana; loot.mana = System.earn(loot.mana); } return loot; }
+/* A Gate whose time ran out while the app was closed or on another page is paid here, once: finish() clears it,
+   so a second call finds nothing. The window that says so opens with showGaway(). */
+let gawayDue = false;
+function settleGate(){
+  if (!Gates.state.active || Gates.remainingMs() > 0) return;
+  const loot = Gates.tick(); if (!loot) return;
+  lastLoot = bank(loot); gawayDue = true;
+}
+function showGaway(){ if (gawayDue){ gawayDue = false; show("gaway"); } }
+/** The Mana line of a Gate's loot: what it pays, and how much of today's extra Mana is left (the phone's cap). */
+function manaLootLine(mana){
+  const room = window.System?.earnRoom?.();
+  if (typeof room !== "number") return `Mana +${mana}`;
+  return room > 0 ? `Mana +${mana} (you can earn ${room} more today)` : `Mana +0 today: you've reached today's extra Mana (resets at 04:00)`;
+}
 
 function bridge(action){
   if (window.Android && Android[action]) Android[action]();
@@ -4893,6 +4914,7 @@ if (param("styleguide") === "1") {
   renderStyleguide();
 } else {
 seed();
+settleGate();                                // a Gate that ended while the app was closed (the status page opens after this)
 if (OVERLAY){
   // Opened by the Android overlay service on top of another app: no dock, no gate, transparent page.
   document.body.classList.add("overlay"); document.getElementById("gate").remove();

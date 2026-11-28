@@ -21,7 +21,15 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
     }
 
     /** Mana loot from a Gate. Returns how much was actually added after the daily cap. */
-    @JavascriptInterface fun earn(amount: Int): Int = ledger.earn(amount)
+    @JavascriptInterface fun earn(amount: Int): Int {
+        val room = ledger.earnRoom()
+        val paid = ledger.earn(amount)
+        DebugLog.add(context, "Mana", "earn asked=$amount paid=$paid room=$room")
+        return paid
+    }
+
+    /** Extra Mana still allowed today (the daily cap, minus what was already earned). */
+    @JavascriptInterface fun earnRoom(): Int = ledger.earnRoom()
 
     /** The window quests and which are done today (docs/05 §1.2). The phone pops each window up when it opens. */
     @JavascriptInterface fun setWindowAlerts(json: String) = WindowAlerts.save(context, json)

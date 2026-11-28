@@ -15,6 +15,9 @@ const Gates = (() => {
     S: { min: 120, rgb: [255, 236, 190] },
   };
   const RED = [255, 60, 80];
+  /* Mana for a clear, by rank (docs/15 T04b): every rank pays, short ones too. Times the type's lootX.
+     A retreat pays the share of this table that its trials finished. */
+  const RANK_MANA = { E: 3, D: 5, C: 8, B: 10, A: 15, S: 20 };
 
   const TYPES = {
     instant: { name: "Instant Dungeon", canon: "Dungeon Key · ch 12", retreat: true, lootX: 1,
@@ -223,14 +226,15 @@ const Gates = (() => {
   function finish(cleared){
     const a = st.active; if (!a) return null;
     const x = TYPES[a.type].lootX || 1, mins = Math.floor(elapsedMin(a));
-    const blocks = Math.floor(mins / 30);          // +5 Mana per whole 30 minutes, cleared or not
     // Boss damage is what the trials earned: the rank's minutes times the share done, at half strength for a focus-only Gate.
     const completion = a.trials.reduce((s, t) => s + trialFrac(t, a), 0) / a.trials.length;
     const focusOnly = a.trials.every(t => t.kind === "focus");
     const b = cast(a.boss);
     st.damage[a.boss] = Math.min(woundCap(b), (st.damage[a.boss] || 0) + Math.round(RANKS[a.rank].min * completion * x * (focusOnly ? 0.5 : 1)));
     const trials = a.trials.map(t => ({ ...t, value: trialValue(t, a), done: trialFrac(t, a) >= 1 }));
-    const loot = { cleared, mins, mana: blocks * 5 * x, gold: cleared ? Math.round(a.min * 0.6 * x) : 0, damage: (st.damage[a.boss] || 0) - a.dmg0, boss: a.boss, rank: a.rank, drop: null, trials };
+    // Mana: the rank's table for a clear; a retreat keeps the share its trials finished.
+    const mana = Math.round(RANK_MANA[a.rank] * x * (cleared ? 1 : completion));
+    const loot = { cleared, mins, mana, gold: cleared ? Math.round(a.min * 0.6 * x) : 0, damage: (st.damage[a.boss] || 0) - a.dmg0, boss: a.boss, rank: a.rank, drop: null, trials };
     if (cleared && b.hp && bossHp(b) <= 0 && !st.defeated.includes(b.id)){ st.defeated.push(b.id); loot.drop = b.drop; loot.defeated = true; }
     st.mana += loot.mana; st.gold += loot.gold;
     cleared ? st.clears++ : st.retreats++;
@@ -252,7 +256,7 @@ const Gates = (() => {
   /** A boss defeated elsewhere (a Guild Raid): marks it defeated so its shadow becomes known. True if it was new. */
   function claim(id){ if (st.defeated.includes(id)) return false; st.defeated.push(id); save(); return true; }
   function reset(){ st = blank(); save(); }
-  return { RANKS, RED, TYPES, CAST, DRAIN, guardFor, cast, get state(){ return st; }, claim, reload(){ st = load(); }, nextBoss, bossHp, woundCap,
+  return { RANKS, RANK_MANA, RED, TYPES, CAST, DRAIN, guardFor, cast, get state(){ return st; }, claim, reload(){ st = load(); }, nextBoss, bossHp, woundCap,
            enter, tick, finish, retreat, encounter, elapsedMin, remainingMs,
            buildTrials, logTrial, trialState, TRIAL_COUNT,
            passesToday, holdMs, issuePass, endPass, reset, KEY };

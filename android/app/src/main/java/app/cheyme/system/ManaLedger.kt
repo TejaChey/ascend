@@ -124,11 +124,12 @@ class ManaLedger(
         spentSeconds += seconds * costPerMinute
     }
 
+    /** Extra crystals still allowed today: what [earn] can add before the day's cap (half the allowance). */
+    fun earnRoom(): Int { rollover(); return maxOf(0, allowance / 2 - earned) }
+
     /** Extra crystals (Gate loot, push-ups…), capped at half the allowance per day. */
     fun earn(amount: Int): Int {
-        rollover()
-        val room = allowance / 2 - earned
-        val add = amount.coerceIn(0, maxOf(0, room))
+        val add = amount.coerceIn(0, earnRoom())
         earned += add
         return add
     }

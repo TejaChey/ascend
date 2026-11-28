@@ -211,3 +211,54 @@ test("an old save can be retreated from, and gets a boss if it had none", () => 
   assert.equal(loot.boss, "raikan");
   assert.equal(loot.damage, 3, "five of 25 minutes is a fifth: 2.5 at half strength, rounded");
 });
+
+/* ---------- T04b: Gate rewards always arrive, and say what they are ---------- */
+
+test("every rank's clear pays its Mana from the table: E 3, D 5, C 8, B 10, A 15, S 20", () => {
+  const Gates = load();
+  const table = { E: 3, D: 5, C: 8, B: 10, A: 15, S: 20 };
+  assert.deepEqual(plain(Gates.RANK_MANA), table);
+  for (const rank of Object.keys(table)) {
+    Gates.enter("instant", rank, 1, [pushups]);
+    const { loot } = Gates.logTrial(0, 90);
+    assert.equal(loot.cleared, true, `${rank} clears`);
+    assert.equal(loot.mana, table[rank], `${rank} pays ${table[rank]}`);
+  }
+  assert.equal(Gates.state.mana, 32 + 3 + 5 + 8 + 10 + 15 + 20, "each clear is banked");
+});
+
+test("an E-rank clear pays 3 Mana, the short Gate that used to pay nothing", () => {
+  const Gates = load();
+  Gates.enter("instant", "E", 1, [pushups]);
+  const { loot } = Gates.logTrial(0, 90);
+  assert.equal(loot.mana, 3);
+});
+
+test("a retreat at half completion pays half the rank's Mana", () => {
+  const Gates = load();
+  Gates.enter("instant", "C", 1, [pushups]);       // one trial, 45 of 90 done
+  Gates.logTrial(0, 45);
+  const loot = Gates.retreat();
+  assert.equal(loot.cleared, false);
+  assert.equal(loot.mana, 4, "half of C's 8");
+  assert.equal(Gates.state.mana, 32 + 4);
+});
+
+test("a Gate whose time ran out while the app was closed pays once, on the next load", () => {
+  const Gates = load();
+  Gates.enter("instant", "E", 1, [pushups]);
+  Gates.logTrial(0, 45);                           // half done
+  startedAgo(Gates, 16);                           // the 15-minute box ended while the app was closed
+  // The app comes back: the save is read from the device, as settleGate does on start-up.
+  const back = load(JSON.parse(JSON.stringify(Gates.state)));
+  assert.ok(back.remainingMs() <= 0, "the time box is over");
+  const loot = back.tick();
+  assert.equal(loot.timedOut, true);
+  assert.equal(loot.mana, 2, "half of E's 3, rounded");
+  assert.equal(back.tick(), null, "a second settle finds no Gate");
+  assert.equal(back.state.mana, 32 + 2);
+  // Another start, or another page open, reads the same save: still nothing to pay.
+  const again = load(JSON.parse(JSON.stringify(back.state)));
+  assert.equal(again.tick(), null);
+  assert.equal(again.state.mana, 34, "never paid twice");
+});

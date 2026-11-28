@@ -69,6 +69,15 @@ class ManaLedgerTest {
         assertEquals(135, ledger.crystals)
     }
 
+    @Test fun `the room left under the cap is shown, and earning fills it`() {
+        ledger.rollover()
+        assertEquals(45, ledger.earnRoom())
+        assertEquals(40, ledger.earn(40))
+        assertEquals(5, ledger.earnRoom())              // 45 cap, 40 already earned
+        assertEquals(5, ledger.earn(10))                // only the 5 that is left
+        assertEquals(0, ledger.earnRoom())
+    }
+
     @Test fun `install day is free, a missed day after that brings the Penalty Zone`() {
         ledger.rollover()                               // day 1, not cleared
         now = at(2026, 11, 4, 10, 0)
