@@ -1404,6 +1404,10 @@ body.lanternpage #page .shade{opacity:.3}
 body.overlay{background:transparent;--dock-h:0px}
 body.overlay .dock,body.overlay #appbg{display:none}
 body.overlay #stage{inset:0}
+/* Over another app (the companion pill), a long window such as the Lantern page fits the screen and scrolls inside. */
+body.overlay #win .panel{display:flex;flex-direction:column;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
+body.overlay #win .panel>.body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body.overlay #win .panel>.hdr,body.overlay #win .panel>.actions{flex:none}
 @media (prefers-reduced-motion:reduce){#win.on{animation:none;opacity:1}}
 @keyframes sysFade{from{opacity:0}to{opacity:1}}
 /* ---------- T13: the Gate style (ornate red). Near-black ground with crimson smoke, a rounded red frame, chevron
@@ -2167,7 +2171,7 @@ const V = {
     buttons: () => [["Start", () => { if (window.Setup?.test) Setup.test("drain"); show("arrived"); }],
                      ["Skip for now", () => show("arrived")]] },
   lantern: { label: "Lantern", title: "THE LANTERN", accent: [10,132,255], noType: true, calm: true,
-    html: () => OVERLAY ? lanternHtml() : lanternPageHtml(), after: bindLantern,
+    html: lanternPageHtml, after: bindLantern,   // the same page in the app and in the companion pill
     buttons: () => OVERLAY ? [["Close", () => null]] : [] },   // a page needs no Close: the tab bar is right there
   returned: { hidden: true, title: "NOTIFICATION", accent: [48,190,255], sfx: "complete", bigcheck: true,
     html: () => `<p class="center">[Re-entry Quest: <em>complete</em>.]</p><p class="center">[The door reopens.]</p>
@@ -2533,6 +2537,7 @@ function show(key){
   appbg.classList.toggle("on", !!val(v.overApp));
   const bc = val(v.bigcheck);
   titleEl.textContent = val(v.title); body.innerHTML = val(v.html); actions.innerHTML = ""; big.className = bc ? "bigcheck slot" : "bigcheck";
+  document.body.classList.toggle("lanternpage", v === V.lantern);   // the Lantern window is warm and quiet, like its page
   const btns = val(v.buttons) || [];
   actions.style.display = btns.length ? "" : "none";
   const chars = charify(body);
@@ -5724,22 +5729,6 @@ function lanternFlicker(lamp){
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) lanternFlicker(document.getElementById("lamp")); });
 // over other apps: support and a route into the app. No lamp and no light button here.
-function lanternHtml(){
-  const s = lanternState(), lit = !!s.lit;
-  return `<div class="scroll calmlist">
-    <p>${lit ? "The Lantern is lit." : "The Lantern"}</p>
-    <p class="dim">Everything is paused: no penalties, no locks, no pop-ups, for up to 3 days or until you put it out. This never counts against you.</p>
-    ${s.litHours >= 120 ? `<p>You've needed the Lantern for most of this month. Talking to a doctor or counselor could help.</p>` : ""}
-    <button class="calmlink" data-dial="14416">Call Tele-MANAS 14416<small>Free, 24×7, in many languages. Talk to a trained counsellor.</small></button>
-    <button class="calmlink" data-dial="112">Emergency: 112</button>
-    <button class="calmlink" id="breathe">Breathe with me for a minute<small>In for 4, hold for 4, out for 4, hold for 4.</small></button>
-    <p class="breath" id="breathT"></p>
-    <p class="dim" style="margin-top:.8em">If you can, one small thing:</p>
-    <p>· Drink a glass of water</p><p>· Eat something</p><p>· Step outside for a few minutes</p><p>· Message one person you trust</p>
-    ${lit ? `<button class="calmlink" id="lanternOut" style="margin-top:1em">Put the Lantern out<small>When you're ready. The System will wait.</small></button>` : ""}
-    <button class="calmlink" id="openAscend" style="margin-top:1em">${lit ? "Open Ascend" : "Open Ascend to light the Lantern"}<small>See the Lantern in the app, with everything on one page.</small></button>
-  </div>`;
-}
 // The Lantern as an app page: the lamp and its one action, then the same calm content in the HIG layout.
 const LT_SMALL = ["Drink a glass of water", "Eat something", "Step outside for a few minutes", "Message one person you trust"];
 const LT_DONE = new Set();
