@@ -4205,11 +4205,17 @@ function exportData(){
     if (!k.startsWith("cheyme.")) continue;
     try { data[k] = JSON.parse(localStorage.getItem(k)); } catch { continue; }
     if (k === "cheyme.ai.v1") delete data[k].key; }   // never export the key
-  const blob = new Blob([JSON.stringify({ app: "cheyme", version: 1, exported: new Date().toISOString(), data }, null, 1)], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `ascend-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  const json = JSON.stringify({ app: "cheyme", version: 1, exported: new Date().toISOString(), data }, null, 1);
+  const fileName = `ascend-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  // In the phone app the system "Save to" screen takes the file (MainActivity writes it, then calls backupSaved).
+  if (window.Setup?.saveBackup) { Setup.saveBackup(json, fileName); return; }
+  const blob = new Blob([json], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fileName;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   sMsg = `[Exported ${Object.keys(data).length} records.]`; fx("check"); rerender();
 }
+// Called by the phone app after the "Save to" screen closes.
+window.backupSaved = ok => { sMsg = ok ? "[Backup saved.]" : "[Backup not saved.]"; fx(ok ? "check" : "click"); if (cur === "settings") rerender(); };
 async function importData(file){
   try {
     const j = JSON.parse(await file.text());
