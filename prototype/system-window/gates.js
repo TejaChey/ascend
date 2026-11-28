@@ -178,13 +178,15 @@ const Gates = (() => {
   }
   const trialsDone = a => a.trials.every(t => trialFrac(t, a) >= 1);
   /** The Daily Quests a Gate can use, best first: highest effort, ties by name. Booleans and repeat reminders are left out. */
-  /* A trial has to fit its Gate's time box (a 15 minute Gate can't ask for 30 minutes of reading). A quest's effort is
-     the minutes it takes to do its daily target. The trial multiplies the target by up to 3, but only as far as the
-     time left allows (90% of the box, shared by the trials). Below 1.5x it is left out. No effort set means no limit. */
-  const FIT_SLACK = 0.9, FIT_MIN = 1.5;
+  /* Trials always come from your own Daily Quests, and they have to fit the Gate's time box (a 15 minute Gate can't ask
+     for 30 minutes of reading). A quest's effort is the minutes its daily target takes. A trial multiplies the target
+     by up to 3, but only as far as the time left allows (90% of the box, shared by the trials). Quests that reach 1.5x
+     come first (a real step up); then ones that fit at 1x (simply your habit); and when even one daily round is too
+     long for the box, a part of the shortest habit. No effort set means no limit. */
+  const FIT_SLACK = 0.9, FIT_HARD = 1.5, FIT_SAME = 1;
   const effortOf = s => Number.isFinite(s && s.effortMinutes) && s.effortMinutes > 0 ? s.effortMinutes : 0;
   const fitMult = (s, budget) => { const e = effortOf(s); return e ? Math.min(3, budget / e) : 3; };
-  const scaled = (n, m) => Math.max(n + 1, Math.ceil(n * m));
+  const scaled = (n, m) => m < 1 ? Math.max(1, Math.round(n * m)) : Math.max(n + (m > 1 ? 1 : 0), Math.ceil(n * m));
   const eligibleSources = sources => (Array.isArray(sources) ? sources : [])
     .filter(s => s && !s.repeat && COUNTED.includes(s.type) && (s.type !== "checklist" || (Array.isArray(s.items) && s.items.length)))
     .sort((a, b) => ((b.effortMinutes || 10) - (a.effortMinutes || 10)) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
@@ -192,22 +194,29 @@ const Gates = (() => {
    *  Booleans and repeat reminders are left out. With nothing left, one focus trial. A Rune Stone swap (docs/15 T07)
    *  puts another eligible quest in one trial's place. */
   function pickFit(all, rank){
-    const want = TRIAL_COUNT[rank] || 1; let left = (RANKS[rank]?.min || 25) * FIT_SLACK; const out = [];
-    for (const s of all){
-      if (out.length >= want) break;
-      const m = fitMult(s, left / (want - out.length));
-      if (m >= FIT_MIN){ out.push({ s, m }); left -= effortOf(s) * m; }
+    const want = TRIAL_COUNT[rank] || 1, box = (RANKS[rank]?.min || 25) * FIT_SLACK; let left = box; const out = [];
+    for (const floor of [FIT_HARD, FIT_SAME]){
+      for (const s of all){
+        if (out.length >= want) break;
+        if (out.some(o => o.s === s)) continue;
+        const m = fitMult(s, left / (want - out.length));
+        if (m >= floor){ out.push({ s, m }); left -= effortOf(s) * m; }
+      }
+    }
+    if (!out.length && all.length){   // even one daily round is longer than the box: a part of the shortest habit
+      const s = all.slice().sort((x, y) => effortOf(x) - effortOf(y))[0];
+      out.push({ s, m: Math.max(0.25, Math.min(1, box / effortOf(s))) });
     }
     return out;
   }
-  /** The quests that can be a trial in a Gate of this rank (they fit its time box). */
-  const fitting = (rank, sources) => eligibleSources(sources).filter(s => fitMult(s, (RANKS[rank]?.min || 25) * FIT_SLACK / (TRIAL_COUNT[rank] || 1)) >= FIT_MIN);
+  /** The quests that can be a trial in a Gate of this rank: one daily round of them fits its time box. */
+  const fitting = (rank, sources) => eligibleSources(sources).filter(s => fitMult(s, (RANKS[rank]?.min || 25) * FIT_SLACK / (TRIAL_COUNT[rank] || 1)) >= FIT_SAME);
   function buildTrials(rank, sources = [], swap = null){
     const all = eligibleSources(sources), picked = pickFit(all, rank), chosen = picked.map(p => p.s), mults = picked.map(p => p.m);
     const alt = swap && all.find(s => s.id === swap.id);
     if (alt && swap.index >= 0 && swap.index < chosen.length && !chosen.includes(alt)){
       const m = fitMult(alt, (RANKS[rank]?.min || 25) * FIT_SLACK / chosen.length);
-      if (m >= FIT_MIN){ chosen[swap.index] = alt; mults[swap.index] = m; }
+      if (m >= FIT_SAME){ chosen[swap.index] = alt; mults[swap.index] = m; }
     }
     if (!chosen.length) return [focusTrial(RANKS[rank]?.min || 25)];
     return chosen.map((s, i) => {
@@ -528,7 +537,7 @@ const Gates = (() => {
     if (st.inv.rune < 1) return { ok: false, reason: "none" };
     const all = eligibleSources(sources), chosen = pickFit(all, rank).map(p => p.s), alt = all.find(s => s.id === newSourceId);
     if (!alt || !(trialIndex >= 0 && trialIndex < chosen.length) || chosen.includes(alt)) return { ok: false, reason: "invalid" };
-    if (fitMult(alt, (RANKS[rank]?.min || 25) * FIT_SLACK / chosen.length) < FIT_MIN) return { ok: false, reason: "invalid" };   // it must fit the time box
+    if (fitMult(alt, (RANKS[rank]?.min || 25) * FIT_SLACK / chosen.length) < FIT_SAME) return { ok: false, reason: "invalid" };   // it must fit the time box
     st.swap = { rank, index: trialIndex, id: newSourceId }; st.inv.rune--; save(); return { ok: true };
   }
   /** Give the Rune Stone back for a swap that was never started (the player backed out of the brief). */
@@ -636,7 +645,7 @@ const Gates = (() => {
            buildTrials, logTrial, trialState, TRIAL_COUNT,
            canEnter, tryEnter, entriesLeft, capToday, useDungeonKey, setHours, hoursNow, inHours, DEFAULT_HOURS, CAP,
            checkinState, checkIn, voidedMin, CHECKIN_EVERY, CHECKIN_GRACE,
-           buy, refusal, unbuy, equip, useKey, useRune, cancelSwap, pendingSwap, eligibleSources, fitting, FIT_MIN, FIT_SLACK, catalog, titlesEarned,
+           buy, refusal, unbuy, equip, useKey, useRune, cancelSwap, pendingSwap, eligibleSources, fitting, FIT_HARD, FIT_SAME, FIT_SLACK, catalog, titlesEarned,
            SHOP: { FRAMES, PORTALS, KEY_PRICE, RUNE_PRICE, TITLE_PRICE, PORTAL_PRICE },
            passesToday, holdMs, issuePass, endPass, reset, KEY,
            ITEMS, ITEM, holdOf, grant, onDailyClear, useItem, usesIn, equipWeapon, WEAPON_BONUS, WEAPON_NAME, OVERFLOW_GOLD, bossItems };

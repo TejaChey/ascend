@@ -4657,7 +4657,7 @@ function briefHtml(){
   <div class="scroll">
    <div class="f"><div class="k">Rank · time box</div><div class="opts">${Object.keys(Gates.RANKS).map(rankOpt).join("")}</div></div>
    <div class="f"><div class="k">Trials</div>${plan.map((p, i) => `<span class="seal">${trialLine(p)}</span>${swapRow(p, i)}`).join("")}
-     ${focusOnly ? `<p class="gd r">None of today's quests fit this Gate's time box. Try a higher rank, or forge a short counted quest (about 5 minutes) to fight here at full strength.</p><p class="gd">“Still here?” every 20 minutes. A block you don't answer doesn't count.</p>` : `<p class="gd">Do them inside the time box. Boss damage follows what you finish.</p>`}</div>
+     ${focusOnly ? `<p class="gd r">Forge a counted quest to fight here at full strength.</p><p class="gd">“Still here?” every 20 minutes. A block you don't answer doesn't count.</p>` : `<p class="gd">Do them inside the time box. Boss damage follows what you finish.</p>`}</div>
    <div class="f"><div class="k">Sealed inside</div>${drainApps().map(app => `<span class="seal">${esc(app)} · ${esc(Gates.guardFor(app).minion)}</span>`).join("")}</div>
    <div class="f"><div class="k">Boss</div><div class="boss">${por(b, briefRgb())}<div class="gt"><div class="gn">${esc(b.name)}</div><div class="gd">${esc(b.represents)}</div>
      <div class="hp"><i style="width:${hp / b.hp * 100}%"></i></div><div class="gd">HP ${hp}/${b.hp} · ${open

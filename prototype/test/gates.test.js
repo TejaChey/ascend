@@ -847,13 +847,23 @@ test("a quest that fits is scaled up to 3x, but no further than the time box all
   assert.equal(plain(Gates.buildTrials("D", [pushups]))[0].target, 90);   // 25 minute box: the full 3x
 });
 
-test("a quest too long for the time box is left out, never asked for 30 minutes in a 15 minute Gate", () => {
+test("a quest longer than the box is still the trial, as a part of your habit, never a made-up focus timer", () => {
   const Gates = load();
   const read = src("r", "Read", "duration", 10, 30);               // 30 minutes of effort a day
-  const t = plain(Gates.buildTrials("E", [read]));
+  const t = plain(Gates.buildTrials("E", [read]));                 // 15 minute box: 13.5 usable, 13.5 / 30 = 0.45 of the habit
   assert.equal(t.length, 1);
-  assert.equal(t[0].kind, "focus");                                // nothing fits: the focus fallback
-  assert.equal(Gates.fitting("E", [read]).length, 0);
+  assert.equal(t[0].kind, "quest");
+  assert.equal(t[0].name, "Read");
+  assert.equal(t[0].target, 5);                                    // 10 minutes x 0.45, rounded
+  assert.equal(Gates.fitting("E", [read]).length, 0);              // it is not offered as a full-size swap
+});
+
+test("a habit that fits once but not 1.5 times is the trial at its daily amount, and the harder one comes first", () => {
+  const Gates = load();
+  const run = src("u", "Run", "duration", 10, 12), push = src("p", "Push-ups", "count", 30, 5);   // E: 13.5 usable
+  assert.deepEqual(plain(Gates.buildTrials("E", [run, push])).map(t => t.name), ["Push-ups"]);     // 2.7x beats 1.1x
+  const t = plain(Gates.buildTrials("E", [run]));
+  assert.equal(t[0].target, 12);                                   // 10 x 1.125, rounded up: still a step up, still the habit
 });
 
 test("the fitting trials share the box: two trials must fit together", () => {
