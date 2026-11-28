@@ -2400,6 +2400,17 @@ function syncWindowAlerts(){
   const done = defs.filter(d => isQuestDone(Engine.state.trackables.find(t => t.id === d.id))).map(d => d.id);
   System.setWindowAlerts(JSON.stringify({ defs, doneDay: Engine.dayKey(), done }));
 }
+/* Redraw a section without losing the reading position: the page's own scroll and any scroller inside it
+   (a horizontal strip, a list) go back where they were. Every edit that redraws goes through here. */
+const SCROLLERS = ".scroll,.hscroll,.artchips,.calmlist";
+function redraw(el, html){
+  const sc = document.getElementById("pgScroll"), at = sc ? sc.scrollTop : 0;
+  const inner = [...el.querySelectorAll(SCROLLERS)].map(h => [h.scrollLeft, h.scrollTop]);
+  el.innerHTML = html;
+  if (sc) sc.scrollTop = at;
+  el.querySelectorAll(SCROLLERS).forEach((h, i) => { if (inner[i]) { h.scrollLeft = inner[i][0]; h.scrollTop = inner[i][1]; } });
+  return el;
+}
 function showPage(key, keep = false){
   syncWindowAlerts();
   settleGate();                              // a Gate that ended while away is paid before the page draws its Mana
@@ -2430,7 +2441,7 @@ function showPage(key, keep = false){
   pgTitle.textContent = (val(v.title) || "").toLowerCase().split(" ")
     .map((w, i) => i && /^(a|an|the|of|to|in|on|for|and|or|at|by)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
   document.getElementById("pgEyebrow").textContent = EYEBROW[key] ? EYEBROW[key]() : "";
-  pgBody.innerHTML = val(v.html);
+  redraw(pgBody, val(v.html));
   document.getElementById("navTitle").textContent = pgTitle.textContent;
   // Transitions (motion.md): tabs swap almost instantly; a sub-screen pushes in from the right;
   // going back to its tab slides the other way.
@@ -2536,7 +2547,7 @@ function show(key){
   setAccent(val(v.accent)); portalRgb = val(v.portal) || null;
   appbg.classList.toggle("on", !!val(v.overApp));
   const bc = val(v.bigcheck);
-  titleEl.textContent = val(v.title); body.innerHTML = val(v.html); actions.innerHTML = ""; big.className = bc ? "bigcheck slot" : "bigcheck";
+  titleEl.textContent = val(v.title); redraw(body, val(v.html)); actions.innerHTML = ""; big.className = bc ? "bigcheck slot" : "bigcheck";
   document.body.classList.toggle("lanternpage", v === V.lantern);   // the Lantern window is warm and quiet, like its page
   const btns = val(v.buttons) || [];
   actions.style.display = btns.length ? "" : "none";
@@ -2574,7 +2585,7 @@ function rerender(){
   if (cur === pageKey && !state.visible) return showPage(cur, true);
   teardownCarousel();
   const v = V[cur]; const val = x => typeof x === "function" ? x() : x;
-  titleEl.textContent = val(v.title); body.innerHTML = val(v.html);
+  titleEl.textContent = val(v.title); redraw(body, val(v.html));
   charify(body).forEach(c => c.classList.add("lit")); v.after && v.after(); syncWindowAlerts();
 }
 
