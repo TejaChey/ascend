@@ -576,6 +576,47 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .brief-act:active,#pgBody .brief-refresh:active{transform:scale(.97)}
 #pgBody .brief-refresh:disabled{opacity:.4}
 #pgBody .brief-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font:400 12px/16px var(--text);color:var(--label3)}
+/* The System report (the dashboard and the briefing, moved to the System page): the System's own look, the same as its
+   windows and the PLAYER card. Navy glass, a cyan hairline with corner brackets, labels in [ BRACKETS ] caps, no rounded
+   grey tiles. The Gate focus chart is crimson, the Gates' colour. */
+#pgBody .dashw,#pgBody .briefcard{position:relative;border-radius:0;padding:16px 16px 14px;
+  background:linear-gradient(180deg,rgba(4,16,31,.9),rgba(4,16,31,.78));border:1px solid rgba(100,210,255,.45);
+  box-shadow:inset 0 0 28px rgba(40,160,255,.07),0 0 18px rgba(40,160,255,.10)}
+#pgBody .dashw::before,#pgBody .briefcard::before{content:"";position:absolute;inset:5px;pointer-events:none;
+  background:
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left top/14px 1.5px no-repeat,
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left top/1.5px 14px no-repeat,
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right top/14px 1.5px no-repeat,
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right top/1.5px 14px no-repeat,
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left bottom/14px 1.5px no-repeat,
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left bottom/1.5px 14px no-repeat,
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right bottom/14px 1.5px no-repeat,
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right bottom/1.5px 14px no-repeat}
+#pgBody .dashw-t{font:600 12px/16px var(--display);letter-spacing:.16em;text-transform:uppercase;color:#bfeaff;text-shadow:0 0 8px rgba(100,210,255,.6)}
+#pgBody .dashw-t::before,#pgBody .brief-kind::before{content:"[ "}
+#pgBody .dashw-t::after,#pgBody .brief-kind::after{content:" ]"}
+#pgBody .dashw-fig{font:600 30px/34px var(--display);letter-spacing:.02em;color:#eaf8ff;text-shadow:0 0 14px rgba(100,210,255,.55)}
+#pgBody .dashw-fig span{font:500 12px/16px var(--display);color:rgba(190,230,255,.7);letter-spacing:.08em;text-transform:uppercase;margin-left:8px;text-shadow:none}
+#pgBody .dash-svg .db,#pgBody .dash-svg .gb{fill:rgba(100,210,255,.22)}
+#pgBody .dash-svg .db.t{fill:rgb(100,210,255);box-shadow:none;filter:drop-shadow(0 0 4px rgba(100,210,255,.7))}
+#pgBody .dash-svg .gb{fill:rgba(232,23,60,.22)}
+#pgBody .dash-svg .gb.t{fill:rgb(232,23,60);filter:drop-shadow(0 0 4px rgba(232,23,60,.7))}
+#pgBody .dash-grid{stroke:rgba(100,210,255,.3)}
+#pgBody .dash-lab,#pgBody .dash-val{fill:rgba(190,230,255,.7)}
+#pgBody .dash-axis{font:500 11px/14px var(--display);letter-spacing:.08em;text-transform:uppercase;color:rgba(190,230,255,.6)}
+#pgBody .dash-note{color:rgba(190,230,255,.7)}
+#pgBody .dq i.c,#pgBody .dash-key i.c{background:rgb(100,210,255);box-shadow:0 0 6px rgba(100,210,255,.7)}
+#pgBody .dq i.o,#pgBody .dash-key i.o{background:rgba(232,23,60,.55)}
+#pgBody .dash-key{font:500 11px/16px var(--display);letter-spacing:.06em;text-transform:uppercase;color:rgba(190,230,255,.6)}
+#pgBody .brief-card{background:rgba(2,10,22,.6);border-radius:0;border:1px solid rgba(100,210,255,.25);box-shadow:inset 3px 0 0 var(--bc),0 0 10px rgba(40,160,255,.08)}
+#pgBody .brief-kind{font:600 11px/16px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--bc);text-shadow:0 0 8px var(--bc)}
+#pgBody .brief-title{font:600 15px/21px var(--display);letter-spacing:.06em;text-transform:uppercase;color:#eaf8ff}
+#pgBody .brief-body{font:400 15px/22px var(--text);color:rgba(214,238,255,.88)}
+#pgBody .brief-spark polyline{filter:drop-shadow(0 0 3px var(--bc))}
+#pgBody .brief-act,#pgBody .brief-refresh{border:1px solid rgba(100,210,255,.8);border-radius:0;background:transparent;color:#dff6ff;
+  font:600 12px/16px var(--display);letter-spacing:.14em;text-transform:uppercase;text-shadow:0 0 6px rgba(100,210,255,.8);
+  box-shadow:inset 0 0 10px rgba(100,210,255,.2),0 0 12px rgba(100,210,255,.3)}
+#pgBody .brief-foot{font:500 11px/16px var(--display);letter-spacing:.08em;text-transform:uppercase;color:rgba(190,230,255,.6)}
 @media (prefers-reduced-motion:reduce){#pgBody .dash-svg .db,#pgBody .dash-svg .gb,#pgBody .dash-svg .sb{animation:none}}
 #pgBody .lrow{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;position:relative}
 #pgBody .lrow+.lrow::before{content:"";position:absolute;top:0;right:0;left:68px;border-top:.5px solid var(--sep)}
@@ -3462,11 +3503,12 @@ function todayHtml(){
     ${todayManaBar(first ? "Drain apps cost Mana per minute" : null)}
     <p class="sechead">Streak</p>${streakCardHtml()}
     <p class="sechead">Daily Quest</p>${todayTasksHtml(first ? "Tap a task to log progress." : null)}
+    ${dashboardHtml()}
     ${guildCardHtml()}
     <p class="sechead">Next boss</p><div class="group">${todayStoryCard(first ? "Defeat bosses to grow your Shadow Army" : null)}</div></div>`;
 }
 function bindToday(){
-  bindWatcher(); checkWatcher();
+  bindWatcher(); checkWatcher(); bindBriefing();
   body.querySelectorAll(".hm-scroll").forEach(el => el.scrollLeft = el.scrollWidth);
   body.querySelectorAll("[data-qtab]").forEach(b => b.onclick = () => { fx("click"); todayTab = b.dataset.qtab; rerender(); });
   body.querySelectorAll("[data-dplus]").forEach(b => b.onclick = () => demoAdjust(+b.dataset.dplus, 1));
@@ -3661,7 +3703,7 @@ function dashboardHtml(){
   const gateBars = d.gateWeeks.map((m, i) => { const h = m > 0 ? Math.max(3, 80 * m / gmax) : 0;
     return `<rect class="gb${i === 7 ? " t" : ""}" x="${i * 35 + 4}" y="${(84 - h).toFixed(1)}" width="24" height="${h.toFixed(1)}" rx="5"/>`; }).join("");
   const squares = d.dq.map(k => `<i class="${k}"></i>`).join("");
-  return `<p class="sechead">Dashboard</p>
+  return `<p class="sechead">System report</p>
   <div class="dash">
     ${briefingHtml(d)}
     <section class="glasscard dashw" aria-label="Daily Quest, last 30 days">
@@ -3694,7 +3736,7 @@ function dashboardHtml(){
 function hunterPageHtml(){
   const L = Engine.levelInfo();
   const hasTrophies = TROPHY_DEMO || (Gates.state.defeated || []).some(id => Gates.cast(id)?.drop);
-  return `<div class="hunter">${heroHtml(L)}${dashboardHtml()}${statsShellHtml()}<p class="sechead">Streak</p>${streakCardHtml()}${armyShellHtml()}${inventoryHtml()}${bossShellHtml()}${hasTrophies ? trophyShellHtml() : ""}
+  return `<div class="hunter">${heroHtml(L)}${statsShellHtml()}<p class="sechead">Streak</p>${streakCardHtml()}${armyShellHtml()}${inventoryHtml()}${bossShellHtml()}${hasTrophies ? trophyShellHtml() : ""}
     <p class="sechead">More</p>
     <div class="group">
       <div class="lrow tap" data-go-codex><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg></span>
