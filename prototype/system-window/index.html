@@ -539,15 +539,22 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .streak-legend{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:12px;font:400 12px/16px var(--sys);color:var(--label3)}
 #pgBody .streak-legend .hm{width:8px;height:8px;margin:0 1px}
 /* Hunter dashboard and the System briefing (docs/15 T10). Fixed heights, so numbers landing never move the page. */
+/* Emphasis in copy: a word is bold italic, and its colour says how it feels. Good is green, bad is crimson, a
+   warning is amber, information is cyan, and plain emphasis stays white. Set with rich() in the page's JS. */
+#pgBody em,.body em{font-style:italic;font-weight:700;color:#fff}
+#pgBody em.w-pos,.body em.w-pos{color:rgb(48,209,88);text-shadow:0 0 10px rgba(48,209,88,.45)}
+#pgBody em.w-neg,.body em.w-neg{color:rgb(255,69,58);text-shadow:0 0 10px rgba(255,69,58,.45)}
+#pgBody em.w-warn,.body em.w-warn{color:rgb(255,159,10);text-shadow:0 0 10px rgba(255,159,10,.45)}
+#pgBody em.w-info,.body em.w-info{color:rgb(100,210,255);text-shadow:0 0 10px rgba(100,210,255,.45)}
 /* The System report: one compact cluster on the System page. Four figure tiles in a 2 x 2 grid, then the briefing's cards as
    short rows. The System's navy glass with a cyan hairline, one hue throughout. */
 #pgBody .report{position:relative;margin:0 0 8px;padding:12px;border:1px solid rgba(100,210,255,.45);
   background:linear-gradient(180deg,rgba(4,16,31,.9),rgba(4,16,31,.78));box-shadow:inset 0 0 28px rgba(40,160,255,.07),0 0 18px rgba(40,160,255,.10)}
 #pgBody .rep-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #pgBody .rt{min-width:0;padding:10px 10px 8px;border:1px solid rgba(100,210,255,.22);background:rgba(100,210,255,.04)}
-#pgBody .rt-l{display:block;font:600 11px/14px var(--display);letter-spacing:.14em;text-transform:uppercase;color:#bfeaff}
+#pgBody .rt-l{display:block;font:600 13px/18px var(--display);letter-spacing:.01em;color:#bfeaff}
 #pgBody .rt-f{display:block;margin-top:4px;font:600 22px/26px var(--display);color:#eaf8ff;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pgBody .rt-c{display:block;font:400 12px/16px var(--text);color:rgba(190,230,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgBody .rt-c{display:block;font:400 14px/20px var(--text);color:rgba(190,230,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pgBody .rt-bars{display:flex;align-items:flex-end;gap:2px;height:20px;margin-top:8px}
 #pgBody .rt-bars i{flex:1;min-width:2px;height:100%;background:rgba(100,210,255,.25)}
 #pgBody .rt-bars i.t{background:rgb(100,210,255);box-shadow:0 0 6px rgba(100,210,255,.6)}
@@ -555,13 +562,13 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .gen-row{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0;padding:8px 10px;
   border:1px solid rgba(100,210,255,.22);border-left:2px solid rgb(var(--bc));background:rgba(100,210,255,.04);color:inherit;text-align:left;font:inherit}
 #pgBody button.gen-row:active{transform:scale(.98);background:rgba(100,210,255,.1)}
-#pgBody .gen-kind{flex:none;font:600 10px/14px var(--display);letter-spacing:.12em;text-transform:uppercase;color:rgb(var(--bc))}
+#pgBody .gen-kind{flex:none;font:600 13px/18px var(--display);letter-spacing:.01em;color:rgb(var(--bc))}
 #pgBody .gen-text{display:flex;flex-direction:column;flex:1;min-width:0}
-#pgBody .gen-title{font:600 14px/18px var(--display);letter-spacing:.04em;color:#eaf8ff}
-#pgBody .gen-body{font:400 13px/18px var(--text);color:rgba(214,238,255,.82);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#pgBody .gen-title{font:600 16px/22px var(--display);letter-spacing:0;color:#eaf8ff}
+#pgBody .gen-body{font:400 15px/21px var(--text);color:rgba(214,238,255,.82);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #pgBody .gen-go{flex:none;font:600 18px/1 var(--display);color:rgb(var(--bc))}
-#pgBody .brief-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font:500 11px/16px var(--display);letter-spacing:.06em;text-transform:uppercase;color:rgba(190,230,255,.6)}
-#pgBody .brief-refresh{min-height:48px;padding:0 12px;border:1px solid rgba(100,210,255,.8);border-radius:0;background:transparent;color:#dff6ff;font:600 12px/16px var(--display);letter-spacing:.14em;text-transform:uppercase;text-shadow:0 0 6px rgba(100,210,255,.8)}
+#pgBody .brief-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font:500 14px/20px var(--display);letter-spacing:.06em;color:rgba(190,230,255,.6)}
+#pgBody .brief-refresh{min-height:48px;padding:0 12px;border:1px solid rgba(100,210,255,.8);border-radius:0;background:transparent;color:#dff6ff;font:600 15px/20px var(--display);letter-spacing:.01em;text-shadow:0 0 6px rgba(100,210,255,.8)}
 #pgBody .brief-refresh:disabled{opacity:.4}
 /* The Guild's crest: a wiki picture inside one of three frames, in the Guild's colour. */
 #pgBody .crest{position:relative;display:inline-grid;place-items:center;flex:none;width:56px;height:56px;overflow:hidden;color:rgb(var(--g));background:rgba(4,16,31,.85)}
@@ -599,7 +606,7 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .todaycard-body>b{font:600 18px/24px var(--sys);color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pgBody .todaycard-body .ls{font:400 14px/20px var(--sys);color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the bracket readout (doc 14 §3.1 Signature): the one place the System's own habit lands on a page */
-#pgBody .br{font:600 1em var(--sys);letter-spacing:.02em;color:rgb(var(--tint));font-variant-numeric:tabular-nums}
+#pgBody .br{font:600 1em var(--sys);letter-spacing:0;color:rgb(var(--tint));font-variant-numeric:tabular-nums}
 #pgBody .todaygauge.low i{background:rgb(255,69,58)}
 /* the hero card on Status: your current form, title, level and the path of forms */
 #pgBody .hero-name{font:600 22px/28px var(--display);color:var(--label)}
@@ -644,7 +651,7 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
   font:400 15px/20px var(--sys);color:var(--label);cursor:pointer}
 #pgBody .set-chip.on{background:rgb(var(--tint));color:#fff}
 #pgBody .set-foot{margin:8px 16px 0;font:400 14px/20px var(--sys);color:var(--label2)}
-#pgBody .set-code{margin:0;padding:0 16px 14px;font:500 22px/28px var(--display);letter-spacing:.12em;color:var(--label);user-select:text}
+#pgBody .set-code{margin:0;padding:0 16px 14px;font:500 22px/28px var(--display);letter-spacing:.01em;color:var(--label);user-select:text}
 #pgBody .set-dev summary{list-style:none}
 #pgBody .set-dev summary::-webkit-details-marker{display:none}
 #pgBody .set-dev[open]>summary .chev{transform:rotate(90deg)}
@@ -656,7 +663,7 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .cx-tabs{display:flex;margin:0 0 20px;border-bottom:.5px solid var(--sep)}
 #pgBody .cx-tab{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;
   padding:10px 2px 12px;border:0;background:none;font:400 16px/20px var(--sys);color:var(--label2);cursor:pointer}
-#pgBody .cx-tab small{font:400 12px/16px var(--sys);color:var(--label3);font-variant-numeric:tabular-nums}
+#pgBody .cx-tab small{font:400 14px/20px var(--sys);color:var(--label3);font-variant-numeric:tabular-nums}
 #pgBody .cx-tab.on{color:var(--label)}
 #pgBody .cx-tab.on small{color:var(--label2)}
 #pgBody .cx-tab::after{content:"";position:absolute;left:14%;right:14%;bottom:-.5px;height:2px;border-radius:1px;
@@ -675,7 +682,7 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .cx-kind{margin:0 0 2px;font:400 14px/20px var(--sys);color:var(--label2)}
 #pgBody .cx-name{margin:0;font:500 26px/30px var(--display);color:var(--label);overflow-wrap:anywhere}
 #pgBody .cx-rep{margin:4px 0 0;font:400 16px/22px var(--sys);color:var(--label2)}
-#pgBody .cx-tag{font:400 12px/16px var(--sys);color:rgb(var(--green))}
+#pgBody .cx-tag{font:400 14px/20px var(--sys);color:rgb(var(--green))}
 #pgBody .cx-hp{margin:20px 0 0}
 #pgBody .cx-hpn{display:flex;justify-content:space-between;font:400 14px/20px var(--sys);color:var(--label2);font-variant-numeric:tabular-nums}
 #pgBody .cx-bar{position:relative;height:6px;margin-top:8px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.08)}
@@ -740,20 +747,20 @@ body.firstrun .dock,body.firstrun .pghead{display:none}
 #pgBody .fr-steps i{flex:1;height:3px;background:rgba(var(--fr),.22)}
 #pgBody .fr-steps i.done{background:rgba(var(--fr),.6)}
 #pgBody .fr-steps i.on{background:rgb(var(--fr));box-shadow:0 0 8px rgba(var(--fr),.8)}
-#pgBody .fr-eyebrow{margin:0 0 8px;font:600 11px/16px var(--display);letter-spacing:.16em;text-transform:uppercase;color:#ff2a4a;text-shadow:0 0 8px rgba(var(--fr),.6)}
+#pgBody .fr-eyebrow{margin:0 0 8px;font:600 13px/18px var(--display);letter-spacing:.01em;color:#ff2a4a;text-shadow:0 0 8px rgba(var(--fr),.6)}
 #pgBody .fr-eyebrow::before{content:"[ "}
 #pgBody .fr-eyebrow::after{content:" ]"}
-#pgBody .fr-head{margin:0 0 8px;font:600 24px/30px var(--display);letter-spacing:.04em;text-transform:uppercase;color:#f1e9da;text-shadow:0 0 14px rgba(var(--fr),.35)}
+#pgBody .fr-head{margin:0 0 8px;font:700 28px/34px var(--display);letter-spacing:0;color:#f1e9da;text-shadow:0 0 14px rgba(var(--fr),.35)}
 #pgBody .fr-p{margin:0 0 14px;font:400 15px/22px var(--text);color:rgba(241,233,218,.86)}
-#pgBody .fr-sub{margin:18px 0 6px;font:600 12px/18px var(--display);letter-spacing:.14em;text-transform:uppercase;color:#ff2a4a}
+#pgBody .fr-sub{margin:18px 0 6px;font:600 16px/22px var(--display);letter-spacing:.01em;color:#ff2a4a}
 #pgBody .fr-list{margin:0 0 14px;display:grid;gap:6px}
 #pgBody .fr-row{display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;min-height:48px;margin:0;padding:10px 12px;
   border:1px solid rgba(var(--fr),.35);border-left:2px solid rgb(var(--fr));background:rgba(var(--fr),.06);text-align:left;color:inherit;font:inherit}
 #pgBody button.fr-row{cursor:pointer}
 #pgBody button.fr-row:disabled{opacity:.5;cursor:default}
-#pgBody .fr-row b{display:block;font:600 14px/18px var(--display);letter-spacing:.06em;text-transform:uppercase;color:#f1e9da}
+#pgBody .fr-row b{display:block;font:600 16px/22px var(--display);letter-spacing:.06em;color:#f1e9da}
 #pgBody .fr-row small{display:block;margin-top:3px;font:400 14px/20px var(--text);color:rgba(241,233,218,.74)}
-#pgBody .fr-tag{flex:none;font:600 11px/16px var(--display);letter-spacing:.12em;text-transform:uppercase;color:rgba(241,233,218,.55)}
+#pgBody .fr-tag{flex:none;font:600 13px/18px var(--display);letter-spacing:.01em;color:rgba(241,233,218,.55)}
 #pgBody .fr-tag.ok{color:#ff2a4a;text-shadow:0 0 6px rgba(var(--fr),.7)}
 #pgBody .fr-field{display:block;width:100%;box-sizing:border-box;margin:0 0 6px;padding:12px 14px;border:1px solid rgba(var(--fr),.5);border-radius:0;background:rgba(10,2,5,.7);font:400 18px/24px var(--text);color:#f1e9da}
 #pgBody .fr-field:focus-visible{outline:none;box-shadow:0 0 0 1px rgb(var(--fr)),0 0 10px rgba(var(--fr),.5)}
@@ -761,10 +768,10 @@ body.firstrun .dock,body.firstrun .pghead{display:none}
 #pgBody .fr-amt button{width:48px;height:48px;margin:0;border:1px solid rgba(var(--fr),.5);border-radius:0;background:rgba(var(--fr),.08);color:#f1e9da;font:400 20px/1 var(--text);cursor:pointer}
 #pgBody .fr-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:auto;padding-top:18px}
 #pgBody .fr-go{min-height:48px;padding:0 20px;border:1px solid rgb(var(--fr));border-radius:0;background:rgba(var(--fr),.16);color:#f1e9da;
-  font:600 13px/18px var(--display);letter-spacing:.14em;text-transform:uppercase;text-shadow:0 0 6px rgba(var(--fr),.9);box-shadow:inset 0 0 12px rgba(var(--fr),.22)}
+  font:600 13px/18px var(--display);letter-spacing:.01em;text-shadow:0 0 6px rgba(var(--fr),.9);box-shadow:inset 0 0 12px rgba(var(--fr),.22)}
 #pgBody .fr-go:active{transform:scale(.98)}
 #pgBody .fr-go:disabled{opacity:.4;cursor:default}
-#pgBody .fr-back{min-height:48px;padding:0 12px;border:0;background:none;color:rgba(241,233,218,.7);font:600 13px/18px var(--display);letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+#pgBody .fr-back{min-height:48px;padding:0 12px;border:0;background:none;color:rgba(241,233,218,.7);font:600 13px/18px var(--display);letter-spacing:.01em;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#pgBody .fr.enter{animation:none}}
 
 /* Performance (Android WebView): blur is the costliest thing a frame can do, so only the tab bar keeps it. Cards and
@@ -2556,6 +2563,12 @@ let shownLevel = LV_DEMO;   // the level up on screen; its sound and light are r
 const newForm = () => formIndex(shownLevel.to) > formIndex(shownLevel.from);
 let pendingLevel = null, lastCreated = "", routineId = null;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+/** Copy with emphasis. The text is escaped first, so the markup can only make these spans:
+ *  **bold italic**, ++good++ (green), --bad-- (crimson), !!warning!! (amber), ~~information~~ (cyan). */
+const rich = s => esc(s)
+  .replace(/\*\*(.+?)\*\*/g, "<em>$1</em>").replace(/\+\+(.+?)\+\+/g, '<em class="w-pos">$1</em>')
+  .replace(/--(.+?)--/g, '<em class="w-neg">$1</em>').replace(/!!(.+?)!!/g, '<em class="w-warn">$1</em>')
+  .replace(/~~(.+?)~~/g, '<em class="w-info">$1</em>');
 const fromTemplate = t => { const { key, label, ...spec } = JSON.parse(JSON.stringify(t)); return spec; };
 const curRoutine = () => Engine.state.trackables.find(t => t.id === routineId);
 
@@ -3705,7 +3718,7 @@ function briefRows(cards){
 }
 function briefRowHtml(c){
   const act = BRIEF_ACT[c.action], rgb = BRIEF_RGB[c.kind] || BRIEF_RGB.insight;
-  const inner = `<span class="gen-kind">${esc(BRIEF_KIND_LABEL[c.kind] || "Report")}</span><span class="gen-text"><span class="gen-title">${esc(c.title)}</span><span class="gen-body">${esc(c.body)}</span></span>${act ? `<span class="gen-go" aria-hidden="true">›</span>` : ""}`;
+  const inner = `<span class="gen-kind">${esc(BRIEF_KIND_LABEL[c.kind] || "Report")}</span><span class="gen-text"><span class="gen-title">${rich(c.title)}</span><span class="gen-body">${rich(c.body)}</span></span>${act ? `<span class="gen-go" aria-hidden="true">›</span>` : ""}`;
   return act
     ? `<button type="button" class="gen-row" style="--bc:${rgb}" data-brief-act="${esc(c.action)}" aria-label="${esc(c.title)}: ${esc(act[0])}">${inner}</button>`
     : `<div class="gen-row" style="--bc:${rgb}">${inner}</div>`;
@@ -5478,27 +5491,28 @@ const FR_STEPS = 6;
 const FR_EYEBROW = ["The System", "How it works", "Permissions", "Drain apps", "Your name", "Complete"];
 const frOk = () => setupReady();   // the three required permissions on the phone; always true in the browser
 const frHead = (title, text) => `<h2 class="fr-head">${title}</h2>${text ? `<p class="fr-p">${text}</p>` : ""}`;
-const frWelcome = () => `${frHead("Welcome, Hunter", "Ascend turns your daily habits into quests. You level up as you keep them, and the System watches the apps that drain you.")}
-  <p class="fr-p">Setup takes about two minutes: how it works, the permissions it needs, your Drain apps and your first quests.</p>`;
-const frHow = () => `${frHead("How Ascend works", "Clear your quests to earn Mana. Spend Mana on the apps that pull you back.")}
-  <div class="fr-list">
-    <div class="fr-row"><span><b>Daily Quests</b><small>Small habits you do each day. Clearing them earns XP and Mana.</small></span></div>
-    <div class="fr-row"><span><b>Mana</b><small>Buys you time in Drain apps. When it runs out, the System steps in.</small></span></div>
-    <div class="fr-row"><span><b>Drain apps</b><small>The apps that pull you back, such as Instagram, YouTube and X. You choose them.</small></span></div>
-    <div class="fr-row"><span><b>Gates</b><small>Focus sessions that end in loot. Miss a day and the System sends a Penalty Quest. It ends when you clear it.</small></span></div>
-    <div class="fr-row"><span><b>The Lantern</b><small>Pauses penalties, walls and pop-ups for up to three days at a time, six days in any 30.</small></span></div>
-    <div class="fr-row"><span><b>Guild</b><small>Optional. Friends see only the days you cleared, never the days you missed.</small></span></div>
-  </div>
-  <p class="fr-p">The Lantern is always one tap away, so you are never stuck.</p>`;
+const frWelcome = () => `${frHead("Welcome, Hunter", rich("Ascend turns your daily habits into ++quests++. You **level up** as you keep them, and the System watches the apps that --drain-- you."))}
+  <p class="fr-p">${rich("Setup takes about **two minutes**: how it works, the permissions it needs, your Drain apps and your first quests.")}</p>`;
+const FR_HOW = [
+  ["Daily Quests", "Small habits you do each day. Clearing them earns ++XP++ and ++Mana++."],
+  ["Mana", "Buys you time in Drain apps. When it runs out, **the System steps in**."],
+  ["Drain apps", "The apps that pull you back, such as Instagram, YouTube and X. **You choose them.**"],
+  ["Gates", "Focus sessions that end in loot. Miss a day and the System sends a --Penalty Quest--. It ends when you clear it."],
+  ["The Lantern", "Pauses penalties, walls and pop-ups for up to **three days** at a time, ~~six days in any 30~~."],
+  ["Guild", "Optional. Friends see only the days you cleared, **never the days you missed**."],
+];
+const frHow = () => `${frHead("How Ascend works", rich("Clear your quests to earn ++Mana++. Spend Mana on the apps that pull you back."))}
+  <div class="fr-list">${FR_HOW.map(([t, d]) => `<div class="fr-row"><span><b>${esc(t)}</b><small>${rich(d)}</small></span></div>`).join("")}</div>
+  <p class="fr-p">${rich("The Lantern is always **one tap away**, so you are never stuck.")}</p>`;
 const frPerms = () => {
   const st = setupStatus(), phone = !!window.Setup;
   const rows = setupRows(st).map(x => {
     const ok = stepDone(st, x.k);
     const tag = ok ? "Allowed" : x.need ? "Needed" : "Optional";
-    return `<button type="button" class="fr-row" data-grant="${x.k}"${phone ? "" : " disabled"}><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span><span class="fr-tag${ok ? " ok" : ""}">${tag}</span></button>`;
+    return `<button type="button" class="fr-row" data-grant="${x.k}"${phone ? "" : " disabled"}><span><b>${esc(x.t)}</b><small>${rich(x.d)}</small></span><span class="fr-tag${ok ? " ok" : ""}">${tag}</span></button>`;
   }).join("");
   return `${frHead("Let Ascend see", phone ? "The first three are required. Tap one to allow it, then come back here." : "These are set on the phone. You can carry on here.")}<div class="fr-list">${rows}</div>
-    <p class="fr-p">Ascend reads only what you allow here. Settings lets you change any of these later.</p>`;
+    <p class="fr-p">${rich("Ascend reads **only what you allow** here. Settings lets you change any of these later.")}</p>`;
 };
 const frDrain = () => `${frHead("Which apps pull you back?", "Pick the ones to limit. You can change this anytime in Settings.")}<div class="fr-list">${drainHtml()}</div>`;
 function frQuests(){
@@ -5512,7 +5526,7 @@ const frName = () => `${frHead("What should we call you?", "This is the name on 
   <h2 class="fr-sub">Starting quests</h2>
   <p class="fr-p">These are starting points. Adjust the amounts now, and add more later in the Forge.</p>
   ${frQuests()}`;
-const frDone = () => frHead("You're set up", "Your quests are on Today. Ascend watches the apps you picked and calls on you when a window opens.");
+const frDone = () => frHead("You're set up", rich("Your quests are on **Today**. Ascend watches the apps you picked and calls on you when a ~~window opens~~."));
 function firstRunHtml(){
   const s = FR.step, last = s === FR_STEPS - 1;
   const eyebrow = `<p class="fr-eyebrow">${FR_EYEBROW[s]} · ${s + 1} of ${FR_STEPS}</p>`;
