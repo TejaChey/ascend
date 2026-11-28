@@ -353,12 +353,6 @@ async function duelView(env, d, me, now) {
 const routes = {
   'GET /v1/health': async () => json({ ok: true, now: Date.now(), api: API }),
   'GET /v1/config': async () => json({ ...CONFIG, now: Date.now() }),
-  // The app's update check: the latest published build (written by server/scripts/publish-update.sh). Public, like /v1/config.
-  'GET /v1/app/update': async (env) => {
-    const o = await env.APKS.get('latest.json');
-    if (!o) fail(404, 'no_update', 'No update is published yet');
-    return new Response(await o.text(), { headers: { 'content-type': 'application/json', 'cache-control': 'no-cache' } });
-  },
 
   /** Register a new phone. Signed by the key it registers, so only the key's owner can. */
   'POST /v1/register': async (env, req, body, text) => {
@@ -617,20 +611,12 @@ const routes = {
   },
 };
 
-const OPEN = new Set(['GET /v1/health', 'GET /v1/config', 'POST /v1/register', 'POST /v1/recover', 'GET /v1/app/update']);
+const OPEN = new Set(['GET /v1/health', 'GET /v1/config', 'POST /v1/register', 'POST /v1/recover']);
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), key = `${req.method} ${url.pathname}`;
     try {
-      // The APK itself: streamed from the bucket, so the phone can download it (the name comes from latest.json).
-      if (req.method === 'GET' && url.pathname.startsWith('/v1/app/apk/')) {
-        const name = decodeURIComponent(url.pathname.slice('/v1/app/apk/'.length));
-        if (!/^[A-Za-z0-9._-]+\.apk$/.test(name)) fail(404, 'not_found', 'No such file');
-        const o = await env.APKS.get(name);
-        if (!o) fail(404, 'not_found', 'No such file');
-        return new Response(o.body, { headers: { 'content-type': 'application/vnd.android.package-archive', 'content-length': String(o.size), 'content-disposition': `attachment; filename="${name}"` } });
-      }
       const handler = routes[key];
       if (!handler) fail(404, 'not_found', 'No such endpoint');
       const text = req.method === 'GET' ? '' : await req.text();

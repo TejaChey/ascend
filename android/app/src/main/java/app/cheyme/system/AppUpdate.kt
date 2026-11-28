@@ -38,8 +38,8 @@ object AppUpdate {
     /** Newer than the build that is running now. */
     fun isNewer(latest: Latest?, installedCode: Int): Boolean = latest != null && latest.versionCode > installedCode
 
-    /** The APK's address: the Guild server's /v1/app/apk/ path, on the same server as the version file. */
-    fun apkUrl(updateUrl: String, latest: Latest): String = updateUrl.substringBefore("/v1/") + "/v1/app/apk/" + latest.apk
+    /** The APK's address: next to the version file on the Guild server (both in the /app/ folder). */
+    fun apkUrl(updateUrl: String, latest: Latest): String = updateUrl.substringBeforeLast("/") + "/" + latest.apk
 
     fun installedCode(ctx: Context): Int = ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode.toInt()
 

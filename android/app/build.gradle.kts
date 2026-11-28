@@ -51,7 +51,7 @@ android {
         create("personal") { dimension = "skin"; versionNameSuffix = "-personal"; buildConfigField("String", "UPDATE_URL", "\"\"") }
         create("friends") { dimension = "skin"; versionNameSuffix = "-friends"
             // Where the friends build looks for updates (the Guild server; see server/scripts/publish-update.sh).
-            buildConfigField("String", "UPDATE_URL", "\"https://cheyme-guild.cheyme-guild.workers.dev/v1/app/update\"") }
+            buildConfigField("String", "UPDATE_URL", "\"https://cheyme-guild.cheyme-guild.workers.dev/app/latest.json\"") }
     }
 
     compileOptions {

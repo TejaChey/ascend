@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Publish the friends build as the app's update: builds the APK, uploads it to the Guild server's bucket (cheyme-apk),
-# and writes the version file the app reads. Phones see it on their next check and offer Install.
+# Publish the friends build as the app's update: builds the APK, copies it and the version file into the Guild server's
+# static folder (server/public/app), and deploys the Worker. Phones see it on their next check and offer Install.
 #
 #   server/scripts/publish-update.sh "what changed, in a few words"
 #
@@ -33,7 +33,10 @@ print(json.dumps({"versionCode": int(os.environ["CODE"]), "versionName": os.envi
 if [ "${DRY_RUN:-0}" = "1" ]; then
   echo "Dry run: would publish $VNAME (code $CODE) as $NAME"; cat "$MANIFEST"; exit 0
 fi
-cd "$SERVER"
-npx wrangler r2 object put "cheyme-apk/$NAME" --file "$APK" --remote --content-type application/vnd.android.package-archive
-npx wrangler r2 object put "cheyme-apk/latest.json" --file "$MANIFEST" --remote --content-type application/json
+# The Worker serves the update from its static folder: keep only the newest APK there, then deploy.
+mkdir -p "$SERVER/public/app"
+rm -f "$SERVER/public/app"/Ascend-friends-*.apk
+cp "$APK" "$SERVER/public/app/$NAME"
+cp "$MANIFEST" "$SERVER/public/app/latest.json"
+cd "$SERVER" && npx wrangler deploy
 echo "Published $VNAME (code $CODE) as $NAME. Phones will offer it on their next check."

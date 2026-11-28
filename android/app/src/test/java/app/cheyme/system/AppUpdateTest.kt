@@ -35,7 +35,7 @@ class AppUpdateTest {
 
     @Test fun `the APK is fetched from the same server as the version file`() {
         val l = AppUpdate.parse(file)!!
-        assertEquals("https://guild.example.dev/v1/app/apk/Ascend-friends-0.5.apk",
-            AppUpdate.apkUrl("https://guild.example.dev/v1/app/update", l))
+        assertEquals("https://guild.example.dev/app/Ascend-friends-0.5.apk",
+            AppUpdate.apkUrl("https://guild.example.dev/app/latest.json", l))
     }
 }

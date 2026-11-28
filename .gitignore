@@ -16,6 +16,8 @@ android/app/build/
 server/node_modules/
 server/.wrangler/
 server/.dev.vars
+# The published friends APK and its version file (made by server/scripts/publish-update.sh)
+server/public/app/
 server/test/.friends.json
 
 # Release signing (never commit)
