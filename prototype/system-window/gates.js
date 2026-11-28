@@ -27,35 +27,35 @@ const Gates = (() => {
      shadows or boss kills, and never cancels a Penalty Quest. hold: how many you can keep; uses: { days, max } per window. */
   const ITEMS = [
     { id: "potion-heal", name: "Healing Potion", kind: "potion", glyph: "flask", hold: 2, uses: { days: 14, max: 1 },
-      earn: "Clear 5 Gates in a row with every trial done. A retreat starts the count again.",
+      earn: "After 100 cleared days: clear 10 Gates in a row with every trial done. A retreat starts the count again.",
       does: "Shields your streak for one missed day. Use it the morning after a miss: that day counts as kept for the streak only. No XP, and the Penalty Quest is still due.",
       limits: "Hold 2 · one use per 14 days" },
     { id: "elixir", name: "Elixir of Life", kind: "potion", glyph: "elixir", hold: 1, uses: { days: 30, max: 1 },
-      earn: "A 30-day streak. Every 30 days of streak after that gives another.",
+      earn: "After 100 cleared days: a 30-day streak. Every 30 days of streak after that gives another.",
       does: "A sick day: today's Daily Quest is played at the reduced Condition pot, with no penalty. Use it before you log anything today.",
       limits: "Hold 1 · one use per 30 days" },
     { id: "box", name: "Random Box", kind: "box", glyph: "box", hold: 5, uses: null,
-      earn: "Every 7th cleared Daily Quest day.",
+      earn: "After 100 cleared days: every 14th cleared Daily Quest day after that.",
       does: "Opens into 40–120 gold (60%), a Rune Stone (30%) or a Healing Potion (10%). A full hold pays gold instead.",
       limits: "Hold 5 · open any time" },
     { id: "rune", name: "Rune Stone", kind: "tool", glyph: "rune", hold: 5, uses: null,
-      earn: "Any boss defeat drops one. The Shop sells them too.",
+      earn: "After 100 cleared days: any boss defeat drops one. The Shop sells them too.",
       does: "Swap one Gate trial for another Daily Quest before you enter the Gate.",
       limits: "Hold 5 · one swap per Gate" },
     { id: "key", name: "Dungeon Key", kind: "tool", glyph: "key", hold: Infinity, uses: null,
-      earn: "Defeating Cerberus gives two. The Shop sells them too.",
+      earn: "After 100 cleared days: defeating Cerberus gives two. The Shop sells them too.",
       does: "One extra Gate today, past the daily cap. One a day.",
       limits: "One a day" },
     { id: "knight-killer", name: "Knight Killer", kind: "weapon", glyph: "dagger", hold: 1, uses: null,
-      earn: "Defeat Igris.",
+      earn: "After 150 cleared days: defeat Igris.",
       does: "Equipped: +10% Gate damage.",
       limits: "One weapon worn at a time" },
     { id: "venom-fang", name: "Kasaka's Venom Fang", kind: "weapon", glyph: "fang", hold: 1, uses: null,
-      earn: "Defeat Kasaka, the impulse-spending boss.",
+      earn: "After 150 cleared days: defeat Kasaka, the impulse-spending boss.",
       does: "Equipped: +25% Mana from Gates.",
       limits: "One weapon worn at a time" },
     { id: "orb-avarice", name: "Orb of Avarice", kind: "relic", glyph: "orb", hold: 1, uses: { days: 30, max: 1 },
-      earn: "Defeat Vulcan, the endless-feed boss.",
+      earn: "After 150 cleared days: defeat Vulcan, the endless-feed boss.",
       does: "Used: the next 3 cleared Gates give double gold.",
       limits: "Hold 1 · one use per 30 days" },
   ];
@@ -373,9 +373,9 @@ const Gates = (() => {
     const loot = { cleared, mins, mana, xp, gold, damage: (st.damage[a.boss] || 0) - a.dmg0, boss: a.boss, rank: a.rank, drop: null, trials, items: [],
                    weapon: WEAPON_NAME[st.equipped.weapon] || null };
     if (cleared && b.hp && bossHp(b) <= 0 && !st.defeated.includes(b.id)){ st.defeated.push(b.id); loot.drop = b.drop; loot.defeated = true; loot.items.push(...bossItems(b.id)); }
-    if (cleared){   // the Healing Potion: five clears in a row, every trial done
+    if (cleared){   // the Healing Potion: ten clears in a row, every trial done, once you have 100 cleared days
       st.run = (st.run || 0) + 1;
-      if (st.run >= 5){ st.run = 0; loot.items.push(grant("potion-heal")); }
+      if (st.run >= 10){ st.run = 0; if (clearedDays() >= DROP_DAYS) loot.items.push(grant("potion-heal")); }
     } else st.run = 0;
     loot.items = loot.items.filter(Boolean);
     st.mana += loot.mana; st.gold += loot.gold;   // gold from a drop was already added by grant()
@@ -603,6 +603,11 @@ const Gates = (() => {
   const OVERFLOW_GOLD = 40;                                       // a drop past the hold limit, or a box's full-hold roll
   const WEAPON_BONUS = { "knight-killer": { dmg: 1.1, mana: 1 }, "venom-fang": { dmg: 1, mana: 1.25 } };
   const WEAPON_NAME = { "knight-killer": "Knight Killer +10% damage", "venom-fang": "Venom Fang +25% Mana" };
+  /* Consistency gates the loot (docs/15, the "100-150 days" rule): nothing drops until you have 100 cleared days in all,
+     and the weapons and the relic wait for 150. Before that a boss still counts as beaten; it just drops nothing. */
+  const DROP_DAYS = 100, RARE_DAYS = 150;
+  const clearedDays = () => (typeof Engine !== "undefined" && Engine.state && Engine.state.days)
+    ? Object.values(Engine.state.days).filter(d => d && d.cleared).length : Infinity;   // no Engine (node tests): no gate
   const BOSS_ITEMS = { cerberus: [["key", 2]], igris: [["knight-killer", 1]], rasaka: [["venom-fang", 1]], vulcan: [["orb-avarice", 1]] };
   /** Put n of an item in the bag. Past its hold limit the spare pays OVERFLOW_GOLD each. Returns what happened. */
   function grant(id, n = 1){
@@ -613,7 +618,13 @@ const Gates = (() => {
   }
   /** The drops a boss defeat gives: a Rune Stone for any boss, and the boss's own item. */
   function bossItems(id){
-    return [grant("rune"), ...(BOSS_ITEMS[id] || []).map(([item, n]) => grant(item, n))].filter(Boolean);
+    const days = clearedDays(); if (days < DROP_DAYS) return [];
+    const out = [grant("rune")];
+    for (const [item, n] of (BOSS_ITEMS[id] || [])){
+      const need = ITEM(item)?.kind === "tool" ? DROP_DAYS : RARE_DAYS;
+      if (days >= need) out.push(grant(item, n));
+    }
+    return out.filter(Boolean);
   }
   /** The earn rules on a cleared Daily Quest day, once per day: every 7th cleared day a Random Box, and every 30-day
    *  streak an Elixir. streak: the current streak (shields count as kept); total: the cleared days in all. */
@@ -622,8 +633,8 @@ const Gates = (() => {
     st.dayDrops[day] = true;
     for (const k of Object.keys(st.dayDrops)) if (k < addDays(day, -60)) delete st.dayDrops[k];
     const out = [];
-    if (total > 0 && total % 7 === 0) out.push(grant("box"));
-    if (streak > 0 && streak % 30 === 0) out.push(grant("elixir"));
+    if (total >= DROP_DAYS && (total - DROP_DAYS) % 14 === 0) out.push(grant("box"));
+    if (total >= DROP_DAYS && streak > 0 && streak % 30 === 0) out.push(grant("elixir"));
     save(); return out.filter(Boolean);
   }
   /** Uses of an item inside its window, counting back from `day`. */
@@ -703,5 +714,5 @@ const Gates = (() => {
            buy, refusal, unbuy, equip, useKey, useRune, cancelSwap, pendingSwap, eligibleSources, fitting, FIT_HARD, FIT_SAME, FIT_SLACK, catalog, titlesEarned,
            SHOP: { FRAMES, PORTALS, KEY_PRICE, RUNE_PRICE, TITLE_PRICE, PORTAL_PRICE },
            passesToday, holdMs, issuePass, endPass, reset, KEY,
-           ITEMS, ITEM, holdOf, grant, onDailyClear, useItem, usesIn, equipWeapon, WEAPON_BONUS, WEAPON_NAME, OVERFLOW_GOLD, bossItems };
+           ITEMS, ITEM, holdOf, grant, bossItems, onDailyClear, useItem, usesIn, equipWeapon, WEAPON_BONUS, WEAPON_NAME, OVERFLOW_GOLD, bossItems };
 })();

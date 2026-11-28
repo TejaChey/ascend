@@ -15,7 +15,7 @@ function load(saved, engine) {
   const store = new Map();
   if (saved) store.set("cheyme.gates.v1", JSON.stringify(saved));
   const ctx = {
-    ...(engine ? { Engine: { levelInfo: () => ({ level: engine.level }), awardBonus: (xp, src) => { engine.awards.push({ xp, src }); return []; }, state: { days: engine.days || {} } } } : {}),
+    ...(engine ? { Engine: { levelInfo: () => ({ level: engine.level }), awardBonus: (xp, src) => { engine.awards.push({ xp, src }); return []; }, state: { days: engine.days || Object.fromEntries(Array.from({ length: 160 }, (_, i) => [`d${i}`, { cleared: true }])) } } } : {}),
     console, Date, Math, JSON, Object, Array, Number, String, Set, Map, Error, Promise,
     localStorage: {
       getItem: k => (store.has(k) ? store.get(k) : null),
@@ -658,18 +658,18 @@ const engineStub = (level = 5) => ({ level, awards: [] });
 // A rng that plays back the numbers given, in order.
 const seq = (...nums) => { let i = 0; return () => nums[i++]; };
 
-test("the Healing Potion: five clears in a row give one; a retreat starts the count again", () => {
+test("the Healing Potion: ten clears in a row give one (after 100 cleared days); a retreat starts the count again", () => {
   const eng = engineStub();
   const Gates = load(undefined, eng);
-  for (let i = 0; i < 4; i++) assert.equal(clearOne(Gates).items.length, 0, `clear ${i + 1} gives nothing yet`);
-  const fifth = clearOne(Gates);
-  assert.equal(fifth.items.length, 1);
-  assert.equal(fifth.items[0].id, "potion-heal");
+  for (let i = 0; i < 9; i++) assert.equal(clearOne(Gates).items.length, 0, `clear ${i + 1} gives nothing yet`);
+  const tenth = clearOne(Gates);
+  assert.equal(tenth.items.length, 1);
+  assert.equal(tenth.items[0].id, "potion-heal");
   assert.equal(Gates.state.inv["potion-heal"], 1);
-  for (let i = 0; i < 4; i++) clearOne(Gates);
+  for (let i = 0; i < 9; i++) clearOne(Gates);
   Gates.enter("instant", "E", 1, [QUEST]); Gates.retreat();
   assert.equal(Gates.state.run, 0, "a retreat starts the count again");
-  for (let i = 0; i < 4; i++) assert.equal(clearOne(Gates).items.length, 0, "four clears after a retreat are not five");
+  for (let i = 0; i < 9; i++) assert.equal(clearOne(Gates).items.length, 0, "nine clears after a retreat are not ten");
   assert.equal(Gates.state.inv["potion-heal"], 1, "still one potion: no drop after the retreat");
 });
 
@@ -739,11 +739,12 @@ test("a weapon can be worn only if it is in the bag, and one at a time", () => {
 
 test("a 30-day streak gives an Elixir, once a day; every 7th cleared day gives a Random Box", () => {
   const Gates = load(undefined, engineStub());
-  assert.deepEqual(plain(Gates.onDailyClear("2026-11-01", 29, 6)), [], "no reward at 29 days, the 6th day");
-  assert.deepEqual(plain(Gates.onDailyClear("2026-11-02", 30, 7)).map(x => x.id), ["box", "elixir"], "both on a day that is both");
-  assert.deepEqual(plain(Gates.onDailyClear("2026-11-02", 30, 7)), [], "once per game day, even if called again");
-  assert.deepEqual(plain(Gates.onDailyClear("2026-11-03", 31, 8)), [], "no reward on other days");
-  assert.equal(Gates.state.inv.box, 1);
+  assert.deepEqual(plain(Gates.onDailyClear("2026-11-01", 29, 6)), [], "nothing before 100 cleared days");
+  assert.deepEqual(plain(Gates.onDailyClear("2026-11-02", 30, 100)).map(x => x.id), ["box", "elixir"], "both on a day that is both (day 100)");
+  assert.deepEqual(plain(Gates.onDailyClear("2026-11-02", 30, 100)), [], "once per game day, even if called again");
+  assert.deepEqual(plain(Gates.onDailyClear("2026-11-03", 31, 101)), [], "no reward on other days");
+  assert.deepEqual(plain(Gates.onDailyClear("2026-11-04", 32, 114)).map(x => x.id), ["box"], "then a box every 14th cleared day");
+  assert.equal(Gates.state.inv.box, 2);
   assert.equal(Gates.state.inv.elixir, 1);
 });
 
@@ -947,4 +948,14 @@ test("a pledge needs the gold, and only days from the pledge on count", () => {
   const Gates = loadWithDays(withGold(100), days);
   assert.deepEqual(plain(Gates.makePledge(7, wk("2026-11-24"))), { ok: false, reason: "invalid" }, "Tuesday: 6 days left, so 6 or 5, not 7");
   assert.deepEqual(plain(Gates.makePledge(5, wk("2026-11-24"))), { ok: false, reason: "gold" });
+});
+
+test("loot waits for consistency: nothing under 100 cleared days, a Rune Stone at 100, the weapons at 150", () => {
+  const days = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [`x${i}`, { cleared: true }]));
+  const low = load(undefined, { ...engineStub(), days: days(50) });
+  assert.deepEqual(plain(low.bossItems("igris")), [], "50 days: a boss beaten, nothing dropped");
+  const mid = load(undefined, { ...engineStub(), days: days(120) });
+  assert.deepEqual(plain(mid.bossItems("igris")).map(x => x.id), ["rune"], "120 days: the Rune Stone, not yet the Knight Killer");
+  const high = load(undefined, { ...engineStub(), days: days(160) });
+  assert.deepEqual(plain(high.bossItems("igris")).map(x => x.id), ["rune", "knight-killer"], "160 days: the weapon too");
 });
