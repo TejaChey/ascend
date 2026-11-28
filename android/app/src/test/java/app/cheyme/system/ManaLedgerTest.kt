@@ -241,6 +241,18 @@ class ManaLedgerTest {
         assertEquals(listOf<Char?>('c', 'o', null), ledger.guildDays(3).map { it.status })
     }
 
+    @Test fun `drain minutes are kept per game day, zero-filled, and the oldest day falls out after 30`() {
+        ledger.rollover()
+        minutes(10)                                     // 10 min on the 3rd
+        now = at(2026, 11, 4, 10, 0); ledger.rollover()
+        minutes(3, cost = 2)                            // cost doesn't change real minutes: 3 min on the 4th
+        val h = ledger.drainHistory(3)
+        assertEquals(listOf(0, 10, 3), h.map { it.second })   // 2nd, 3rd, 4th: the 2nd has nothing
+        assertEquals(java.time.LocalDate.of(2026, 11, 4), h.last().first)
+        now = at(2026, 12, 6, 10, 0); ledger.rollover()
+        assertEquals(0, ledger.drainHistory(30).sumOf { it.second })   // the 3rd is 33 days back: dropped from the 30-day map
+    }
+
     @Test fun `streaks count clears, skip off days, and break on a miss`() {
         ledger.rollover()
         for (d in 3..6) { now = at(2026, 11, d, 9, 0); ledger.dailyCleared() }      // 4 clears

@@ -86,6 +86,11 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
 
     @JavascriptInterface fun drainList(): String = Drain.toJson()
 
+    /** Minutes in Drain apps per game day for the last [days] days, oldest first, today last: [{"day","minutes"}]. */
+    @JavascriptInterface fun drainHistory(days: Int): String = org.json.JSONArray(
+        ledger.drainHistory(days.coerceIn(1, 30)).map { org.json.JSONObject().put("day", it.first.toString()).put("minutes", it.second) }
+    ).toString()
+
     /** Apps you could add: everything with a home-screen icon, minus the never-blockable ones. */
     @JavascriptInterface fun installedApps(): String {
         val pm = context.packageManager

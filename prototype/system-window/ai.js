@@ -152,7 +152,74 @@ statMap names exactly one stat with weight 1: the ability the goal trains (STR, 
              effortMinutes: num(s.effortMinutes, 1, 240, 15) };
   }
 
+  /* ---------- the System briefing (docs/15 T10 part C): up to 3 cards, drawn by fixed components ----------
+     The model only picks kind, metric and action from fixed lists and writes short text; it never writes HTML.
+     Input is aggregated numbers only (built by briefingInput() in index.html): no quest names, mood, Lantern,
+     food or medication. Every string is checked here and escaped again where it is drawn. */
+  const BRIEF_KINDS = ["insight", "goal", "warning"];
+  const BRIEF_METRICS = ["clear", "streak", "stat", "drain", "gates"];
+  const BRIEF_ACTIONS = ["open_forge", "open_gates", "open_drain", "none"];
+
+  /** Whitespace collapsed; over the limit, cut on a word boundary (or hard, if the first word is too long). */
+  function cutWords(v, max) {
+    const s = String(v ?? "").replace(/\s+/g, " ").trim();
+    if (s.length <= max) return s;
+    const head = s.slice(0, max), sp = head.lastIndexOf(" ");
+    return (sp > max * 0.5 ? head.slice(0, sp) : head).replace(/[\s,;:.\-—]+$/, "");
+  }
+
+  /** Raw model or rule output → { cards } with at most 3 valid cards. Bad cards are dropped, never repaired. */
+  function validateBriefing(raw) {
+    const list = Array.isArray(raw?.cards) ? raw.cards : [];
+    const cards = [];
+    for (const c of list) {
+      if (cards.length >= 3) break;
+      if (!c || typeof c !== "object") continue;
+      if (!BRIEF_KINDS.includes(c.kind) || !BRIEF_ACTIONS.includes(c.action)) continue;
+      const metric = c.metric ?? null;
+      if (metric !== null && !BRIEF_METRICS.includes(metric)) continue;
+      const title = cutWords(c.title, 40), body = cutWords(c.body, 140);
+      if (!title || !body) continue;
+      cards.push({ kind: c.kind, title, body, metric, action: c.action });
+    }
+    return { cards };
+  }
+
+  /** The same JSON from the same numbers, with no model: used with no key, AI off, or when the call fails. */
+  function ruleBriefing(n = {}) {
+    const num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
+    const clear = num(n.clearRate30), streak = num(n.streak), drainNow = num(n.drainAvgThisMin), drainPrev = num(n.drainAvgLastMin);
+    const gates = num(n.gateMinThisWeek), stats = n.xpStatThis || {};
+    const cards = [];
+    if (drainNow > 0 && drainNow > drainPrev)
+      cards.push({ kind: "warning", title: "Drain time is climbing", body: `${drainNow} min a day this week, up from ${drainPrev}. Set a limit on your Drain apps.`, metric: "drain", action: "open_drain" });
+    if (clear < 60)
+      cards.push({ kind: "goal", title: "Clear 4 of the next 7 days", body: `Your 30-day clear rate is ${clear}%. Four clears this week will lift it.`, metric: "clear", action: "none" });
+    if (gates === 0)
+      cards.push({ kind: "goal", title: "Open one Gate this week", body: "No focus minutes in Gates this week. One short session is enough to start.", metric: "gates", action: "open_gates" });
+    if (streak >= 3)
+      cards.push({ kind: "insight", title: `${streak}-day streak`, body: "Keep the run going: clear today's Daily Quest.", metric: "streak", action: "none" });
+    const top = Object.entries(stats).map(([s, v]) => [s, num(v)]).sort((a, b) => b[1] - a[1])[0];
+    if (top && top[1] > 0)
+      cards.push({ kind: "insight", title: `${top[0]} led this week`, body: `${top[0]} gained ${top[1]} XP, the most of any stat.`, metric: "stat", action: "none" });
+    if (!cards.length)
+      cards.push({ kind: "insight", title: "A quiet week", body: "Clear your Daily Quest to start a streak.", metric: "clear", action: "none" });
+    return validateBriefing({ cards });
+  }
+
+  const BRIEF_SYSTEM = `You write a short "System briefing" for a habit app, in the calm voice of a game System. You get aggregated numbers only. Reply with JSON only:
+{"cards":[{"kind":"insight"|"goal"|"warning","title":string(max 40 characters),"body":string(max 140 characters),"metric":"clear"|"streak"|"stat"|"drain"|"gates"|null,"action":"open_forge"|"open_gates"|"open_drain"|"none"}]}
+Write at most 3 cards. Base every claim on the numbers you are given and never invent figures. Plain text only, no markup, no emoji. Never give medical, food or mood advice.`;
+
+  /** Numbers in, validated cards out. Throws when the model's reply has no usable card. */
+  async function briefingFromAi(numbers) {
+    const out = validateBriefing(await chat([{ role: "system", content: BRIEF_SYSTEM }, { role: "user", content: JSON.stringify(numbers) }]));
+    if (!out.cards.length) throw new Error("No usable briefing");
+    return out;
+  }
+
   return { PRESETS, get config() { return { ...cfg, key: cfg.key ? "••••" + cfg.key.slice(-4) : "" }; },
            enabled, configure, forget() { cfg.key = ""; save(); }, parseMeal, forgeFromText, validateSpec, usedToday: () => cfg.used[today()] || 0, DAILY_CAP,
+           briefing: { validate: validateBriefing, rules: ruleBriefing, fromAi: briefingFromAi },
            async test() { return chat([{ role: "user", content: 'Reply with {"ok":true}' }]); } };
 })();

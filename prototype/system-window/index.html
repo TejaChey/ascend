@@ -482,6 +482,45 @@ body.paged #page{display:block}
 #pgBody .hm.l2{background:rgba(255,255,255,.92)}
 #pgBody .streak-legend{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:12px;font:400 12px/16px var(--text);color:var(--label3)}
 #pgBody .streak-legend .hm{width:8px;height:8px;margin:0 1px}
+/* Hunter dashboard and the System briefing (docs/15 T10). Fixed heights, so numbers landing never move the page. */
+#pgBody .dash{display:grid;gap:12px;margin:0 0 8px}
+#pgBody .dashw,#pgBody .briefcard{padding:14px 14px 12px}
+#pgBody .dashw-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-height:20px}
+#pgBody .dashw-t{font:600 13px/18px var(--display);color:var(--label2,currentColor);letter-spacing:.02em}
+#pgBody .dashw-fig{margin:4px 0 0;font:700 28px/34px var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#pgBody .dashw-fig span{font:400 13px/18px var(--text);color:var(--label3);letter-spacing:0;margin-left:6px}
+#pgBody .dash-svg{display:block;width:100%;height:auto;margin-top:10px;overflow:visible}
+#pgBody .dash-svg .db,#pgBody .dash-svg .gb{fill:var(--label3);opacity:.5;transform-box:fill-box;transform-origin:50% 100%;animation:dashgrow 240ms cubic-bezier(.16,1,.3,1) both}
+#pgBody .dash-svg .db.t{fill:rgb(70,160,255);opacity:1}
+#pgBody .dash-svg .gb.t{fill:rgb(255,190,110);opacity:1}
+#pgBody .dash-svg .sb{transform-box:fill-box;transform-origin:0 50%;animation:dashgrow-x 240ms cubic-bezier(.16,1,.3,1) both}
+#pgBody .dash-grid{stroke:var(--label3);stroke-opacity:.3;stroke-width:1}
+#pgBody .dash-lab{font:600 11px/14px var(--display);fill:var(--label3)}
+#pgBody .dash-val{font:600 11px/14px var(--display);fill:var(--label2,currentColor);font-variant-numeric:tabular-nums}
+#pgBody .dash-axis{display:flex;justify-content:space-between;font:400 11px/14px var(--text);color:var(--label3);margin-top:6px}
+#pgBody .dash-note{margin:12px 0 0;min-height:96px;font:400 13px/18px var(--text);color:var(--label3)}
+@keyframes dashgrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes dashgrow-x{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#pgBody .dq{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;margin-top:12px}
+#pgBody .dq i{display:block;aspect-ratio:1;border-radius:4px;background:rgba(128,128,128,.16)}
+#pgBody .dq i.c,#pgBody .dash-key i.c{background:rgb(70,160,255)}
+#pgBody .dq i.o,#pgBody .dash-key i.o{background:rgba(255,190,110,.5)}
+#pgBody .dq i.t{box-shadow:inset 0 0 0 1.5px rgb(70,160,255)}
+#pgBody .dash-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font:400 12px/16px var(--text);color:var(--label3)}
+#pgBody .dash-key i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:rgba(128,128,128,.16)}
+#pgBody .brief-list{display:grid;gap:8px;margin-top:10px}
+#pgBody .brief-card{padding:12px 12px 10px;border-radius:14px;background:rgba(128,128,128,.08);box-shadow:inset 3px 0 0 var(--bc)}
+#pgBody .brief-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#pgBody .brief-kind{font:600 12px/16px var(--display);color:var(--bc)}
+#pgBody .brief-spark{width:80px;height:28px;flex:none}
+#pgBody .brief-title{margin:6px 0 0;font:600 16px/22px var(--display)}
+#pgBody .brief-body{margin:4px 0 0;font:400 14px/20px var(--text);color:var(--label2,currentColor)}
+#pgBody .brief-act,#pgBody .brief-refresh{min-height:48px;padding:0 14px;border:0;border-radius:12px;background:rgba(128,128,128,.14);color:inherit;font:600 14px var(--display);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 100ms ease-out}
+#pgBody .brief-act{margin-top:6px}
+#pgBody .brief-act:active,#pgBody .brief-refresh:active{transform:scale(.97)}
+#pgBody .brief-refresh:disabled{opacity:.4}
+#pgBody .brief-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font:400 12px/16px var(--text);color:var(--label3)}
+@media (prefers-reduced-motion:reduce){#pgBody .dash-svg .db,#pgBody .dash-svg .gb,#pgBody .dash-svg .sb{animation:none}}
 #pgBody .lrow{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;position:relative}
 #pgBody .lrow+.lrow::before{content:"";position:absolute;top:0;right:0;left:68px;border-top:.5px solid var(--sep)}
 #pgBody .lrow.tap{cursor:pointer}
@@ -994,6 +1033,8 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 .nav.active span{max-width:96px;margin-left:6px;opacity:1}
 .nav.active{color:#e4f3ff}
 .nav.active svg{filter:drop-shadow(0 0 4px rgba(10,132,255,.95)) drop-shadow(0 0 12px rgba(10,132,255,.55))}
+/* Six tabs on a 360 px phone: the open tab's label needs the room, so the side padding gives up a little (docs/15 T10). */
+@media (max-width:380px){.nav{padding:0 8px}}
 @media (prefers-reduced-transparency:reduce){body.paged .dock,body.app .dock{background:#1c1e26;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (prefers-contrast:more){body.paged .dock,body.app .dock{border-color:rgba(255,255,255,.5)}}
 body.app #gate{display:none}
@@ -1263,6 +1304,7 @@ body.overlay #stage{inset:0}
   <button class="nav" data-k="gates"><svg viewBox="0 0 24 24"><path d="M5 21V11a7 7 0 0 1 14 0v10"/><path d="M9 21V11a3 3 0 0 1 6 0v10"/><path d="M3 21h18"/></svg><span>Gates</span></button>
   <button class="nav" data-k="guild"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M12.8 8.5l-2.6 3.6h2.6l-1.8 3.4"/></svg><span>Guild</span></button>
   <button class="nav" data-k="hunter"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3.6"/><path d="M5 20c.6-3.8 3.3-6 7-6s6.4 2.2 7 6"/><path d="M4 6.5a9 9 0 0 1 16 0" opacity=".55"/></svg><span>Hunter</span></button>
+  <button class="nav" data-k="settings"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><circle cx="12" cy="12" r="3.2"/></svg><span>Settings</span></button>
 </nav>
 
 <script src="flavor.js"></script>
@@ -1781,7 +1823,7 @@ const V = {
     html: drainHtml, after: bindDrain, buttons: () => [["Done", () => show("settings")]] },
   settings: { label: "Settings", title: "SETTINGS", accent: [70,160,255], noType: true,
     html: settingsHtml, after: bindSettings,
-    buttons: () => [["Erase all", eraseAll, { hold: 3000 }], ["Done", () => show("hunter")]] },   // Settings now nests under Hunter (doc 14 D1)
+    buttons: () => [["Erase all", eraseAll, { hold: 3000 }]] },   // Settings is its own dock tab (docs/15 T10 part A)
   penalty: { label: "Penalty", title: "WARNING", accent: [255,60,80], sfx: "alarm",
     html: `<p>[You have not completed the Daily Quest.]</p><p>[You will be moved to the <span class="r">Penalty Zone</span> in <span class="r" id="cd">10</span> seconds.]</p>`,
     after: countdown },
@@ -1850,7 +1892,7 @@ const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", 
    now its own nav tab instead of grouping under it. Anything that used to land on the old quest tab
    (the daily-quest sub-flows and notifications) highlights Today now, since that's where the list lives. */
 const TAB = k => ({ quest: "status", routine: "status", acquired: "status", clear: "status", returned: "status", brief: "gates", shop: "gates", entered: "gates",
-  dungeon: "gates", gclear: "gates", gaway: "gates", codex: "hunter", info: "hunter", settings: "hunter", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
+  dungeon: "gates", gclear: "gates", gaway: "gates", codex: "hunter", info: "hunter", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
 /* The glass pill sits under the active tab. The bar and the names grow and shrink, so the pill is followed
    frame by frame while they move. It bounces when it lands on a new tab and leaves dust behind it. */
 let navFollowRaf = 0, navCur = null;
@@ -3181,17 +3223,183 @@ function bindToday(){
   });
 }
 
-/* ---------- Hunter (doc 14 §5.1): your character — form, stats, Shadow Army, Codex, Settings. ---------- */
+/* ---------- Hunter dashboard (docs/15 T10 part B): four widgets from data the app already has ---------- */
+const DASH_STATS = ["STR", "VIT", "AGI", "INT", "SEN"];
+const BRIEF_KEY = "cheyme.briefing.v1", BRIEF_REFRESHES = 3;
+const BRIEF_RGB = { insight: "70,160,255", goal: "255,200,90", warning: "255,176,64" };
+const BRIEF_ACT = { open_forge: ["Forge a quest", "forge"], open_gates: ["Open Gates", "gates"], open_drain: ["Drain apps", "drainset"] };
+let briefingBusy = false, briefingErr = "";
+
+/* Drain minutes per game day, oldest first, from the phone (System.drainHistory). null in a browser. */
+function drainSeries(){
+  try { if (window.System?.drainHistory) return JSON.parse(System.drainHistory(14)); } catch {}
+  return null;
+}
+/* Every number the dashboard and the briefing use, from the engine, the Gate log and the phone. */
+function dashData(){
+  const days = Engine.state.days || {}, keys = n => [...Array(n)].map((_, i) => dayKeyAgo(n - 1 - i));
+  const today = dayKeyAgo(0);
+  const dq = keys(30).map(k => days[k]?.cleared ? "c" : days[k]?.lantern ? "o" : (k === today ? "t" : "m"));
+  const clearRate = Math.round(dq.filter(x => x === "c").length / 30 * 100);
+  let run = 0;
+  const run14 = keys(14).map(k => run = days[k]?.cleared ? run + 1 : 0);
+  const clear14 = keys(14).map(k => days[k]?.cleared ? 1 : 0);
+  const tracked = new Map((Engine.state.trackables || []).map(t => [t.id, t]));
+  // XP per stat from the engine's own event log: a credited quest splits its XP by its statMap weights.
+  const xp = (from, to) => {
+    const out = Object.fromEntries(DASH_STATS.map(s => [s, 0]));
+    for (const e of Engine.state.events || []) {
+      if ((e.type !== "credited" && e.type !== "uncredited") || e.at < from || e.at >= to) continue;
+      const map = tracked.get(e.id)?.statMap || {}, sum = Object.values(map).reduce((a, b) => a + b, 0);
+      if (sum) for (const [s, w] of Object.entries(map)) if (s in out) out[s] += e.xp * w / sum;
+    }
+    return Object.fromEntries(DASH_STATS.map(s => [s, Math.round(out[s])]));
+  };
+  const W = 7 * 864e5, now = Date.now();
+  const xpThis = xp(now - W, now + 1), xpLast = xp(now - 2 * W, now - W);
+  const series = drainSeries() || [];
+  const mins = series.map(x => Number(x.minutes) || 0);
+  const total = a => a.reduce((x, y) => x + y, 0);
+  const gateMins = (from, to) => (Gates.state.log || []).filter(e => e.mins > 0 && e.day >= from && e.day <= to).reduce((a, e) => a + e.mins, 0);
+  const gateWeeks = [...Array(8)].map((_, i) => { const w = 7 - i; return gateMins(dayKeyAgo(7 * w + 6), dayKeyAgo(7 * w)); });
+  const L = Engine.levelInfo();
+  return { clearRate, streak: streakStats().current, dq, clear14, run14, xpThis, xpLast, xpWeek: total(DASH_STATS.map(s => xpThis[s])),
+    drain14: mins, drainReady: !!series.length, drainAvg14: Math.round(total(mins) / 14),
+    drainAvgThis: Math.round(total(mins.slice(-7)) / 7), drainAvgLast: Math.round(total(mins.slice(0, -7)) / 7),
+    gateWeeks, gateThis: gateMins(dayKeyAgo(6), today), gateLast: gateMins(dayKeyAgo(13), dayKeyAgo(7)),
+    level: L.level, xpToNext: L.need - L.into };
+}
+const fmtFocus = m => m >= 60 ? `${(m / 60).toFixed(1).replace(/\.0$/, "")} h` : `${m} min`;
+
+/* The briefing may see these numbers and nothing else: no quest names, mood, Lantern, food or medication. */
+function briefingInput(d = dashData()){
+  return { level: d.level, xpToNext: d.xpToNext, clearRate30: d.clearRate, streak: d.streak,
+    xpStatThis: d.xpThis, xpStatLast: d.xpLast, drainAvgThisMin: d.drainAvgThis, drainAvgLastMin: d.drainAvgLast,
+    gateMinThisWeek: d.gateThis, gateMinLastWeek: d.gateLast };
+}
+/* Briefing storage: a per-device cache, one entry per game day. Guarded, because private mode can throw. */
+function briefRead(){ try { return JSON.parse(localStorage.getItem(BRIEF_KEY)) || null; } catch { return null; } }
+function briefWrite(b){ try { localStorage.setItem(BRIEF_KEY, JSON.stringify(b)); } catch {} }
+/* Today's briefing. If there is none yet, the rules write one at once, so the card never waits on the network. */
+function briefingNow(){
+  const day = dayKeyAgo(0), b = briefRead();
+  if (b && b.day === day && Array.isArray(b.cards) && b.cards.length) return b;
+  const fresh = { day, cards: AI.briefing.rules(briefingInput()).cards, source: "rule", aiTried: false, refreshes: 0 };
+  briefWrite(fresh);
+  return fresh;
+}
+/* Asks the AI for today's briefing once a day, or a refresh (3 a day at most). Any failure keeps the rule-based cards. */
+async function briefingAsk(refresh){
+  const cur = briefingNow();
+  if (briefingBusy || (refresh && (cur.refreshes || 0) >= BRIEF_REFRESHES)) return;
+  briefingBusy = true;
+  if (refresh) cur.refreshes = (cur.refreshes || 0) + 1;
+  cur.aiTried = true; briefWrite(cur);
+  rerenderBriefing();
+  const input = briefingInput();
+  let cards = null, source = "rule";
+  if (AI.enabled()) {
+    try { cards = (await AI.briefing.fromAi(input)).cards; source = "ai"; briefingErr = ""; }
+    catch (e) { briefingErr = String(e?.message || e).slice(0, 90); }
+  }
+  briefingBusy = false;
+  const now = briefRead();
+  if (!now || now.day !== dayKeyAgo(0)) return;     // the game day turned over while it was thinking
+  now.cards = cards || AI.briefing.rules(input).cards; now.source = source; now.aiTried = true;
+  briefWrite(now);
+  rerenderBriefing();
+}
+/* One series per metric, for the small sparkline on a card. Drawn from the same numbers as the widgets. */
+function metricSeries(m, d){
+  return { clear: d.clear14, streak: d.run14, stat: DASH_STATS.map(s => d.xpThis[s]), drain: d.drainReady ? d.drain14 : null, gates: d.gateWeeks }[m] || null;
+}
+function sparkSvg(vals, rgb){
+  const v = (vals || []).map(Number).filter(Number.isFinite);
+  if (v.length < 2) return "";
+  const lo = Math.min(...v), span = Math.max(...v) - lo || 1;
+  const flat = Math.max(...v) === lo;     // a flat series sits mid-height, not on the floor
+  const pts = v.map((y, i) => `${(1 + i * 78 / (v.length - 1)).toFixed(1)},${(flat ? 14 : 26 - (y - lo) / span * 24).toFixed(1)}`).join(" ");
+  return `<svg class="brief-spark" viewBox="0 0 80 28" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="rgb(${rgb})" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+/* The card: every string is escaped; the model's text is never HTML. */
+function briefingHtml(d = dashData()){
+  const b = briefingNow(), left = Math.max(0, BRIEF_REFRESHES - (b.refreshes || 0));
+  const cards = b.cards.map(c => {
+    const rgb = BRIEF_RGB[c.kind] || BRIEF_RGB.insight, act = BRIEF_ACT[c.action];
+    return `<article class="brief-card" style="--bc:rgb(${rgb})">
+      <div class="brief-top"><span class="brief-kind">${esc(c.kind)}</span>${sparkSvg(metricSeries(c.metric, d), rgb)}</div>
+      <h3 class="brief-title">${esc(c.title)}</h3>
+      <p class="brief-body">${esc(c.body)}</p>
+      ${act ? `<button type="button" class="brief-act" data-brief-act="${esc(c.action)}">${act[0]}</button>` : ""}
+    </article>`;
+  }).join("");
+  const who = b.source === "ai" ? `Written by ${esc(AI.PRESETS[AI.config.provider]?.label || "the AI")}` : "Written by the System";
+  const note = briefingBusy ? "Writing…" : who + (briefingErr ? ` · ${esc(briefingErr)}` : "");
+  return `<section class="glasscard briefcard" id="briefing" aria-live="polite">
+    <div class="dashw-head"><span class="dashw-t">System briefing</span></div>
+    <div class="brief-list">${cards || `<p class="brief-body">Nothing to report yet.</p>`}</div>
+    <div class="brief-foot"><span>${note}</span><button type="button" class="brief-refresh" data-brief-refresh${left === 0 || briefingBusy ? " disabled" : ""}>New briefing · ${left} left</button></div>
+  </section>`;
+}
+function rerenderBriefing(){
+  const el = document.getElementById("briefing");
+  if (!el) return;
+  el.outerHTML = briefingHtml();
+  bindBriefing();
+}
+function bindBriefing(){
+  document.querySelectorAll("[data-brief-act]").forEach(el => el.onclick = () => { fx("click"); const to = BRIEF_ACT[el.dataset.briefAct]?.[1]; if (to) show(to); });
+  document.querySelector("[data-brief-refresh]")?.addEventListener("click", () => { fx("click"); briefingAsk(true); });
+}
+function dashboardHtml(){
+  const d = dashData(), max = Math.max(1, ...DASH_STATS.map(s => d.xpThis[s]));
+  const statRows = DASH_STATS.map((s, i) => { const v = d.xpThis[s], w = v > 0 ? Math.max(3, 200 * v / max) : 0, y = i * 24;
+    return `<text x="0" y="${y + 13}" class="dash-lab">${s}</text><rect class="sb" x="40" y="${y + 3}" width="${w.toFixed(1)}" height="14" rx="4" fill="rgb(${STAT_RGB[s]})"/><text x="${(46 + w).toFixed(1)}" y="${y + 14}" class="dash-val">${v}</text>`; }).join("");
+  const dmax = Math.max(30, ...d.drain14);
+  const drainBars = d.drain14.map((m, i) => { const h = m > 0 ? Math.max(3, 80 * m / dmax) : 0;
+    return `<rect class="db${i === 13 ? " t" : ""}" x="${i * 20 + 2}" y="${(84 - h).toFixed(1)}" width="14" height="${h.toFixed(1)}" rx="3"/>`; }).join("");
+  const gmax = Math.max(60, ...d.gateWeeks);
+  const gateBars = d.gateWeeks.map((m, i) => { const h = m > 0 ? Math.max(3, 80 * m / gmax) : 0;
+    return `<rect class="gb${i === 7 ? " t" : ""}" x="${i * 35 + 4}" y="${(84 - h).toFixed(1)}" width="24" height="${h.toFixed(1)}" rx="5"/>`; }).join("");
+  const squares = d.dq.map(k => `<i class="${k}"></i>`).join("");
+  return `<p class="sechead">Dashboard</p>
+  <div class="dash">
+    ${briefingHtml(d)}
+    <section class="glasscard dashw" aria-label="Daily Quest, last 30 days">
+      <div class="dashw-head"><span class="dashw-t">Daily Quest</span></div>
+      <p class="dashw-fig">${d.clearRate}%<span>cleared, last 30 days</span></p>
+      <div class="dq">${squares}</div>
+      <div class="dash-key"><span><i class="c"></i>Cleared</span><span><i class="o"></i>Lantern</span><span><i></i>Missed</span></div>
+    </section>
+    <section class="glasscard dashw" aria-label="XP by stat, this week">
+      <div class="dashw-head"><span class="dashw-t">Stats this week</span></div>
+      <p class="dashw-fig">${d.xpWeek}<span>XP gained</span></p>
+      <svg class="dash-svg" viewBox="0 0 280 120" role="img" aria-label="XP gained this week, by stat">${statRows}</svg>
+    </section>
+    <section class="glasscard dashw" aria-label="Minutes in Drain apps, last 14 days">
+      <div class="dashw-head"><span class="dashw-t">Drain time</span></div>
+      <p class="dashw-fig">${d.drainReady ? `${d.drainAvg14} min` : "—"}<span>a day, last 14 days</span></p>
+      ${d.drainReady ? `<svg class="dash-svg" viewBox="0 0 280 90" role="img" aria-label="Minutes in Drain apps per day, last 14 days">${drainBars}<line x1="0" y1="84.5" x2="280" y2="84.5" class="dash-grid"/></svg>
+      <div class="dash-axis"><span>14 days ago</span><span>today</span></div>` : `<p class="dash-note">Shown on your phone</p>`}
+    </section>
+    <section class="glasscard dashw" aria-label="Gate focus, last 8 weeks">
+      <div class="dashw-head"><span class="dashw-t">Gates</span></div>
+      <p class="dashw-fig">${fmtFocus(d.gateThis)}<span>focused this week</span></p>
+      <svg class="dash-svg" viewBox="0 0 280 90" role="img" aria-label="Minutes focused in Gates, last 8 weeks">${gateBars}<line x1="0" y1="84.5" x2="280" y2="84.5" class="dash-grid"/></svg>
+      <div class="dash-axis"><span>8 weeks ago</span><span>this week</span></div>
+    </section>
+  </div>`;
+}
+
+/* ---------- Hunter (doc 14 §5.1): your character — form, stats, Shadow Army, Codex, Inventory, Trophies. ---------- */
 function hunterPageHtml(){
   const L = Engine.levelInfo();
   const hasTrophies = TROPHY_DEMO || (Gates.state.defeated || []).some(id => Gates.cast(id)?.drop);
-  return `<div class="hunter">${heroHtml(L)}${statsShellHtml()}<p class="sechead">Streak</p>${streakCardHtml()}${armyShellHtml()}<p class="sechead">Inventory</p>${inventoryHtml()}${bossShellHtml()}${hasTrophies ? trophyShellHtml() : ""}
+  return `<div class="hunter">${heroHtml(L)}${dashboardHtml()}${statsShellHtml()}<p class="sechead">Streak</p>${streakCardHtml()}${armyShellHtml()}<p class="sechead">Inventory</p>${inventoryHtml()}${bossShellHtml()}${hasTrophies ? trophyShellHtml() : ""}
     <p class="sechead">More</p>
     <div class="group">
       <div class="lrow tap" data-go-codex><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg></span>
         <div class="lt"><div class="ln">Codex</div><div class="ls">Who's who in the System</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>
-      <div class="lrow tap" data-go-settings><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l8.66 5v10L12 22l-8.66-5V7z"/><circle cx="12" cy="12" r="3.2"/></svg></span>
-        <div class="lt"><div class="ln">Settings</div><div class="ls">Your Contract</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>
     </div></div>`;
 }
 /* Three independent Warp Carousels on one page. carouselHandle (declared with show()/rerender()) is
@@ -3201,10 +3409,12 @@ function hunterPageHtml(){
    detached container. */
 function bindHunterPage(){
   bindHeroCard();
+  bindBriefing();
+  // Once a game day, with the AI key set: the model writes today's briefing (the rule cards stay on screen until it answers).
+  if (AI.enabled() && !briefingNow().aiTried) briefingAsk(false);
   body.querySelectorAll("[data-item]").forEach(el => el.onclick = () => openItem(el.dataset.item));
   body.querySelectorAll(".hm-scroll").forEach(el => el.scrollLeft = el.scrollWidth);
   body.querySelector("[data-go-codex]")?.addEventListener("click", () => { fx("click"); show("codex"); });
-  body.querySelector("[data-go-settings]")?.addEventListener("click", () => { fx("click"); show("settings"); });
   body.querySelector("[data-go-guild]")?.addEventListener("click", () => { fx("click"); show("guild"); });
   teardownCarousel();
   const myGen = ++hunterGen;

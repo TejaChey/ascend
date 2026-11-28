@@ -124,6 +124,29 @@ class ManaLedger(
     fun spend(seconds: Long, costPerMinute: Int) {
         rollover()
         spentSeconds += seconds * costPerMinute
+        addDrainSeconds(seconds)
+    }
+
+    /* ---------- Drain time per day, for the Hunter's Drain chart (docs/15 T10) ---------- */
+
+    /** Real seconds in Drain apps per game day, the last 30 days: "2026-11-03:5400;2026-11-04:120". */
+    private fun drainDays(): MutableMap<LocalDate, Long> = (store.string("drainDaily") ?: "").split(';')
+        .mapNotNull { e -> e.split(':').takeIf { it.size == 2 }?.let { p -> runCatching { LocalDate.parse(p[0]) to p[1].toLong() }.getOrNull() } }
+        .toMap(sortedMapOf())
+
+    private fun addDrainSeconds(seconds: Long) {
+        if (seconds <= 0) return
+        val days = drainDays(); val t = today()
+        days[t] = (days[t] ?: 0L) + seconds
+        val keep = t.minusDays(29)
+        store.putString("drainDaily", days.filterKeys { it >= keep }.entries.joinToString(";") { "${it.key}:${it.value}" })
+    }
+
+    /** Whole minutes in Drain apps for the last [days] game days, oldest first, today last (zero where nothing was spent). */
+    fun drainHistory(days: Int): List<Pair<LocalDate, Int>> {
+        rollover()
+        val seconds = drainDays(); val t = today()
+        return (days - 1 downTo 0).map { t.minusDays(it.toLong()) }.map { it to ((seconds[it] ?: 0L) / 60).toInt() }
     }
 
     /** Extra crystals still allowed today: what [earn] can add before the day's cap (half the allowance). */
