@@ -91,7 +91,9 @@ class WatcherService : Service(), OverlayController.Listener {
         ledger = ManaLedger(ManaLedger.prefs(this))
         companion = CompanionPill(this,
             onQuest = { if (!overlay.isShowing) overlay.show("quest") },
-            onLantern = { if (!overlay.isShowing) overlay.show("lantern") },   // over other apps: no light here, only the route into the app
+            // The Lantern button opens the System on its Lantern page, the same page as "I'm not okay" in the app.
+            onLantern = { startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_FULL, true)
+                .putExtra(MainActivity.EXTRA_PAGE, "lantern").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
             onSystem = { startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_FULL, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
         power = getSystemService(PowerManager::class.java)

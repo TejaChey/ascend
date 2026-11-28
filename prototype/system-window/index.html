@@ -2556,7 +2556,16 @@ function burst(kind = "level"){
 }
 function setAccent(rgb){ acc = rgb; document.documentElement.style.setProperty("--acc", rgb.join(",")); }
 
+/* Opening a window or page must never leave the page dimmed with nothing on screen: if it fails, the dim comes off. */
 function show(key){
+  try { return openScreen(key); }
+  catch (e) {
+    console.error(`open ${key} failed`, e);
+    document.body.classList.remove("speaking"); state.visible = false; state.closing = false;
+    win.classList.remove("on", "off");
+  }
+}
+function openScreen(key){
   if (!OVERLAY && PAGES.has(key)) return state.visible ? close(() => showPage(key)) : showPage(key);
   body = winBody; titleEl = winTitle; actions = winActions;
   document.body.classList.add("speaking");
@@ -5446,9 +5455,6 @@ function settingsHtml(){
       setTap("sAi", "Your key", c.key ? esc(c.key) : "Set up"),
       c.key ? `<div class="set-row"><button type="button" class="set-act danger" id="sForget">Remove key from this phone</button></div>` : ""
     ].filter(Boolean)), `Make a free key at Google AI Studio or Groq and paste it here. It's stored only on this phone${window.Vault ? ", encrypted by the Android Keystore" : ""}, and requests go straight from this phone to the provider, on your account.${p.note ? " " + esc(p.note) : ""}`),
-    setSec("Gates", setGroup([
-      setRow("Gate hours", `<span class="set-hours"><input class="set-in" type="time" id="sGh1" value="${Gates.state.hours.from}" aria-label="Gate hours start"> to <input class="set-in" type="time" id="sGh2" value="${Gates.state.hours.to}" aria-label="Gate hours end"></span>`)
-    ]), Gates.state.hoursNext ? `[Changes apply from tomorrow: ${esc(Gates.state.hoursNext.from)} to ${esc(Gates.state.hoursNext.to)}.]` : "[Instant and Red Gates open <em class='w-info'>only in these hours</em>. Changes apply from tomorrow.]"),
     setSec("Quests", setGroup([
       setRow("Quests grow with me", segc([[Engine.growOn(), 'data-grow="1"', "On"], [!Engine.growOn(), 'data-grow="0"', "Off"]]))
     ]), "[Once a week the System measures your Daily Quests and proposes <em class='w-pos'>raises</em>. <em>You accept each one.</em> <em class='w-info'>Easing back is automatic.</em>]"),
@@ -5536,11 +5542,6 @@ function bindSettings(){
   const n = $("sName"); n.onchange = () => { profile.name = n.value.trim().slice(0, 24) || "Player"; saveProfile(); };
   $("sArr")?.addEventListener("change", e => { const [h, m] = e.target.value.split(":").map(Number);
     if (!isNaN(h)) { System.setArrival(h * 60 + m); sMsg = `[The Daily Quest will arrive at ${e.target.value}.]`; fx("check"); rerender(); } });
-  ["sGh1", "sGh2"].forEach(id => $(id)?.addEventListener("change", () => {
-    const r = Gates.setHours($("sGh1").value, $("sGh2").value);
-    sMsg = r ? `[Gate hours change to ${r.from} to ${r.to} from tomorrow.]` : "[Those two times don't make a window.]";
-    if (r) fx("check"); rerender();
-  }));
   body.querySelectorAll("[data-comp]").forEach(el => el.onclick = () => { System.setCompanion(el.dataset.comp === "1"); fx("click"); rerender(); });
   body.querySelectorAll("[data-grow]").forEach(el => el.onclick = () => { Engine.setGrowOn(el.dataset.grow === "1"); fx("click"); rerender(); });
   $("sDrain")?.addEventListener("click", () => { fx("click"); close(() => show("drainset")); });
@@ -5974,7 +5975,7 @@ function bridge(action){
 }
 
 function close(next){
-  if (!OVERLAY && !state.visible){ timers.forEach(clearTimeout); timers = []; if (typeof next === "function") next(); return; }
+  if (!OVERLAY && !state.visible){ document.body.classList.remove("speaking"); timers.forEach(clearTimeout); timers = []; if (typeof next === "function") next(); return; }
   timers.forEach(clearTimeout); timers = [];
   fx("close"); win.classList.remove("on"); win.classList.add("off");
   state.closing = true; state.closeT = performance.now();
