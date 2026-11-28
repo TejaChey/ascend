@@ -1581,10 +1581,12 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 #pgBody .invite{letter-spacing:.14em}
 #pgBody .ghead .ln{font:600 24px/30px var(--display);letter-spacing:-.01em}
 /* The Gates' stat row: a gem for Mana and a coin for Gold (Lucide and Tabler, outlined on the app's 2px stroke). */
-#pgBody .statgrid .sg-ic{display:grid;place-items:center;width:32px;height:32px;margin-bottom:2px;border-radius:10px;background:rgba(255,255,255,.06)}
-#pgBody .statgrid .sg-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#pgBody .statgrid .sg-ic.sg-mana{color:rgb(100,210,255)}
-#pgBody .statgrid .sg-ic.sg-gold{color:rgb(255,196,70)}
+#pgBody .sg-ic{display:grid;place-items:center;width:32px;height:32px;margin-bottom:2px;border-radius:10px;background:rgba(255,255,255,.06)}
+#pgBody .sg-ic svg,#pgBody .coin-mini svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#pgBody .coin-mini{display:inline-flex;vertical-align:-3px;margin-right:4px;color:rgb(255,196,70)}
+#pgBody .coin-mini svg{width:15px;height:15px}
+#pgBody .sg-ic.sg-mana{color:rgb(100,210,255)}
+#pgBody .sg-ic.sg-gold{color:rgb(255,196,70)}
 </style>
 </head>
 <body>
@@ -4560,6 +4562,8 @@ function comms(id, ev){
 }
 
 /* ---------- the Shop (docs/15 T07): gold buys convenience and looks, never progress. Hold to buy (800 ms); Undo for 5 s. ---------- */
+/* Gold's coin (Tabler, outlined on the app's 2px stroke): used in the Shop's balance and prices. */
+const COIN_SVG = `<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M14.8 9a2 2 0 0 0 -1.8 -1h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2 2 0 0 1 -1.8 -1"/><path d="M12 7v10"/></svg>`;
 const SHOP_ICON = {
   key: `<svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></svg>`,
   rune: `<svg viewBox="0 0 24 24"><path d="M12 3l8 9-8 9-8-9z"/></svg>`,
@@ -4610,7 +4614,7 @@ function shopHtml(){
     const worn = !!it.slot && s.equipped[it.slot] === id, why = owned ? "" : shopWhy(id);
     const act = owned
       ? `${worn ? `<span class="shop-on">On</span>` : ""}<button class="shop-wear" data-wear="${id}">${worn ? "Take off" : "Wear"}</button>`
-      : `<span class="shop-price">${it.price}</span><button class="shop-buy" data-buy="${id}"${why ? " disabled" : ""}>Hold to buy</button>`;
+      : `<span class="shop-price"><span class="coin-mini" aria-hidden="true">${COIN_SVG}</span>${it.price}</span><button class="shop-buy" data-buy="${id}"${why ? " disabled" : ""}>Hold to buy</button>`;
     return `<div class="shop-row${why ? " no" : ""}">
       <span class="shop-glyph${swatch}" aria-hidden="true">${icon}</span>
       <div class="shop-text"><b>${esc(name)}</b><small>${esc(effect)}</small>${why ? `<small class="why">${esc(why)}</small>` : ""}</div>
@@ -4625,10 +4629,10 @@ function shopHtml(){
         <small>${pl.done} of ${pl.target} cleared so far. ${pl.kept ? `Kept: ${pl.stake * 2} gold comes back on Monday.` : pl.lost ? "It can't be kept now. Your Guild will see it broke." : `Keep it and ${pl.stake * 2} gold comes back on Monday.`}</small></div><div class="shop-act"></div></div>`]
     : opts.length ? opts.map(o => `<div class="shop-row"><span class="shop-glyph" aria-hidden="true">${SHOP_ICON.title}</span>
         <div class="shop-text"><b>${o.target === o.days ? `Every day left (${o.target})` : `${o.target} of the ${o.days} days left`}</b><small>Stake ${o.stake} gold on clearing your Daily Quest. Keep it: ${o.stake * 2} back. Your Guild sees the pledge and your progress.</small></div>
-        <div class="shop-act"><span class="shop-price">${o.stake}</span><button class="shop-buy" data-pledge="${o.target}"${s.gold < o.stake ? " disabled" : ""}>Hold to pledge</button></div></div>`)
+        <div class="shop-act"><span class="shop-price"><span class="coin-mini" aria-hidden="true">${COIN_SVG}</span>${o.stake}</span><button class="shop-buy" data-pledge="${o.target}"${s.gold < o.stake ? " disabled" : ""}>Hold to pledge</button></div></div>`)
       : [`<p class="shop-none">Too late in the week to pledge. A new week starts on Monday.</p>`];
   const titles = Gates.titlesEarned().map(t => row(`title:${t}`, SHOP_ICON.title, t, "A title under your name."));
-  return `<div class="shop-gold"><b${rolled ? ' class="roll"' : ""}>${s.gold}</b><span>gold</span></div>
+  return `<div class="shop-gold"><span class="sg-ic sg-gold" aria-hidden="true">${COIN_SVG}</span><b${rolled ? ' class="roll"' : ""}>${s.gold}</b><span>gold</span></div>
     ${group("For Gates", [row("key", shopPic("key", SHOP_ICON.key), "Dungeon Key", `One extra Gate today, past the daily cap. One a day. You have ${s.inv.key}.`),
         row("rune", shopPic("rune", SHOP_ICON.rune), "Rune Stone", `Swap one Gate trial for another Daily Quest before you start. You have ${s.inv.rune}.`)])}
     ${group("Your card", [...frames, ...(titles.length ? titles : [`<p class="shop-none">Titles come from the bosses you defeat.</p>`])])}
