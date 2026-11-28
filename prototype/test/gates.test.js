@@ -64,16 +64,17 @@ test("the pool spreads different apps over more than one guardian", () => {
   assert.ok(minions.size > 1, `expected more than one minion, got ${[...minions]}`);
 });
 
-/* ---------- T04: Gate trials (your Daily Quests, tripled) ---------- */
+/* ---------- T04: Gate trials (your Daily Quests, tripled). The fixtures use short efforts so a full 3x fits every time box;
+   the time-box rule itself is tested at the end of this file. ---------- */
 
 const MIN = 60000;
 // Move the clock: a Gate that started `minutes` ago (the sandbox reads Date.now() at each call).
 const startedAgo = (Gates, minutes) => { Gates.state.active.start = Date.now() - minutes * MIN; };
-const pushups = { id: "pu", name: "Push-ups", type: "count", target: 30, unit: "reps", effortMinutes: 10 };
-const reading = { id: "rd", name: "Reading", type: "duration", target: 20, unit: "min", effortMinutes: 30 };
-const stretch = { id: "st", name: "Stretch", type: "quantity", target: 5, unit: "x", effortMinutes: 5 };
+const pushups = { id: "pu", name: "Push-ups", type: "count", target: 30, unit: "reps", effortMinutes: 3 };
+const reading = { id: "rd", name: "Reading", type: "duration", target: 20, unit: "min", effortMinutes: 4 };
+const stretch = { id: "st", name: "Stretch", type: "quantity", target: 5, unit: "x", effortMinutes: 1 };
 const meds = { id: "md", name: "Medication", type: "boolean", target: 1, effortMinutes: 5 };
-const chores = { id: "ch", name: "Chores", type: "checklist", effortMinutes: 20,
+const chores = { id: "ch", name: "Chores", type: "checklist", effortMinutes: 2,
   items: [{ name: "Dishes", target: 10 }, { name: "Bins", target: 20 }] };
 
 test("a count quest becomes a trial at three times its target", () => {
@@ -536,17 +537,17 @@ test("a purchase that has been used can't be undone", () => {
 test("a Rune Stone swaps one trial for another Daily Quest, once per Gate, and is spent when the Gate starts", () => {
   const Gates = load(withGold(100));
   Gates.buy("rune", 1, noon2);
-  const sources = [pushups, reading, stretch];          // C rank: 2 trials, the two best by effort are reading (30) and pushups (10)
+  const sources = [pushups, reading, stretch];          // C rank: 2 trials, the two best by effort are reading (4) and push-ups (3)
   const plan = Gates.buildTrials("C", sources);
-  assert.deepEqual(plan.map(t => t.name), ["Reading", "Push-ups"]);
+  assert.deepEqual(plain(plan.map(t => t.name)), ["Reading", "Push-ups"]);
   assert.deepEqual(plain(Gates.useRune(0, "st", sources, "C")), { ok: true }, "swap trial 1 for Stretch");
   assert.equal(Gates.state.inv.rune, 0);
   assert.deepEqual(plain(Gates.useRune(1, "st", sources, "C")), { ok: false, reason: "limit" }, "one swap per Gate");
   const swapped = Gates.buildTrials("C", sources, Gates.pendingSwap("C"));
-  assert.deepEqual(swapped.map(t => t.name), ["Stretch", "Push-ups"], "the first trial is now Stretch");
+  assert.deepEqual(plain(swapped.map(t => t.name)), ["Stretch", "Push-ups"], "the first trial is now Stretch");
   Gates.enter("instant", "C", 1, sources);
   assert.equal(Gates.state.swap, null, "the swap is spent once the Gate starts");
-  assert.deepEqual(Gates.state.active.trials.map(t => t.name), ["Stretch", "Push-ups"]);
+  assert.deepEqual(plain(Gates.state.active.trials.map(t => t.name)), ["Stretch", "Push-ups"]);
 });
 
 test("a Rune Stone swap that is cancelled gives the stone back; a swap needs a quest that isn't already a trial", () => {
@@ -613,7 +614,7 @@ function loadEngine() {
 }
 
 // A Gate that clears on its one trial: a count of 1, tripled to 3 and logged in full. Returns the loot of the clear.
-const QUEST = { id: "q-push", name: "Push-ups", type: "count", target: 1, unit: "reps", effortMinutes: 10 };
+const QUEST = { id: "q-push", name: "Push-ups", type: "count", target: 1, unit: "reps", effortMinutes: 3 };
 function clearOne(Gates, rank = "E") {
   Gates.enter("instant", rank, 1, [QUEST]);
   const res = Gates.logTrial(0, 3);
@@ -832,4 +833,48 @@ test("the Elixir's sick day can't take back XP already earned", () => {
   E.log(E.state.trackables[0].id, true, "2026-11-20");
   assert.equal(E.setCondition("reduced", "2026-11-20"), false, "a day with progress keeps its pot");
   assert.equal(E.state.days["2026-11-20"].condition, "full");
+});
+
+/* Trials have to fit the Gate's time box (a 15 minute Gate can't ask for 30 minutes of reading). */
+const src = (id, name, type, target, effortMinutes, extra = {}) => ({ id, name, type, target, unit: type === "duration" ? "min" : "reps", step: 5, effortMinutes, repeat: false, ...extra });
+
+test("a quest that fits is scaled up to 3x, but no further than the time box allows", () => {
+  const Gates = load();
+  const pushups = src("p", "Push-ups", "count", 30, 5);            // 5 minutes a day
+  const e = plain(Gates.buildTrials("E", [pushups]));              // 15 minute box: 13.5 usable, 13.5 / 5 = 2.7x
+  assert.equal(e.length, 1);
+  assert.equal(e[0].target, 81);
+  assert.equal(plain(Gates.buildTrials("D", [pushups]))[0].target, 90);   // 25 minute box: the full 3x
+});
+
+test("a quest too long for the time box is left out, never asked for 30 minutes in a 15 minute Gate", () => {
+  const Gates = load();
+  const read = src("r", "Read", "duration", 10, 30);               // 30 minutes of effort a day
+  const t = plain(Gates.buildTrials("E", [read]));
+  assert.equal(t.length, 1);
+  assert.equal(t[0].kind, "focus");                                // nothing fits: the focus fallback
+  assert.equal(Gates.fitting("E", [read]).length, 0);
+});
+
+test("the fitting trials share the box: two trials must fit together", () => {
+  const Gates = load();
+  const a = src("a", "Push-ups", "count", 30, 10), b = src("b", "Squats", "count", 40, 10), c = src("c", "Plank", "duration", 2, 10);
+  const t = plain(Gates.buildTrials("C", [a, b, c]));              // C: 45 minutes, two trials, 40.5 usable
+  const total = t.reduce((s, x) => s + 10 * x.mult, 0);
+  assert.equal(t.length, 2);
+  assert.ok(total <= 40.5 + 1e-9, `trials add up to ${total} minutes`);
+});
+
+test("a Rune Stone swap only accepts a quest that fits the time box", () => {
+  const Gates = load();
+  Gates.state.inv.rune = 1;
+  const pushups = src("p", "Push-ups", "count", 30, 5), read = src("r", "Read", "duration", 10, 30);
+  assert.deepEqual(plain(Gates.useRune(0, "r", [pushups, read], "E")), { ok: false, reason: "invalid" });
+  assert.equal(Gates.state.inv.rune, 1);                           // not spent
+});
+
+test("a quest with no effort set has no time limit (3x as before)", () => {
+  const Gates = load();
+  const t = plain(Gates.buildTrials("E", [src("x", "Anything", "count", 10, undefined)]));
+  assert.equal(t[0].target, 30);
 });

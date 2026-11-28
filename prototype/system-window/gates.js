@@ -178,24 +178,46 @@ const Gates = (() => {
   }
   const trialsDone = a => a.trials.every(t => trialFrac(t, a) >= 1);
   /** The Daily Quests a Gate can use, best first: highest effort, ties by name. Booleans and repeat reminders are left out. */
+  /* A trial has to fit its Gate's time box (a 15 minute Gate can't ask for 30 minutes of reading). A quest's effort is
+     the minutes it takes to do its daily target. The trial multiplies the target by up to 3, but only as far as the
+     time left allows (90% of the box, shared by the trials). Below 1.5x it is left out. No effort set means no limit. */
+  const FIT_SLACK = 0.9, FIT_MIN = 1.5;
+  const effortOf = s => Number.isFinite(s && s.effortMinutes) && s.effortMinutes > 0 ? s.effortMinutes : 0;
+  const fitMult = (s, budget) => { const e = effortOf(s); return e ? Math.min(3, budget / e) : 3; };
+  const scaled = (n, m) => Math.max(n + 1, Math.ceil(n * m));
   const eligibleSources = sources => (Array.isArray(sources) ? sources : [])
     .filter(s => s && !s.repeat && COUNTED.includes(s.type) && (s.type !== "checklist" || (Array.isArray(s.items) && s.items.length)))
     .sort((a, b) => ((b.effortMinutes || 10) - (a.effortMinutes || 10)) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   /** The trials a Gate of this rank asks for. Sources are today's Daily Quests: the highest effort first, ties by name.
    *  Booleans and repeat reminders are left out. With nothing left, one focus trial. A Rune Stone swap (docs/15 T07)
    *  puts another eligible quest in one trial's place. */
+  function pickFit(all, rank){
+    const want = TRIAL_COUNT[rank] || 1; let left = (RANKS[rank]?.min || 25) * FIT_SLACK; const out = [];
+    for (const s of all){
+      if (out.length >= want) break;
+      const m = fitMult(s, left / (want - out.length));
+      if (m >= FIT_MIN){ out.push({ s, m }); left -= effortOf(s) * m; }
+    }
+    return out;
+  }
+  /** The quests that can be a trial in a Gate of this rank (they fit its time box). */
+  const fitting = (rank, sources) => eligibleSources(sources).filter(s => fitMult(s, (RANKS[rank]?.min || 25) * FIT_SLACK / (TRIAL_COUNT[rank] || 1)) >= FIT_MIN);
   function buildTrials(rank, sources = [], swap = null){
-    const all = eligibleSources(sources), chosen = all.slice(0, TRIAL_COUNT[rank] || 1);
+    const all = eligibleSources(sources), picked = pickFit(all, rank), chosen = picked.map(p => p.s), mults = picked.map(p => p.m);
     const alt = swap && all.find(s => s.id === swap.id);
-    if (alt && swap.index >= 0 && swap.index < chosen.length && !chosen.includes(alt)) chosen[swap.index] = alt;
+    if (alt && swap.index >= 0 && swap.index < chosen.length && !chosen.includes(alt)){
+      const m = fitMult(alt, (RANKS[rank]?.min || 25) * FIT_SLACK / chosen.length);
+      if (m >= FIT_MIN){ chosen[swap.index] = alt; mults[swap.index] = m; }
+    }
     if (!chosen.length) return [focusTrial(RANKS[rank]?.min || 25)];
-    return chosen.map(s => {
+    return chosen.map((s, i) => {
+      const m = mults[i];
       if (s.type === "checklist"){
-        const items = s.items.map(it => ({ name: it.name, target: tripled(it.target) }));
-        return { id: s.id, kind: "quest", name: s.name, type: "checklist", unit: "", step: s.step, items,
+        const items = s.items.map(it => ({ name: it.name, target: scaled(it.target, m) }));
+        return { id: s.id, kind: "quest", name: s.name, type: "checklist", unit: "", step: s.step, items, mult: m,
                  target: items.reduce((a, it) => a + it.target, 0), value: items.map(() => 0) };
       }
-      return { id: s.id, kind: "quest", name: s.name, type: s.type, unit: s.unit || "", step: s.step, target: tripled(s.target), value: 0 };
+      return { id: s.id, kind: "quest", name: s.name, type: s.type, unit: s.unit || "", step: s.step, target: scaled(s.target, m), mult: m, value: 0 };
     });
   }
 
@@ -504,8 +526,9 @@ const Gates = (() => {
   function useRune(trialIndex, newSourceId, sources = [], rank){
     if (st.swap) return { ok: false, reason: "limit" };
     if (st.inv.rune < 1) return { ok: false, reason: "none" };
-    const all = eligibleSources(sources), chosen = all.slice(0, TRIAL_COUNT[rank] || 1), alt = all.find(s => s.id === newSourceId);
+    const all = eligibleSources(sources), chosen = pickFit(all, rank).map(p => p.s), alt = all.find(s => s.id === newSourceId);
     if (!alt || !(trialIndex >= 0 && trialIndex < chosen.length) || chosen.includes(alt)) return { ok: false, reason: "invalid" };
+    if (fitMult(alt, (RANKS[rank]?.min || 25) * FIT_SLACK / chosen.length) < FIT_MIN) return { ok: false, reason: "invalid" };   // it must fit the time box
     st.swap = { rank, index: trialIndex, id: newSourceId }; st.inv.rune--; save(); return { ok: true };
   }
   /** Give the Rune Stone back for a swap that was never started (the player backed out of the brief). */
@@ -613,7 +636,7 @@ const Gates = (() => {
            buildTrials, logTrial, trialState, TRIAL_COUNT,
            canEnter, tryEnter, entriesLeft, capToday, useDungeonKey, setHours, hoursNow, inHours, DEFAULT_HOURS, CAP,
            checkinState, checkIn, voidedMin, CHECKIN_EVERY, CHECKIN_GRACE,
-           buy, refusal, unbuy, equip, useKey, useRune, cancelSwap, pendingSwap, eligibleSources, catalog, titlesEarned,
+           buy, refusal, unbuy, equip, useKey, useRune, cancelSwap, pendingSwap, eligibleSources, fitting, FIT_MIN, FIT_SLACK, catalog, titlesEarned,
            SHOP: { FRAMES, PORTALS, KEY_PRICE, RUNE_PRICE, TITLE_PRICE, PORTAL_PRICE },
            passesToday, holdMs, issuePass, endPass, reset, KEY,
            ITEMS, ITEM, holdOf, grant, onDailyClear, useItem, usesIn, equipWeapon, WEAPON_BONUS, WEAPON_NAME, OVERFLOW_GOLD, bossItems };
