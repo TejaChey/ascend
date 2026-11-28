@@ -2754,10 +2754,10 @@ const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "
 const ago = ms => { if (!ms) return "never"; const m = Math.round((Date.now() - ms) / 60000);
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 const GCOL = { blue: "10,132,255", violet: "150,90,255", red: "255,69,58", gold: "255,196,70", green: "48,209,88", cyan: "100,210,255" };
-/* Guild colours: muted jewel tones and gold leaf, the kind of colour a premium watch or a leather-bound book has. Not the
-   system's bright blues and greens (GCOL stays for the rest of the app). The keys are what the server stores, so they stay. */
-const GUILD_COLOURS = { blue: "52,118,214", violet: "146,100,206", red: "186,52,72", gold: "214,176,100", green: "40,160,118", cyan: "52,170,170" };
-const GUILD_COLOUR_NAMES = { blue: "Sapphire", violet: "Amethyst", red: "Oxblood", gold: "Gold leaf", green: "Emerald", cyan: "Teal" };
+/* Guild colours: Apple's system colours for dark mode (the HIG values), fully saturated. The keys are what the server stores,
+   so they stay even where the name no longer matches (violet is Purple, red is Pink). GCOL stays for the rest of the app. */
+const GUILD_COLOURS = { blue: "10,132,255", violet: "191,90,242", red: "255,55,95", gold: "255,159,10", green: "48,209,88", cyan: "99,230,226" };
+const GUILD_COLOUR_NAMES = { blue: "Blue", violet: "Purple", red: "Pink", gold: "Orange", green: "Green", cyan: "Mint" };
 
 /** Everything you could pin on your Hunter Card: titles, shadows, defeated bosses (doc 12 §2.1). */
 function showcaseOptions(){
