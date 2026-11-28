@@ -1549,6 +1549,8 @@ body.gatepage #pgBody .shop-buy:disabled{background:#000;color:rgba(241,233,218,
 </nav>
 
 <script src="flavor.js"></script>
+<script>/* Demo mode (see demo.js): only in a desktop browser with ?demo=1, never in the app. Must load before engine.js (it moves the clock). */
+if (/[?&]demo=1/.test(location.search) && !window.System) document.write('<script src="demo.js"><\/script>');</script>
 <script src="engine.js"></script>
 <script src="templates.js"></script>
 <script src="food.js"></script>
@@ -3116,7 +3118,7 @@ function loadArt(c){
 // Browser preview only: every shadow, so a layout can be checked with no progress. Phones show the earned ones.
 // The browser build has no phone bridges, so it is the only place previews run.
 const BROWSER_PREVIEW = !window.System;
-const SHADOW_DEMO = BROWSER_PREVIEW;
+const SHADOW_DEMO = BROWSER_PREVIEW && !window.CHEYME_DEMO;   // demo mode has a real profile instead
 const SHADOW_GLOW = { boss: `rgb(${HC_SHADOW_RGB})`, mid: `rgb(${GCOL.cyan})`, low: "rgb(120,120,128)" };
 /* Card faces (docs/15 T15): black ground, the smoke at the bottom in the frame's colour. */
 const ARMY_MESH = ["#07050d", "#0a0616", "#120a26", "#1f1040", "#4a2a98", "#9a6bff"];
@@ -3190,7 +3192,7 @@ function statsShellHtml(){
    (known() already admits exactly those). Each card shows the boss's own portrait and either its
    defeat or the HP still left to take. */
 // Browser preview only: the whole boss ladder. Phones show the defeated ones and the next up.
-const BOSS_DEMO = BROWSER_PREVIEW;
+const BOSS_DEMO = BROWSER_PREVIEW && !window.CHEYME_DEMO;
 async function bossWarpCards(){
   await cardFontsReady();
   const ladder = Gates.CAST.filter(c => c.kind === "boss" && c.order && (BOSS_DEMO || known(c))).sort((a, b) => a.order - b.order);
@@ -3214,7 +3216,7 @@ function bossShellHtml(){
    (Gates.cast(id).drop — a title, a shadow, a dagger, an orb), not a fabricated item/equipment system —
    Cheyme has no inventory model yet, so this surfaces what's actually been earned, portrait and all. */
 // Browser preview only: every boss reward and the Trophies strip. Phones show the real kills.
-const TROPHY_DEMO = BROWSER_PREVIEW;
+const TROPHY_DEMO = BROWSER_PREVIEW && !window.CHEYME_DEMO;
 async function trophyWarpCards(){
   await cardFontsReady();
   const ids = TROPHY_DEMO ? Gates.CAST.filter(c => c.kind === "boss").map(c => c.id) : (Gates.state.defeated || []);
@@ -3395,7 +3397,7 @@ function taskPct(t, v){
    fills the whole quest at once (all its reps, or every checklist item) instead of one step at a time. */
 /* Browser preview only: sample Daily Quest cards to preview the layout. Display only (no data-id, so bindToday leaves
    them alone and they can't be logged). Phones never show them; the engine's five-objective cap is untouched. */
-const TODAY_DEMO = BROWSER_PREVIEW;
+const TODAY_DEMO = BROWSER_PREVIEW && !window.CHEYME_DEMO;
 const DEMO_QUESTS = [
   { name: "Morning walk", stat: "AGI", value: 18, target: 30, unit: "min" },
   { name: "Read 20 pages", stat: "INT", value: 20, target: 20, unit: "pages" },
@@ -3574,6 +3576,7 @@ let briefingBusy = false, briefingErr = "";
 /* Drain minutes per game day, oldest first, from the phone (System.drainHistory). null in a browser. */
 function drainSeries(){
   try { if (window.System?.drainHistory) return JSON.parse(System.drainHistory(14)); } catch {}
+  if (window.CHEYME_DEMO && window.DEMO_DRAIN) return window.DEMO_DRAIN;   // demo mode: sample minutes
   return null;
 }
 /* Every number the dashboard and the briefing use, from the engine, the Gate log and the phone. */
@@ -6010,7 +6013,8 @@ if (param("styleguide") === "1") {
   renderStyleguide();
 } else {
 seed();
-settleGate();                                // a Gate that ended while the app was closed (the status page opens after this)
+if (window.demoSeed) demoSeed();             // demo mode only: a lived-in profile (demo.js)
+settleGate();                               // a Gate that ended while the app was closed (the status page opens after this)
 if (OVERLAY){
   // Opened by the Android overlay service on top of another app: no dock, no gate, transparent page.
   document.body.classList.add("overlay"); document.getElementById("gate").remove();
