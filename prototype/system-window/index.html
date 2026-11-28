@@ -724,7 +724,7 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 body.firstrun .dock,body.firstrun .pghead{display:none}
 /* First run: the Gate's red card (crimson ornate panel), the notification panel's entrance, and the notification
    windows' letter-by-letter reveal. Colour is one triple, --fr, so the whole card stays one red. */
-#pgBody .fr{--fr:232,23,60;--acc:232,23,60;position:relative;min-height:calc(100% - 24px);display:flex;flex-direction:column;box-sizing:border-box;margin:12px;padding:22px 18px 18px;
+#pgBody .fr{--fr:232,23,60;--acc:232,23,60;position:relative;display:flex;flex-direction:column;box-sizing:border-box;margin:0 12px;padding:22px 18px 18px;
   border:1.5px solid rgb(var(--fr));border-radius:6px;
   background:radial-gradient(120% 55% at 50% 105%,rgba(122,15,32,.42),rgba(122,15,32,0) 70%),linear-gradient(180deg,rgba(18,3,8,.94),rgba(10,2,5,.92));
   box-shadow:0 0 18px rgba(var(--fr),.28),inset 0 0 26px rgba(var(--fr),.09)}
@@ -734,6 +734,8 @@ body.firstrun .dock,body.firstrun .pghead{display:none}
   40%{opacity:1;transform:perspective(900px) rotateX(0) scaleY(1.03);filter:brightness(1.5)}
   70%{transform:scaleY(.99);filter:brightness(1.1)}
   100%{transform:none;filter:none}}
+/* The setup sits in the middle of the screen; a taller step grows the page instead of being cut. */
+body.firstrun #pgBody{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;padding:12px 0}
 #pgBody .fr::before{content:"";position:absolute;inset:6px;pointer-events:none;
   background:
     linear-gradient(rgb(var(--fr)),rgb(var(--fr))) left top/14px 1.5px no-repeat,
