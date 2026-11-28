@@ -539,94 +539,30 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .streak-legend{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:12px;font:400 12px/16px var(--sys);color:var(--label3)}
 #pgBody .streak-legend .hm{width:8px;height:8px;margin:0 1px}
 /* Hunter dashboard and the System briefing (docs/15 T10). Fixed heights, so numbers landing never move the page. */
-#pgBody .dash{display:grid;gap:12px;margin:0 0 8px}
-#pgBody .dashw,#pgBody .briefcard{padding:14px 14px 12px}
-#pgBody .dashw-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-height:20px}
-#pgBody .dashw-t{font:600 13px/18px var(--display);color:var(--label2,currentColor);letter-spacing:.02em}
-#pgBody .dashw-fig{margin:4px 0 0;font:700 28px/34px var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-#pgBody .dashw-fig span{font:400 13px/18px var(--text);color:var(--label3);letter-spacing:0;margin-left:6px}
-#pgBody .dash-svg{display:block;width:100%;height:auto;margin-top:10px;overflow:visible}
-#pgBody .dash-svg .db,#pgBody .dash-svg .gb{fill:var(--label3);opacity:.5;transform-box:fill-box;transform-origin:50% 100%;animation:dashgrow 240ms cubic-bezier(.16,1,.3,1) both}
-#pgBody .dash-svg .db.t{fill:rgb(70,160,255);opacity:1}
-#pgBody .dash-svg .gb.t{fill:rgb(255,190,110);opacity:1}
-#pgBody .dash-svg .sb{transform-box:fill-box;transform-origin:0 50%;animation:dashgrow-x 240ms cubic-bezier(.16,1,.3,1) both}
-#pgBody .dash-grid{stroke:var(--label3);stroke-opacity:.3;stroke-width:1}
-#pgBody .dash-lab{font:600 11px/14px var(--display);fill:var(--label3)}
-#pgBody .dash-val{font:600 11px/14px var(--display);fill:var(--label2,currentColor);font-variant-numeric:tabular-nums}
-#pgBody .dash-axis{display:flex;justify-content:space-between;font:400 11px/14px var(--text);color:var(--label3);margin-top:6px}
-#pgBody .dash-note{margin:12px 0 0;min-height:96px;font:400 13px/18px var(--text);color:var(--label3)}
-@keyframes dashgrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-@keyframes dashgrow-x{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-#pgBody .dq{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;margin-top:12px}
-#pgBody .dq i{display:block;aspect-ratio:1;border-radius:4px;background:rgba(128,128,128,.16)}
-#pgBody .dq i.c,#pgBody .dash-key i.c{background:rgb(70,160,255)}
-#pgBody .dq i.o,#pgBody .dash-key i.o{background:rgba(255,190,110,.5)}
-#pgBody .dq i.t{box-shadow:inset 0 0 0 1.5px rgb(70,160,255)}
-#pgBody .dash-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font:400 12px/16px var(--text);color:var(--label3)}
-#pgBody .dash-key i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:rgba(128,128,128,.16)}
-/* The System report (the dashboard and the briefing, moved to the System page): the System's own look, the same as its
-   windows and the PLAYER card. Navy glass, a cyan hairline with corner brackets, labels in [ BRACKETS ] caps, no rounded
-   grey tiles. The Gate focus chart is crimson, the Gates' colour. */
-#pgBody .dashw,#pgBody .briefcard{position:relative;border-radius:0;padding:16px 16px 14px;
-  background:linear-gradient(180deg,rgba(4,16,31,.9),rgba(4,16,31,.78));border:1px solid rgba(100,210,255,.45);
-  box-shadow:inset 0 0 28px rgba(40,160,255,.07),0 0 18px rgba(40,160,255,.10)}
-#pgBody .dashw::before,#pgBody .briefcard::before{content:"";position:absolute;inset:5px;pointer-events:none;
-  background:
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left top/14px 1.5px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left top/1.5px 14px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right top/14px 1.5px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right top/1.5px 14px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left bottom/14px 1.5px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left bottom/1.5px 14px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right bottom/14px 1.5px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right bottom/1.5px 14px no-repeat}
-#pgBody .dashw-t{font:600 12px/16px var(--display);letter-spacing:.16em;text-transform:uppercase;color:#bfeaff;text-shadow:0 0 8px rgba(100,210,255,.6)}
-#pgBody .dashw-t::before,#pgBody .brief-kind::before{content:"[ "}
-#pgBody .dashw-t::after,#pgBody .brief-kind::after{content:" ]"}
-#pgBody .dashw-fig{font:600 30px/34px var(--display);letter-spacing:.02em;color:#eaf8ff;text-shadow:0 0 14px rgba(100,210,255,.55)}
-#pgBody .dashw-fig span{font:500 12px/16px var(--display);color:rgba(190,230,255,.7);letter-spacing:.08em;text-transform:uppercase;margin-left:8px;text-shadow:none}
-#pgBody .dash-svg .db,#pgBody .dash-svg .gb{fill:rgba(100,210,255,.22)}
-#pgBody .dash-svg .db.t{fill:rgb(100,210,255);box-shadow:none;filter:drop-shadow(0 0 4px rgba(100,210,255,.7))}
-#pgBody .dash-svg .gb{fill:rgba(232,23,60,.22)}
-#pgBody .dash-svg .gb.t{fill:rgb(232,23,60);filter:drop-shadow(0 0 4px rgba(232,23,60,.7))}
-#pgBody .dash-grid{stroke:rgba(100,210,255,.3)}
-#pgBody .dash-lab,#pgBody .dash-val{fill:rgba(190,230,255,.7)}
-#pgBody .dash-axis{font:500 11px/14px var(--display);letter-spacing:.08em;text-transform:uppercase;color:rgba(190,230,255,.6)}
-#pgBody .dash-note{color:rgba(190,230,255,.7)}
-#pgBody .dq i.c,#pgBody .dash-key i.c{background:rgb(100,210,255);box-shadow:0 0 6px rgba(100,210,255,.7)}
-#pgBody .dq i.o,#pgBody .dash-key i.o{background:rgba(232,23,60,.55)}
-#pgBody .dash-key{font:500 11px/16px var(--display);letter-spacing:.06em;text-transform:uppercase;color:rgba(190,230,255,.6)}
-/* The System briefing's components (Report, Directive, Alert): the System's glass and brackets, a colour per kind, a meter
-   toward the target, and no rounded tiles. Colours are triplets (--bc) so every WebView can use them. */
-#pgBody .brief-list{display:grid;gap:10px;margin-top:12px}
-#pgBody .gen{position:relative;padding:14px 14px 12px;border:1px solid rgba(var(--bc),.4);background:linear-gradient(180deg,rgba(2,10,22,.8),rgba(2,10,22,.58));
-  box-shadow:0 0 14px rgba(var(--bc),.08),inset 0 0 22px rgba(var(--bc),.05)}
-#pgBody .gen::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:2px;background:rgb(var(--bc));box-shadow:0 0 8px rgba(var(--bc),.8)}
-#pgBody .gen-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#pgBody .gen-tag{font:600 11px/16px var(--display);letter-spacing:.16em;text-transform:uppercase;color:rgb(var(--bc));text-shadow:0 0 8px rgba(var(--bc),.7)}
-#pgBody .gen-tag::before{content:"[ "}
-#pgBody .gen-tag::after{content:" ]"}
-#pgBody .gen-src{font:500 11px/16px var(--display);letter-spacing:.08em;text-transform:uppercase;color:rgba(190,230,255,.6)}
-#pgBody .gen-main{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
-#pgBody .gen-fig{display:flex;flex-direction:column;min-width:0}
-#pgBody .gen-val{font:600 30px/34px var(--display);letter-spacing:.02em;color:#eaf8ff;text-shadow:0 0 14px rgba(var(--bc),.55);white-space:nowrap}
-#pgBody .gen-lab{font:500 11px/16px var(--display);letter-spacing:.08em;text-transform:uppercase;color:rgba(190,230,255,.65)}
-#pgBody .brief-spark{width:96px;height:32px;flex:none;overflow:visible}
-#pgBody .brief-spark polyline{filter:drop-shadow(0 0 3px rgb(var(--bc)))}
-#pgBody .gen-meter{position:relative;height:6px;margin-top:10px;background:rgba(100,210,255,.12)}
-#pgBody .gen-meter i{display:block;height:100%;background:linear-gradient(90deg,rgba(var(--bc),.5),rgb(var(--bc)));box-shadow:0 0 8px rgba(var(--bc),.7);transition:width .4s cubic-bezier(.16,1,.3,1)}
-#pgBody .gen-meter b{position:absolute;top:-4px;width:2px;height:14px;margin-left:-1px;background:rgba(255,255,255,.75)}
-#pgBody .gen-title{margin:12px 0 0;font:600 15px/21px var(--display);letter-spacing:.06em;text-transform:uppercase;color:#eaf8ff}
-#pgBody .gen-body{margin:4px 0 0;font:400 15px/22px var(--text);color:rgba(214,238,255,.88)}
-#pgBody .gen-act{margin-top:12px;width:100%;min-height:48px;border:1px solid rgb(var(--bc));border-radius:0;background:rgba(var(--bc),.08);color:#eaf8ff;
-  font:600 12px/16px var(--display);letter-spacing:.14em;text-transform:uppercase;text-shadow:0 0 6px rgba(var(--bc),.8);box-shadow:inset 0 0 10px rgba(var(--bc),.18)}
-#pgBody .gen-act:active{transform:scale(.98)}
-#pgBody .gen-warning::before{height:3px;box-shadow:0 0 12px rgba(var(--bc),.9)}
-#pgBody .brief-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font:500 11px/16px var(--display);letter-spacing:.08em;text-transform:uppercase;color:rgba(190,230,255,.6)}
+/* The System report: one compact cluster on the System page. Four figure tiles in a 2 x 2 grid, then the briefing's cards as
+   short rows. The System's navy glass with a cyan hairline, one hue throughout. */
+#pgBody .report{position:relative;margin:0 0 8px;padding:12px;border:1px solid rgba(100,210,255,.45);
+  background:linear-gradient(180deg,rgba(4,16,31,.9),rgba(4,16,31,.78));box-shadow:inset 0 0 28px rgba(40,160,255,.07),0 0 18px rgba(40,160,255,.10)}
+#pgBody .rep-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#pgBody .rt{min-width:0;padding:10px 10px 8px;border:1px solid rgba(100,210,255,.22);background:rgba(100,210,255,.04)}
+#pgBody .rt-l{display:block;font:600 11px/14px var(--display);letter-spacing:.14em;text-transform:uppercase;color:#bfeaff}
+#pgBody .rt-f{display:block;margin-top:4px;font:600 22px/26px var(--display);color:#eaf8ff;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgBody .rt-c{display:block;font:400 12px/16px var(--text);color:rgba(190,230,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgBody .rt-bars{display:flex;align-items:flex-end;gap:2px;height:20px;margin-top:8px}
+#pgBody .rt-bars i{flex:1;min-width:2px;height:100%;background:rgba(100,210,255,.25)}
+#pgBody .rt-bars i.t{background:rgb(100,210,255);box-shadow:0 0 6px rgba(100,210,255,.6)}
+#pgBody .rep-rows{display:grid;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(100,210,255,.22)}
+#pgBody .gen-row{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0;padding:8px 10px;
+  border:1px solid rgba(100,210,255,.22);border-left:2px solid rgb(var(--bc));background:rgba(100,210,255,.04);color:inherit;text-align:left;font:inherit}
+#pgBody button.gen-row:active{transform:scale(.98);background:rgba(100,210,255,.1)}
+#pgBody .gen-kind{flex:none;font:600 10px/14px var(--display);letter-spacing:.12em;text-transform:uppercase;color:rgb(var(--bc))}
+#pgBody .gen-text{display:flex;flex-direction:column;flex:1;min-width:0}
+#pgBody .gen-title{font:600 14px/18px var(--display);letter-spacing:.04em;color:#eaf8ff}
+#pgBody .gen-body{font:400 13px/18px var(--text);color:rgba(214,238,255,.82);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#pgBody .gen-go{flex:none;font:600 18px/1 var(--display);color:rgb(var(--bc))}
+#pgBody .brief-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font:500 11px/16px var(--display);letter-spacing:.06em;text-transform:uppercase;color:rgba(190,230,255,.6)}
 #pgBody .brief-refresh{min-height:48px;padding:0 12px;border:1px solid rgba(100,210,255,.8);border-radius:0;background:transparent;color:#dff6ff;font:600 12px/16px var(--display);letter-spacing:.14em;text-transform:uppercase;text-shadow:0 0 6px rgba(100,210,255,.8)}
 #pgBody .brief-refresh:disabled{opacity:.4}
-@media (min-width:560px){#pgBody .brief-list{grid-template-columns:1fr 1fr}#pgBody .brief-list>.gen:only-child{grid-column:1/-1}}
-@media (prefers-reduced-motion:reduce){#pgBody .dash-svg .db,#pgBody .dash-svg .gb,#pgBody .dash-svg .sb{animation:none}}
 #pgBody .lrow{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;position:relative}
 #pgBody .lrow+.lrow::before{content:"";position:absolute;top:0;right:0;left:68px;border-top:.5px solid var(--sep)}
 #pgBody .lrow.tap{cursor:pointer}
@@ -3661,57 +3597,53 @@ async function briefingAsk(refresh){
   rerenderBriefing();
 }
 /* One series per metric, for the small sparkline on a card. Drawn from the same numbers as the widgets. */
-function metricSeries(m, d){
-  return { clear: d.clear14, streak: d.run14, stat: DASH_STATS.map(s => d.xpThis[s]), drain: d.drainReady ? d.drain14 : null, gates: d.gateWeeks }[m] || null;
-}
-function sparkSvg(vals, rgb){
-  const v = (vals || []).map(Number).filter(Number.isFinite);
-  if (v.length < 2) return "";
-  const lo = Math.min(...v), span = Math.max(...v) - lo || 1;
-  const flat = Math.max(...v) === lo;     // a flat series sits mid-height, not on the floor
-  const pts = v.map((y, i) => `${(1 + i * 78 / (v.length - 1)).toFixed(1)},${(flat ? 14 : 26 - (y - lo) / span * 24).toFixed(1)}`).join(" ");
-  return `<svg class="brief-spark" viewBox="0 0 80 28" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="rgb(${rgb})" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
-}
-/* The System briefing, rebuilt. Each card is one of three fixed components: a Report (insight), a Directive (goal, with a
-   meter toward its target) or an Alert (warning). The model only chooses the kind, the metric and the action, and writes the
-   words. The figure, the meter and the sparkline come from the numbers here, so no card can show a figure the data does not have. */
+/* The System report: one compact cluster. Four figure tiles (clear rate, top stat, Drain time, Gates focus) carry the numbers,
+   and the briefing's cards sit under them as short rows. Streak and the Daily Quest list already have their own sections on
+   the Today page, so the report does not repeat them. The figures come from dashData; the model only picks each card's kind,
+   metric and action, and writes the words. */
 const BRIEF_KIND_LABEL = { insight: "Report", goal: "Directive", warning: "Alert" };
-const BRIEF_METRIC_LABEL = { clear: "Daily clears", streak: "Streak", stat: "Top stat", drain: "Drain time", gates: "Focus" };
-/** The figure, its label and how far it is toward the card's target (0-100, or null when there is no target). */
-function briefFigure(m, d){
-  if (m === "clear") return { val: `${d.clearRate}%`, lab: "cleared, 30 days", pct: d.clearRate, target: 80 };
-  if (m === "streak") return { val: `${d.streak} d`, lab: "in a row", pct: Math.min(100, d.streak / 14 * 100), target: 100 };
-  if (m === "stat"){
-    const top = DASH_STATS.map(s => [s, d.xpThis[s] || 0]).sort((a, b) => b[1] - a[1])[0] || ["—", 0];
-    return { val: `${top[0]} ${top[1]}`, lab: "XP this week", pct: d.xpWeek ? top[1] / d.xpWeek * 100 : null, target: null };
+/** Mini bars, one per day or week. The bar at index hi is the one that counts, and it is drawn brighter. */
+function repBars(vals, max, hi){
+  const v = (vals || []).map(x => Number.isFinite(Number(x)) ? Number(x) : 0), m = Math.max(1, max ?? 0, ...v);
+  const at = hi ?? v.length - 1;
+  return `<span class="rt-bars" aria-hidden="true">${v.map((x, i) => `<i${i === at ? ' class="t"' : ""} style="height:${x > 0 ? Math.max(14, x / m * 100).toFixed(0) : 6}%"></i>`).join("")}</span>`;
+}
+function reportTiles(d){
+  const stats = DASH_STATS.map(s => d.xpThis[s] || 0), top = stats.indexOf(Math.max(...stats));
+  const tiles = [
+    { label: "Clear rate", fig: `${d.clearRate}%`, cap: "of days, last 30", bars: repBars(d.clear14, 1) },
+    { label: "Top stat", fig: `${DASH_STATS[top]} ${stats[top].toLocaleString()}`, cap: `XP this week, ${d.xpWeek.toLocaleString()} in all`, bars: repBars(stats, 0, top) },
+    { label: "Drain time", fig: d.drainReady ? `${d.drainAvg14} min` : "—", cap: d.drainReady ? "a day, last 14 days" : "Shown on your phone", bars: d.drainReady ? repBars(d.drain14) : "" },
+    { label: "Gates focus", fig: fmtFocus(d.gateThis), cap: "this week", bars: repBars(d.gateWeeks) },
+  ];
+  return tiles.map(t => `<div class="rt"><span class="rt-l">${esc(t.label)}</span><span class="rt-f">${esc(t.fig)}</span><span class="rt-c">${esc(t.cap)}</span>${t.bars}</div>`).join("");
+}
+/** One card per figure, and none for streak (the Streak section already says it). */
+function briefRows(cards){
+  const seen = new Set(), out = [];
+  for (const c of cards) {
+    if (c.metric === "streak") continue;
+    if (c.metric && seen.has(c.metric)) continue;
+    if (c.metric) seen.add(c.metric);
+    out.push(c);
   }
-  if (m === "drain") return d.drainReady
-    ? { val: `${d.drainAvgThis} min`, lab: "a day, lower is better", pct: Math.min(100, d.drainAvgThis / 120 * 100), target: 40 }
-    : { val: "—", lab: "shown on your phone", pct: null, target: null };
-  if (m === "gates") return { val: fmtFocus(d.gateThis), lab: "this week", pct: Math.min(100, d.gateThis / 120 * 100), target: 100 };
-  return null;
+  return out;
 }
-/* The card: every string is escaped; the model's text is never HTML. */
-function briefCardHtml(c, d){
-  const rgb = BRIEF_RGB[c.kind] || BRIEF_RGB.insight, act = BRIEF_ACT[c.action], fig = briefFigure(c.metric, d);
-  const series = sparkSvg(metricSeries(c.metric, d), rgb);
-  return `<article class="gen gen-${esc(c.kind)}" style="--bc:${rgb}" aria-label="${esc(BRIEF_KIND_LABEL[c.kind] || "Report")}: ${esc(c.title)}">
-    <header class="gen-head"><span class="gen-tag">${esc(BRIEF_KIND_LABEL[c.kind] || "Report")}</span><span class="gen-src">${esc(BRIEF_METRIC_LABEL[c.metric] || "")}</span></header>
-    ${fig ? `<div class="gen-main"><div class="gen-fig"><span class="gen-val">${esc(fig.val)}</span><span class="gen-lab">${esc(fig.lab)}</span></div>${series}</div>` : ""}
-    ${fig && fig.pct !== null ? `<div class="gen-meter" role="meter" aria-label="${esc(fig.lab)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(fig.pct)}"><i style="width:${Math.max(0, Math.min(100, fig.pct)).toFixed(1)}%"></i>${fig.target !== null ? `<b style="left:${fig.target}%"></b>` : ""}</div>` : ""}
-    <h3 class="gen-title">${esc(c.title)}</h3>
-    <p class="gen-body">${esc(c.body)}</p>
-    ${act ? `<button type="button" class="gen-act" data-brief-act="${esc(c.action)}">${act[0]}</button>` : ""}
-  </article>`;
+function briefRowHtml(c){
+  const act = BRIEF_ACT[c.action], rgb = BRIEF_RGB[c.kind] || BRIEF_RGB.insight;
+  const inner = `<span class="gen-kind">${esc(BRIEF_KIND_LABEL[c.kind] || "Report")}</span><span class="gen-text"><span class="gen-title">${esc(c.title)}</span><span class="gen-body">${esc(c.body)}</span></span>${act ? `<span class="gen-go" aria-hidden="true">›</span>` : ""}`;
+  return act
+    ? `<button type="button" class="gen-row" style="--bc:${rgb}" data-brief-act="${esc(c.action)}" aria-label="${esc(c.title)}: ${esc(act[0])}">${inner}</button>`
+    : `<div class="gen-row" style="--bc:${rgb}">${inner}</div>`;
 }
+/* The card's text is the model's, escaped: never HTML. */
 function briefingHtml(d = dashData()){
-  const b = briefingNow(), left = Math.max(0, BRIEF_REFRESHES - (b.refreshes || 0));
-  const cards = b.cards.map(c => briefCardHtml(c, d)).join("");
+  const b = briefingNow(), left = Math.max(0, BRIEF_REFRESHES - (b.refreshes || 0)), rows = briefRows(b.cards || []);
   const who = b.source === "ai" ? `Written by ${esc(AI.PRESETS[AI.config.provider]?.label || "the AI")}` : "Written by the System";
   const note = briefingBusy ? "Writing…" : who + (briefingErr ? ` · ${esc(briefingErr)}` : "");
-  return `<section class="briefcard" id="briefing" aria-live="polite">
-    <div class="dashw-head"><span class="dashw-t">System briefing</span></div>
-    <div class="brief-list">${cards || `<p class="gen-body">Nothing to report yet.</p>`}</div>
+  return `<section class="report" id="briefing" aria-live="polite" aria-label="System report">
+    <div class="rep-tiles">${reportTiles(d)}</div>
+    ${rows.length ? `<div class="rep-rows">${rows.map(briefRowHtml).join("")}</div>` : ""}
     <div class="brief-foot"><span>${note}</span><button type="button" class="brief-refresh" data-brief-refresh${left === 0 || briefingBusy ? " disabled" : ""}>New briefing · ${left} left</button></div>
   </section>`;
 }
@@ -3726,43 +3658,7 @@ function bindBriefing(){
   document.querySelector("[data-brief-refresh]")?.addEventListener("click", () => { fx("click"); briefingAsk(true); });
 }
 function dashboardHtml(){
-  const d = dashData(), max = Math.max(1, ...DASH_STATS.map(s => d.xpThis[s]));
-  const statRows = DASH_STATS.map((s, i) => { const v = d.xpThis[s], w = v > 0 ? Math.max(3, 200 * v / max) : 0, y = i * 24;
-    return `<text x="0" y="${y + 13}" class="dash-lab">${s}</text><rect class="sb" x="40" y="${y + 3}" width="${w.toFixed(1)}" height="14" rx="4" fill="rgb(${STAT_RGB[s]})"/><text x="${(46 + w).toFixed(1)}" y="${y + 14}" class="dash-val">${v}</text>`; }).join("");
-  const dmax = Math.max(30, ...d.drain14);
-  const drainBars = d.drain14.map((m, i) => { const h = m > 0 ? Math.max(3, 80 * m / dmax) : 0;
-    return `<rect class="db${i === 13 ? " t" : ""}" x="${i * 20 + 2}" y="${(84 - h).toFixed(1)}" width="14" height="${h.toFixed(1)}" rx="3"/>`; }).join("");
-  const gmax = Math.max(60, ...d.gateWeeks);
-  const gateBars = d.gateWeeks.map((m, i) => { const h = m > 0 ? Math.max(3, 80 * m / gmax) : 0;
-    return `<rect class="gb${i === 7 ? " t" : ""}" x="${i * 35 + 4}" y="${(84 - h).toFixed(1)}" width="24" height="${h.toFixed(1)}" rx="5"/>`; }).join("");
-  const squares = d.dq.map(k => `<i class="${k}"></i>`).join("");
-  return `<p class="sechead">System report</p>
-  <div class="dash">
-    ${briefingHtml(d)}
-    <section class="glasscard dashw" aria-label="Daily Quest, last 30 days">
-      <div class="dashw-head"><span class="dashw-t">Daily Quest</span></div>
-      <p class="dashw-fig">${d.clearRate}%<span>cleared, last 30 days</span></p>
-      <div class="dq">${squares}</div>
-      <div class="dash-key"><span><i class="c"></i>Cleared</span><span><i class="o"></i>Lantern</span><span><i></i>Missed</span></div>
-    </section>
-    <section class="glasscard dashw" aria-label="XP by stat, this week">
-      <div class="dashw-head"><span class="dashw-t">Stats this week</span></div>
-      <p class="dashw-fig">${d.xpWeek}<span>XP gained</span></p>
-      <svg class="dash-svg" viewBox="0 0 280 120" role="img" aria-label="XP gained this week, by stat">${statRows}</svg>
-    </section>
-    <section class="glasscard dashw" aria-label="Minutes in Drain apps, last 14 days">
-      <div class="dashw-head"><span class="dashw-t">Drain time</span></div>
-      <p class="dashw-fig">${d.drainReady ? `${d.drainAvg14} min` : "—"}<span>a day, last 14 days</span></p>
-      ${d.drainReady ? `<svg class="dash-svg" viewBox="0 0 280 90" role="img" aria-label="Minutes in Drain apps per day, last 14 days">${drainBars}<line x1="0" y1="84.5" x2="280" y2="84.5" class="dash-grid"/></svg>
-      <div class="dash-axis"><span>14 days ago</span><span>today</span></div>` : `<p class="dash-note">Shown on your phone</p>`}
-    </section>
-    <section class="glasscard dashw" aria-label="Gate focus, last 8 weeks">
-      <div class="dashw-head"><span class="dashw-t">Gates</span></div>
-      <p class="dashw-fig">${fmtFocus(d.gateThis)}<span>focused this week</span></p>
-      <svg class="dash-svg" viewBox="0 0 280 90" role="img" aria-label="Minutes focused in Gates, last 8 weeks">${gateBars}<line x1="0" y1="84.5" x2="280" y2="84.5" class="dash-grid"/></svg>
-      <div class="dash-axis"><span>8 weeks ago</span><span>this week</span></div>
-    </section>
-  </div>`;
+  return `<p class="sechead">System report</p>${briefingHtml(dashData())}`;
 }
 
 /* ---------- Hunter (doc 14 §5.1): your character — form, stats, Shadow Army, Codex, Inventory, Trophies. ---------- */
