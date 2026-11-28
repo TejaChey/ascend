@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="fonts/jost.css">
 <style>
 :root{
-  --acc: 70,160,255;          /* accent rgb, switched per variant */
+  --acc: 48,190,255;          /* accent rgb, switched per variant (the System windows' electric blue) */
   --ink: 232,244,255;
   --red: 255,59,92;
   --green: 63,224,160;
@@ -1292,80 +1292,13 @@ body.lanternpage #page .shade{opacity:.3}
   border:1px solid rgba(255,214,160,.35);border-radius:10px;padding:.55em .8em;margin:.4em 0;cursor:pointer}
 .calmlink small{display:block;opacity:.7;font-weight:400}
 .breath{text-align:center;font-size:1.05em;margin:.6em 0;opacity:.9}
-/* ---------- T12: System windows, blue notification style. Gate-family windows keep their own look (T13).
-   Only transform and opacity move; the veins are drawn once and drift; nothing runs without a window. ---------- */
-#sysveil{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;
-  background:linear-gradient(180deg,#020a1c 0%,#06245a 100%);transition:opacity .24s cubic-bezier(.16,1,.3,1)}
-body.overlay #sysveil{background:linear-gradient(180deg,rgba(2,10,28,.86),rgba(6,36,90,.8))}
-body.sysfx #sysveil{opacity:1}
-#veins{position:absolute;left:-6%;top:-6%;width:112%;height:112%;display:none}
-body.sysfx #veins{display:block;animation:veinDrift 12s ease-in-out infinite alternate}
-@keyframes veinDrift{from{transform:translate3d(-1.2%,-.8%,0)}to{transform:translate3d(1.2%,.8%,0)}}
-@keyframes sysIn{from{opacity:0;transform:rotateX(4deg) scale(.96)}to{opacity:1;transform:rotateX(4deg) scale(1)}}
-@keyframes sysOut{from{opacity:1;transform:rotateX(4deg) scale(1)}to{opacity:0;transform:rotateX(4deg) scale(.98)}}
-@keyframes sysScan{0%{transform:translateY(-100%);opacity:1}85%{opacity:1}100%{transform:translateY(0);opacity:0}}
-@keyframes sysBarIn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes sysFlicker{0%{opacity:1}9%{opacity:.86}17%{opacity:1}31%{opacity:.92}40%{opacity:1}58%{opacity:.85}66%{opacity:1}83%{opacity:.9}92%{opacity:1}}
-@keyframes sysFade{from{opacity:0}to{opacity:1}}
-#win.win-system.on{animation:sysIn .24s cubic-bezier(.16,1,.3,1) both}
-#win.win-system.off{animation:sysOut .14s cubic-bezier(.7,0,.84,0) both}
-/* neon bars above and below the window: full viewport width, slide in, then flicker (steps, no random) */
-#win.win-system::before,#win.win-system::after{content:"";position:absolute;left:50%;width:100vw;margin-left:-50vw;height:5px;pointer-events:none;
-  opacity:0;transform-origin:left center;transition:opacity .14s ease-in;
-  background:linear-gradient(90deg,transparent 0,rgba(120,235,255,.9) 12%,#eafcff 50%,rgba(120,235,255,.9) 88%,transparent 100%);
-  box-shadow:0 0 6px #b8f2ff,0 0 18px 4px rgba(60,200,255,.75),0 0 40px 10px rgba(30,150,255,.35)}
-#win.win-system::before{top:-26px}
-#win.win-system::after{bottom:-26px}
-#win.win-system.on::before,#win.win-system.on::after{opacity:1;animation:sysBarIn .24s cubic-bezier(.16,1,.3,1) both,sysFlicker 1.4s steps(1,end) .24s infinite}
-/* dark navy glass panel, cyan border and glow; the scan line wipes down once */
-#win.win-system .panel{background:linear-gradient(180deg,rgba(4,16,31,.82),rgba(4,16,31,.82));border:1px solid rgba(155,231,255,.7);
-  box-shadow:0 0 12px rgba(80,210,255,.55),inset 0 0 40px rgba(40,160,255,.08)}
-#win.win-system .panel::after{left:0;right:0;top:0;bottom:0;height:auto;opacity:0;
-  background:linear-gradient(180deg,transparent 0 80%,rgba(190,240,255,.55) 98%,rgba(223,246,255,.9))}
-#win.win-system.on .panel::after{animation:sysScan .3s linear .24s both}
-/* header: square icon box, then the bordered NOTIFICATION box */
-#win.win-system .icon{border:1.5px solid rgba(155,231,255,.9);background:transparent;
-  box-shadow:0 0 12px rgba(80,210,255,.7),inset 0 0 10px rgba(80,210,255,.25)}
-#win.win-system .title{font-family:var(--display),sans-serif;text-transform:uppercase;letter-spacing:.12em;color:#dff6ff;
-  border:1px solid rgba(155,231,255,.6);background:transparent;box-shadow:0 0 6px rgba(80,210,255,.35),inset 0 0 12px rgba(80,210,255,.12);
-  text-shadow:0 0 6px rgba(120,230,255,.95),0 0 14px rgba(40,190,255,.6)}
-/* body: white at 90%, centred paragraphs, danger words in red */
-#win.win-system .body{color:rgba(255,255,255,.9)}
-#win.win-system .body > p{text-align:center}
-#win.win-system .body .r{color:#ff2d55;text-shadow:0 0 6px rgba(255,45,85,.9),0 0 14px rgba(255,45,85,.6)}
-/* outlined glow buttons, 48px tall */
-#win.win-system .btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--display),sans-serif;
-  background:transparent;border:1.5px solid rgba(155,231,255,.9);color:#fff;
-  box-shadow:0 0 12px rgba(80,210,255,.55),inset 0 0 10px rgba(80,210,255,.25);
-  text-shadow:0 0 6px rgba(170,235,255,.95),0 0 14px rgba(60,200,255,.7);transition:transform .1s ease-out,box-shadow .2s ease-out}
-#win.win-system .btn:active{transform:scale(.97);box-shadow:0 0 22px rgba(120,230,255,.9),inset 0 0 18px rgba(120,230,255,.45)}
-/* choice moment: the chosen button zooms forward, the rest of the panel fades (choice windows only) */
-#win.win-system.choosing .hdr,#win.win-system.choosing .body{opacity:0;transition:opacity .15s ease-in}
-#win.win-system.choosing .actions .btn:not(.zoom){opacity:0;transition:opacity .15s ease-in}
-#win.win-system .btn.zoom{position:relative;z-index:2;transform:scale(2.2);
-  box-shadow:0 0 30px rgba(120,230,255,.95),inset 0 0 22px rgba(120,230,255,.55);transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s ease-out}
-/* wide item panels (Codex, info): corner brackets on the inner corners */
-#win.win-system.wide .panel{background:
-   linear-gradient(rgba(155,231,255,.9),rgba(155,231,255,.9)) left 10px top 10px/16px 1.5px no-repeat,
-   linear-gradient(rgba(155,231,255,.9),rgba(155,231,255,.9)) left 10px top 10px/1.5px 16px no-repeat,
-   linear-gradient(rgba(155,231,255,.9),rgba(155,231,255,.9)) right 10px top 10px/16px 1.5px no-repeat,
-   linear-gradient(rgba(155,231,255,.9),rgba(155,231,255,.9)) right 10px top 10px/1.5px 16px no-repeat,
-   linear-gradient(rgba(155,231,255,.9),rgba(155,231,255,.9)) left 10px bottom 10px/16px 1.5px no-repeat,
-   linear-gradient(rgba(155,231,255,.9),rgba(155,231,255,.9)) left 10px bottom 10px/1.5px 16px no-repeat,
-   linear-gradient(rgba(155,231,255,.9),rgba(155,231,255,.9)) right 10px bottom 10px/16px 1.5px no-repeat,
-   linear-gradient(rgba(155,231,255,.9),rgba(155,231,255,.9)) right 10px bottom 10px/1.5px 16px no-repeat,
-   linear-gradient(180deg,rgba(4,16,31,.82),rgba(4,16,31,.82))}
-@media (prefers-reduced-motion:reduce){
-  #win.win-system.on{animation:sysFade .15s ease-out both}
-  #win.win-system.off{animation:sysFade .15s ease-in both reverse}
-  #win.win-system.on::before,#win.win-system.on::after{animation:sysFade .15s ease-out both}
-  #win.win-system.on .panel::after{animation:none}
-  body.sysfx #veins{animation:none}
-}
 body.overlay{background:transparent;--dock-h:0px}
 body.overlay .dock,body.overlay #appbg{display:none}
 body.overlay #stage{inset:0}
 @media (prefers-reduced-motion:reduce){#win.on{animation:none;opacity:1}}
+@keyframes sysFade{from{opacity:0}to{opacity:1}}
+/* System windows (the notification panels) keep their original face, Jost; only the Gate windows and the pages use Cinzel and Cormorant. */
+#win:not(.win-gate){--display:"Jost",sans-serif;--text:"Jost",sans-serif;--digits:"Jost",sans-serif;font-family:"Jost",sans-serif}   /* font-family too: children inherit body's computed face, not the variable */
 /* ---------- T13: the Gate style (ornate red). Near-black ground with crimson smoke, a rounded red frame, chevron
    tabs on the frame's top line with diamond nodes, double-bordered black cards with corner arcs and a shield badge.
    Gates and Shop pages: body.gatepage. Gate-family windows: #win.win-gate. Fonts: --display (Cinzel), --text (Cormorant). ---------- */
@@ -1520,7 +1453,6 @@ body.gatepage #pgBody .shop-buy:disabled{background:#000;color:rgba(241,233,218,
 </div>
 <div id="stage">
   <div id="appbg"></div>
-  <div id="sysveil" aria-hidden="true"><canvas id="veins"></canvas></div>
   <canvas id="fx"></canvas>
   <div id="sysburst"></div>
   <div id="win" role="dialog" aria-live="polite">
@@ -1700,34 +1632,10 @@ let ctx = cv.getContext("2d");   // reassigned briefly while drawing the settled
 const win = document.getElementById("win"), stage = document.getElementById("stage");
 let DPR = 1, W = 0, H2 = 0;
 function resize(){ DPR = Math.min(1.5, devicePixelRatio || 1); W = stage.clientWidth; H2 = stage.clientHeight;   // 1.5x: glows don't need retina pixels
-  cv.width = W*DPR; cv.height = H2*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); jogs = null; drawVeins(); }
+  cv.width = W*DPR; cv.height = H2*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); jogs = null; }
 addEventListener("resize", resize);
-/* T12: the System windows' backdrop veins. Drawn once per resize at half resolution with a seeded walk;
-   after that the canvas is only moved (CSS transform), never redrawn. */
-function drawVeins(){
-  const c = document.getElementById("veins"); if (!c || !stage) return;
-  const w = Math.max(2, Math.round(stage.clientWidth * .56)), h = Math.max(2, Math.round(stage.clientHeight * .56));
-  c.width = w; c.height = h;
-  const g = c.getContext("2d"); g.clearRect(0, 0, w, h); g.lineCap = "round"; g.lineJoin = "round";
-  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;   // same veins every time
-  const vein = (x, y, a, n, depth, out) => {
-    const pts = [[x, y]];
-    for (let i = 0; i < n; i++){
-      a += (rnd() - .5) * 1.1; const len = 6 + rnd() * 9;
-      x += Math.cos(a) * len; y += Math.sin(a) * len; pts.push([x, y]);
-      if (depth < 2 && rnd() < .07) vein(x, y, a + (rnd() < .5 ? -1 : 1) * (.5 + rnd() * .6), 6 + (rnd() * 8 | 0), depth + 1, out);
-    }
-    out.push(pts); return out;
-  };
-  for (let k = 0; k < 7; k++){
-    g.strokeStyle = `rgba(120,230,255,${(.2 + rnd() * .15).toFixed(3)})`; g.lineWidth = .8 + rnd() * .6;
-    for (const pts of vein(rnd() * w, rnd() * h, rnd() * Math.PI * 2, 26 + (rnd() * 12 | 0), 0, [])){
-      g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke();
-    }
-  }
-}
 
-let acc = [70,160,255];
+let acc = [48,190,255];
 let state = { t0: 0, closing: false, closeT: 0, visible: false };
 let jogs = null;
 const dust = Array.from({length: 70}, () => ({ x: Math.random(), y: Math.random(), s: Math.random()*1.4+.3, v: Math.random()*.00025+.00005, a: Math.random()*.6+.2 }));
@@ -1921,8 +1829,8 @@ function settledFrame(G, now){
 function frame(now){
   requestAnimationFrame(frame);
   probe(now);
-  // T12: a System window is drawn by CSS (neon bars, veins); T13: so is a Gate window (red frame, chevron tab).
-  if (win.classList.contains("win-system") || win.classList.contains("win-gate")){ if (lastDraw){ ctx.clearRect(0, 0, W, H2); lastDraw = 0; } return; }
+  // T13: a Gate window is drawn by CSS (red frame, chevron tab); the canvas frame is only for the other windows.
+  if (win.classList.contains("win-gate")){ if (lastDraw){ ctx.clearRect(0, 0, W, H2); lastDraw = 0; } return; }
   const animating = state.closing || (state.visible && now - state.t0 < 900);
   // Settled: 30 fps is plenty for slow sparks. Nothing on screen: draw nothing.
   if (!animating && now - lastDraw < 32) return;
@@ -1960,31 +1868,31 @@ function frame(now){
    anime's format (brackets, emphasis words in bold italic).
    ========================================================= */
 const V = {
-  firstrun: { label: "Set up", title: "SET UP", accent: [70,160,255], noType: true,
+  firstrun: { label: "Set up", title: "SET UP", accent: [48,190,255], noType: true,
     html: firstRunHtml, after: bindFirstRun, buttons: () => [] },
-  intro1: { label: "What Ascend does", title: "NOTIFICATION", accent: [70,160,255],
+  intro1: { label: "What Ascend does", title: "NOTIFICATION", accent: [48,190,255],
     html: `<p>[Ascend watches the apps that drain you —</p><p>Instagram, YouTube, X.]</p>`,
     buttons: () => [["Continue", () => show("intro2")]] },
-  intro2: { label: "How it works", title: "NOTIFICATION", accent: [70,160,255],
+  intro2: { label: "How it works", title: "NOTIFICATION", accent: [48,190,255],
     html: `<p>[Clear your Daily Quest to earn <em>Mana</em>.</p><p>Mana buys you time in those apps.]</p>`,
     buttons: () => [["Continue", () => show("intro3")]] },
   intro3: { label: "If you miss a day", title: "NOTIFICATION", accent: [255,190,110],
     html: `<p>[Miss a day, and the System pushes back.</p><p>Need a break? The <em>Lantern</em> pauses everything.]</p>`,
     buttons: () => [["Continue", () => show("secret")]] },
-  secret: { label: "Secret Quest", title: "NOTIFICATION", accent: [70,160,255],
+  secret: { label: "Secret Quest", title: "NOTIFICATION", accent: [48,190,255],
     html: `<p class="center">[The Secret Quest:</p><p class="center"><em>“The Courage to Begin.”</em>]</p>`,
     bigcheck: true, buttons: () => [["Continue", () => show("player")]] },
-  player: { label: "Become a Player", title: "NOTIFICATION", accent: [70,160,255],
+  player: { label: "Become a Player", title: "NOTIFICATION", accent: [48,190,255],
     html: `<p>[You have met the conditions to become a <em>Player</em>.</p><p>Will you accept?]</p>`,
     buttons: () => [["Yes", () => window.Setup && !setupDone() ? show("setup") : show("arrived")], ["No", () => show("declined")]] },
-  declined: { hidden: true, title: "NOTIFICATION", accent: [70,160,255],
+  declined: { hidden: true, title: "NOTIFICATION", accent: [48,190,255],
     html: `<p>[The System will remain <span class="r">dormant</span>.</p><p>It will ask again when you are ready.]</p>`,
     buttons: [["Return", () => show("player")]] },
-  arrived: { label: "Quest arrived", title: "NOTIFICATION", accent: [70,160,255],
+  arrived: { label: "Quest arrived", title: "NOTIFICATION", accent: [48,190,255],
     html: `<p class="li"><span class="dot">•</span><span class="t">[You’ve become a Player.]</span><span class="box" data-tick></span></p>
            <p class="li"><span class="dot">•</span><span class="t">[Daily Quest: <em>Preparation of the Bearer has arrived.</em>]</span><span class="box" data-tick></span></p>`,
     after: () => { ticks(); later(() => close(() => show("status")), 3400); } },
-  guild: { label: "Guild", title: "GUILD", accent: [70,160,255], noType: true,
+  guild: { label: "Guild", title: "GUILD", accent: [48,190,255], noType: true,
     html: guildHtml, after: bindGuild, buttons: () => [] },
   /* A Guild alert: an overtake, First Blood, a salute, a duel, a weekly result (doc 12 §10). Over other apps it
      closes itself; in the app it offers the Guild page. */
@@ -1996,52 +1904,52 @@ const V = {
     buttons: () => OVERLAY ? [] : [["Guild", () => show("guild")], ["Close", () => null]] },
   /* A fixed-time quest's window has opened (docs/05 §1.2). Over other apps it asks once: Accept opens Ascend,
      Later closes it (the quest stays on the list). In the app, the Today page shows the quest itself. */
-  windowopen: { label: "Window open", title: "WINDOW OPEN", accent: [70,160,255], noType: true, overApp: () => OVERLAY,
+  windowopen: { label: "Window open", title: "WINDOW OPEN", accent: [48,190,255], noType: true, overApp: () => OVERLAY,
     sfx: "open",
     html: windowOpenHtml, after: bindWindowOpen,
     buttons: () => OVERLAY ? [["Later", () => questClosed()], ["Accept", openSystem]] : [["Today", () => show("status")]] },
-  questreview: { label: "Growth", title: "NOTIFICATION", accent: [70,160,255], noType: true,
+  questreview: { label: "Growth", title: "NOTIFICATION", accent: [48,190,255], noType: true,
     html: questReviewHtml, after: bindQuestReview,
     buttons: () => reviewState?.proposals.length ? [["Accept", acceptReview], ["Not this week", () => { reviewState = null; }]] : [["Continue", () => { reviewState = null; }]] },
-  status: { label: "System", title: "SYSTEM", accent: [70,160,255], noType: true,
+  status: { label: "System", title: "SYSTEM", accent: [48,190,255], noType: true,
     html: todayHtml, after: bindToday, buttons: () => [] },   // the quest list lives on the page now; no redundant CTA
-  hunter: { label: "Hunter", title: "HUNTER", accent: [70,160,255], noType: true,
+  hunter: { label: "Hunter", title: "HUNTER", accent: [48,190,255], noType: true,
     html: hunterPageHtml, after: bindHunterPage, buttons: () => [] },
-  quest: { label: "Daily Quest", title: "DAILY QUEST", accent: [70,160,255],
+  quest: { label: "Daily Quest", title: "DAILY QUEST", accent: [48,190,255],
     html: questHtml, after: bindQuest, sfx: () => param("arrival") ? "check" : null,
     buttons: () => OVERLAY ? [["Close", () => questClosed()], ["Open the System", openSystem]]
                            : [["System", () => show("status")], ["Forge", () => show("forge")]] },
-  routine: { hidden: true, title: () => (curRoutine()?.name || "ROUTINE").toUpperCase(), accent: [70,160,255], noType: true,
+  routine: { hidden: true, title: () => (curRoutine()?.name || "ROUTINE").toUpperCase(), accent: [48,190,255], noType: true,
     html: routineHtml, after: bindRoutine, buttons: () => [["Back", () => show("quest")]] },
-  forge: { label: "Forge a Quest", title: "FORGE A QUEST", accent: [70,160,255], noType: true,
+  forge: { label: "Forge a Quest", title: "FORGE A QUEST", accent: [48,190,255], noType: true,
     html: forgeHtml, after: bindForge,
     buttons: () => F.editId ? [["Save", forgeSubmit, { keep: true, charge: forgeProblem, enabled: nameFilled }], ["Stop editing", stopEdit]] : [["Forge", forgeSubmit, { keep: true, charge: forgeProblem, enabled: nameFilled }], ["Clear", clearQuestForm, { keep: true, enabled: formHasContent }]] },
-  acquired: { hidden: true, title: "NOTIFICATION", accent: [70,160,255], bigcheck: true,
+  acquired: { hidden: true, title: "NOTIFICATION", accent: [48,190,255], bigcheck: true,
     html: () => `<p class="center">[New quest objective acquired:</p><p class="center"><em>“${esc(lastCreated)}.”</em>]</p>
                  <p class="center dim" style="margin-top:.6em">[Trial: 7 days. No penalties while the System calibrates.]</p>`,
     buttons: () => [["Daily Quest", () => show("quest")]] },
-  clear: { hidden: true, title: "NOTIFICATION", accent: [70,160,255], sfx: "complete", bigcheck: true,
+  clear: { hidden: true, title: "NOTIFICATION", accent: [48,190,255], sfx: "complete", bigcheck: true,
     html: () => `<p class="center">[Daily Quest: <em>complete</em>.]</p><p class="center dim">Clear bonus <span class="g">+${Engine.RULES.clearBonus} XP</span></p>`,
     buttons: () => [["Continue", () => pendingLevel ? show("levelup") : OVERLAY ? null : show("status")]] },
-  fuel: { label: "Fuel", title: "FUEL", accent: [70,160,255], noType: true,
+  fuel: { label: "Fuel", title: "FUEL", accent: [48,190,255], noType: true,
     html: fuelHtml, after: bindFuel,
     buttons: () => [["Body", () => show("body")], ["AI link", () => { aiBack = "fuel"; show("ailink"); }], ["System", () => show("status")]] },
-  body: { label: "Body", title: "BODY", accent: [70,160,255], noType: true,
+  body: { label: "Body", title: "BODY", accent: [48,190,255], noType: true,
     html: bodyHtml, after: bindBody,
     buttons: () => [["Food quests", makeFoodQuests, { keep: true }], ["Fuel", () => show("fuel")]] },
-  ailink: { label: "AI link", title: "AI LINK", accent: [70,160,255], noType: true,
+  ailink: { label: "AI link", title: "AI LINK", accent: [48,190,255], noType: true,
     html: aiHtml, after: bindAi,
     buttons: () => [["Test", testAi, { keep: true }], ["Done", () => show(aiBack)]] },
-  drain: { label: "Gate Pass (over app)", title: "ALERT", accent: [70,160,255], sfx: "alarm", overApp: true,
+  drain: { label: "Gate Pass (over app)", title: "ALERT", accent: [48,190,255], sfx: "alarm", overApp: true,
     html: passHtml, after: bindPass,
     buttons: () => [["Hold to enter", enterPass, { hold: () => Gates.holdMs() }], ["Leave", () => bridge("leave")]] },
-  passrun: { hidden: true, title: "GATE PASS", accent: [70,160,255], overApp: true, noType: true,
+  passrun: { hidden: true, title: "GATE PASS", accent: [48,190,255], overApp: true, noType: true,
     html: passRunHtml, after: bindPassRun,
     buttons: () => [["Leave early", () => { Gates.endPass(true); show("gates"); }], ["Skip to end", () => show("passend")]] },
-  passend: { label: "Pass ended (over app)", title: "NOTIFICATION", accent: [70,160,255], sfx: "heartbeat", overApp: true,
+  passend: { label: "Pass ended (over app)", title: "NOTIFICATION", accent: [48,190,255], sfx: "heartbeat", overApp: true,
     html: passEndHtml,
     buttons: () => [["Leave", () => { Gates.endPass(false); bridge("leave"); }], ["+5 min", () => { Gates.endPass(false); P.min = 5; show("drain"); }]] },
-  gates: { label: "Gates", title: "GATES", accent: [70,160,255], noType: true, portal: () => rk(G.rank),
+  gates: { label: "Gates", title: "GATES", accent: [48,190,255], noType: true, portal: () => rk(G.rank),
     html: gatesHtml, after: bindGates,
     buttons: () => [["Codex", () => show("codex")], ["System", () => show("status")]] },
   shop: { label: "Shop", title: "SHOP", accent: [255,196,70], noType: true, html: shopHtml, after: bindShop,
@@ -2078,26 +1986,26 @@ const V = {
   gaway: { hidden: true, title: "NOTIFICATION", accent: () => rk(lastLoot?.rank || "D"), sfx: () => lastLoot?.cleared ? "complete" : "close",
     bigcheck: () => !!lastLoot?.cleared, html: gawayHtml,
     buttons: () => shadowOf(lastLoot) ? [["Extract the shadow", () => show("arise")]] : [["Gates", () => show("gates")], ["Codex", () => show("codex")]] },
-  arise: { label: "Arise (new shadow)", title: "NOTIFICATION", accent: [150,90,255], choice: true, sfx: "arise", burst: "arise",
+  arise: { label: "Arise (new shadow)", title: "NOTIFICATION", accent: [150,90,255], sfx: "arise", burst: "arise",
     voice: () => (shadowOf(lastLoot) || Gates.cast("s-igris")).id, voiceAt: 3000,
     html: () => { const c = shadowOf(lastLoot) || Gates.cast("s-igris");
       return `<p class="arise-word">ARISE</p>${por(c, null, "arisepor")}
         <p class="center">[Extraction <em>successful</em>.]</p><p class="center">[${esc(c.name)} has joined your army.]</p>
         <p class="center dim">[${esc(c.represents)}]</p><p class="center">[Passive: ${esc(c.passive)}]</p>`; },
     buttons: () => [["Codex", () => { CX.tab = "shadow"; CX.open = (shadowOf(lastLoot) || Gates.cast("s-igris")).id; show("codex"); }]] },
-  codex: { label: "Codex", title: "CODEX", accent: [70,160,255], noType: true,
+  codex: { label: "Codex", title: "CODEX", accent: [48,190,255], noType: true,
     html: codexHtml, after: bindCodex, buttons: () => [["Hunter", () => show("hunter")]] },
-  info: { hidden: true, title: () => (infoItem?.name || "Info").toUpperCase(), accent: [70,160,255], noType: true,
+  info: { hidden: true, title: () => (infoItem?.name || "Info").toUpperCase(), accent: [48,190,255], noType: true,
     html: infoHtml, after: bindItemInfo, buttons: () => [["Hunter", () => show("hunter")]] },
-  drainset: { hidden: true, title: "DRAIN APPS", accent: [70,160,255], noType: true,
+  drainset: { hidden: true, title: "DRAIN APPS", accent: [48,190,255], noType: true,
     html: drainHtml, after: bindDrain, buttons: () => [["Done", () => show("settings")]] },
-  settings: { label: "Settings", title: "SETTINGS", accent: [70,160,255], noType: true,
+  settings: { label: "Settings", title: "SETTINGS", accent: [48,190,255], noType: true,
     html: settingsHtml, after: bindSettings,
     buttons: () => [["Erase all", eraseAll, { hold: 3000 }]] },   // Settings is its own dock tab (docs/15 T10 part A)
   penalty: { label: "Penalty", title: "WARNING", accent: [255,60,80], sfx: "alarm",
     html: `<p>[You have not completed the Daily Quest.]</p><p>[You will be moved to the <span class="r">Penalty Zone</span> in <span class="r" id="cd">10</span> seconds.]</p>`,
     after: countdown },
-  levelup: { label: "Level up", title: "NOTIFICATION", accent: [70,160,255], choice: true,
+  levelup: { label: "Level up", title: "NOTIFICATION", accent: [48,190,255],
     // a new form gets the brighter "ascend" chord and gold light; a plain level up gets blue
     sfx: () => newForm() ? "ascend" : "levelup", burst: () => newForm() ? "form" : "level",
     html: () => {
@@ -2108,29 +2016,29 @@ const V = {
       return `${form}<p class="center">[You have <em>leveled up</em>!]</p><p class="center" style="opacity:.9">Lv. ${e.from} → <span class="lvto">${e.to}</span></p>${g ? `<p class="center" style="opacity:.9">${g}</p>` : ""}
               <p class="center dim">[+${e.points} stat points to allocate.]</p>`; },
     buttons: () => [[OVERLAY ? "Close" : "System", () => OVERLAY ? null : show("status")]] },
-  mana: { label: "Mana depleted (over app)", title: "ALERT", accent: [70,160,255], overApp: true, sfx: () => param("quiet") ? null : "alarm", noType: () => !!param("quiet"),
+  mana: { label: "Mana depleted (over app)", title: "ALERT", accent: [48,190,255], overApp: true, sfx: () => param("quiet") ? null : "alarm", noType: () => !!param("quiet"),
     html: () => `<p class="center">[Mana Crystals depleted: <span class="r">0</span> / ${mana().allowance}]</p>
       <p class="center">[${esc(param("app") || "Instagram")} is sealed until <em>04:00</em>.]</p>
       <p class="center dim">[Clear the Daily Quest (+15) or a Gate to earn more.]</p>${comms("woo", "wall")}`,
     buttons: () => [["Leave", () => bridge("leave")], ["Open the System", openSystem]] },
-  setup: { hidden: true, title: "THE CONTRACT", accent: [70,160,255], noType: true,
+  setup: { hidden: true, title: "THE CONTRACT", accent: [48,190,255], noType: true,
     html: setupHtml, after: bindSetup,
     buttons: () => setupReady() ? [["Begin", beginSystem]] : [] },
   /* First run (doc 14 §5.3), after permissions: three short steps, each a single plain decision. */
-  onboardQuests: { label: "Your first Daily Quest", title: "NOTIFICATION", accent: [70,160,255], choice: true,
+  onboardQuests: { label: "Your first Daily Quest", title: "NOTIFICATION", accent: [48,190,255],
     html: onboardQuestsHtml, after: bindOnboardQuests,
     buttons: () => [["Looks good", () => show("onboardDrain")]] },
-  onboardDrain: { label: "Your Drain apps", title: "NOTIFICATION", accent: [70,160,255], choice: true,
+  onboardDrain: { label: "Your Drain apps", title: "NOTIFICATION", accent: [48,190,255],
     html: () => `<p>[Which apps pull you back in most?]</p>${drainHtml()}`, after: bindDrain,
     buttons: () => [["Continue", () => show("onboardDemo")]] },
-  onboardDemo: { label: "See it happen", title: "NOTIFICATION", accent: [70,160,255], choice: true,
+  onboardDemo: { label: "See it happen", title: "NOTIFICATION", accent: [48,190,255],
     html: `<p>[One more thing.]</p><p>[Open Instagram, YouTube or X now — the System will meet you there.]</p>`,
     buttons: () => [["Start", () => { if (window.Setup?.test) Setup.test("drain"); show("arrived"); }],
                      ["Skip for now", () => show("arrived")]] },
   lantern: { label: "Lantern", title: "THE LANTERN", accent: [10,132,255], noType: true, calm: true,
     html: () => OVERLAY ? lanternHtml() : lanternPageHtml(), after: bindLantern,
     buttons: () => OVERLAY ? [["Close", () => null]] : [] },   // a page needs no Close: the tab bar is right there
-  returned: { hidden: true, title: "NOTIFICATION", accent: [70,160,255], sfx: "complete", bigcheck: true,
+  returned: { hidden: true, title: "NOTIFICATION", accent: [48,190,255], sfx: "complete", bigcheck: true,
     html: () => `<p class="center">[Re-entry Quest: <em>complete</em>.]</p><p class="center">[The door reopens.]</p>
       <p class="center dim">[Title progress: <em>One Who Returned</em> · ${mana().returned || 1}]</p>`,
     buttons: () => [["Continue", () => OVERLAY ? null : show("quest")]] },
@@ -2480,12 +2388,6 @@ function show(key){
   body = winBody; titleEl = winTitle; actions = winActions;
   document.body.classList.add("speaking");
   const v = V[key]; cur = key;
-  // T12 style classes: Gate-family windows (T13) and calm windows keep the old look; wide item panels get brackets.
-  const GATE_FAMILY = ["drain", "passrun", "passend", "encounter", "brief", "entered", "dungeon", "gclear", "sealed"];
-  const sys = !GATE_FAMILY.includes(key) && !v.calm;
-  win.classList.toggle("win-system", sys); win.classList.toggle("win-gate", GATE_FAMILY.includes(key));
-  win.classList.toggle("wide", ["codex", "info"].includes(key)); win.classList.remove("choosing");
-  document.body.classList.toggle("sysfx", sys);
   console.log(`open ${key}`);   // every window, not just over-other-app ones: times pop-up lag, and lets a
                                  // phone walkthrough (onboarding and otherwise) be followed by log alone
   Engine.reload(); syncClear();
@@ -2493,6 +2395,8 @@ function show(key){
   timers.forEach(clearTimeout); timers = [];
   syncNavActive(key);
   win.classList.remove("on", "off"); void win.offsetWidth;
+  // T13: Gate-family windows get the red style (#win.win-gate); every other window keeps the original frame and colours.
+  win.classList.toggle("win-gate", ["drain", "passrun", "passend", "encounter", "brief", "entered", "dungeon", "gclear", "sealed"].includes(key));
   const val = x => typeof x === "function" ? x() : x;
   setAccent(val(v.accent)); portalRgb = val(v.portal) || null;
   appbg.classList.toggle("on", !!val(v.overApp));
@@ -2519,11 +2423,7 @@ function show(key){
     btns.forEach(([label, fn, opt = {}], k) => {
       const b = document.createElement("button"); b.className = "btn" + (btns.length > 2 ? " small" : "");
       if (opt.hold){ holdButton(b, label, typeof opt.hold === "function" ? opt.hold() : opt.hold, () => close(fn)); }
-      else { b.textContent = label; b.onclick = () => { fx("click");
-        const go = () => { if (opt.keep) { fn(); b.classList.remove("zoom"); win.classList.remove("choosing"); } else close(fn); };
-        // T12 choice moment: only on windows where this button is a real decision, and never under reduced motion
-        if (v.choice && !matchMedia("(prefers-reduced-motion: reduce)").matches){ b.classList.add("zoom"); win.classList.add("choosing"); later(go, 350); }
-        else go(); }; }
+      else { b.textContent = label; b.onclick = () => { fx("click"); opt.keep ? fn() : close(fn); }; }
       actions.appendChild(b); later(() => b.classList.add("show"), 120 + k*140);
     });
     v.after && v.after();
@@ -5682,7 +5582,7 @@ function close(next){
     state.visible = false;
     // The dim comes off before the callback runs, so an error in the callback cannot leave the page dimmed.
     // A callback that opens another window adds the class back (show() sets it).
-    document.body.classList.remove("speaking", "sysfx");
+    document.body.classList.remove("speaking");
     try { if (typeof next === "function") next(); }
     finally { if (OVERLAY && !state.visible) bridge("close"); }   // nothing else to show: dismiss the native overlay
   }, 420);
@@ -6004,7 +5904,7 @@ window.systemOpen = q => {
 window.systemIdle = () => {
   timers.forEach(clearTimeout); timers = [];
   state.visible = false; state.closing = false;
-  document.body.classList.remove("speaking", "sysfx");   // the Android overlay calls this: no window is open, so nothing may dim the page
+  document.body.classList.remove("speaking");   // the Android overlay calls this: no window is open, so nothing may dim the page
   smokeIdle = true; applySmokePause();                    // T14: the smoke stops drifting while nothing is shown
   win.classList.remove("on", "off");
 };
