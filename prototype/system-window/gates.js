@@ -97,12 +97,24 @@ const Gates = (() => {
   ];
   const cast = id => CAST.find(c => c.id === id);
 
-  /* Drain apps → the minion of the boss they feed (docs/11 §2). */
+  /* Named guardians for the starting Drain apps: Drain apps → the minion of the boss they feed (docs/11 §2). */
   const DRAIN = [
     { app: "Instagram", feeds: "vulcan", minion: "Vulcan's Hound" },
     { app: "YouTube", feeds: "vulcan", minion: "Vulcan's Hound" },
     { app: "X", feeds: "vulcan", minion: "Demon of the Castle" },
   ];
+  /* The pool every other app draws from: each boss's minion, feeding that boss. */
+  const POOL = CAST.filter(c => c.kind === "boss" && c.minion).map(c => ({ feeds: c.id, minion: c.minion }));
+  /** The guardian for an app. Named matches first ("Instagram (web)" is Instagram); any other label gets a
+   *  pool monster picked by a hash of its normalised name, so the same app meets the same monster every time. */
+  function guardFor(label){
+    const app = String(label ?? "").trim(), key = app.toLowerCase().replace(/\s*\(.*\)$/, "").trim();
+    const named = DRAIN.find(d => d.app.toLowerCase() === key);
+    if (named) return { app, feeds: named.feeds, minion: named.minion };
+    let h = 2166136261;                                  // FNV-1a
+    for (const ch of key) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    return { app, ...POOL[h % POOL.length] };
+  }
 
   const KEY = "cheyme.gates.v1";
   const blank = () => ({ active: null, damage: {}, defeated: [], clears: 0, retreats: 0, mana: 32, gold: 0, passes: {}, pass: null, log: [] });
@@ -168,7 +180,7 @@ const Gates = (() => {
   /** A boss defeated elsewhere (a Guild Raid): marks it defeated so its shadow becomes known. True if it was new. */
   function claim(id){ if (st.defeated.includes(id)) return false; st.defeated.push(id); save(); return true; }
   function reset(){ st = blank(); save(); }
-  return { RANKS, RED, TYPES, CAST, DRAIN, cast, get state(){ return st; }, claim, reload(){ st = load(); }, nextBoss, bossHp, woundCap,
+  return { RANKS, RED, TYPES, CAST, DRAIN, guardFor, cast, get state(){ return st; }, claim, reload(){ st = load(); }, nextBoss, bossHp, woundCap,
            enter, tick, finish, retreat, encounter, elapsedMin, remainingMs,
            passesToday, holdMs, issuePass, endPass, reset, KEY };
 })();

@@ -1610,17 +1610,19 @@ const V = {
   entered: { hidden: true, title: "NOTIFICATION", accent: () => activeRgb(), portal: () => activeRgb(), sfx: "alarm",
     html: () => { const a = Gates.state.active, t = Gates.TYPES[a.type];
       return `<p class="center">[You have entered the <em>${esc(t.name)}</em>.]</p>
-              <p class="center">[Drain apps are <span class="r">sealed</span> for ${a.min} minutes.]</p>`; },
+              <p class="center">[${sealedLine(a.min)}]</p>`; },
     after: () => later(() => close(() => show("dungeon")), 2600) },
   dungeon: { hidden: true, title: () => Gates.TYPES[Gates.state.active?.type]?.name.toUpperCase() || "GATE",
     accent: () => activeRgb(), portal: () => activeRgb(), noType: true,
     html: dungeonHtml, after: bindDungeon,
     buttons: () => { const a = Gates.state.active; if (!a) return [["Gates", () => show("gates")]];
-      const b = [["Open Instagram", () => { Gates.encounter(); show("encounter"); }]];
+      const b = [["Sealed apps", () => show("sealed")]];
       if (Gates.TYPES[a.type].retreat) b.push(["Retreat", doRetreat, { hold: 3000 }]);
       return b; } },
+  sealed: { hidden: true, title: "SEALED APPS", accent: () => activeRgb(), portal: () => activeRgb(), noType: true,
+    html: sealedHtml, buttons: () => [["Back", () => show("dungeon")]] },
   encounter: { label: "Encounter (over app)", title: "ALERT", accent: [255,60,80], sfx: "alarm", overApp: true,
-    voice: () => (Gates.DRAIN.find(x => x.app === param("app")) || Gates.DRAIN[0]).feeds, voiceAt: 1500,
+    voice: () => Gates.guardFor(param("app") || drainApps()[0]).feeds, voiceAt: 1500,
     html: encounterHtml,
     // Over another app, each time the window opens it counts as a monster turned back (the in-app button counts its own).
     after: () => { if (OVERLAY) Gates.encounter(); },
@@ -3790,7 +3792,7 @@ function briefHtml(){
   return `<p class="row"><span class="dim">${esc(t.name.toUpperCase())}</span>${badge(G.rank, briefRgb())}</p>
   <div class="scroll">
    <div class="f"><div class="k">Rank · time box</div><div class="opts">${Object.keys(Gates.RANKS).map(r => opt(G.rank === r, `data-rank="${r}"`, `${r} · ${Gates.RANKS[r].min}m`)).join("")}</div></div>
-   <div class="f"><div class="k">Sealed inside</div>${Gates.DRAIN.map(d => `<span class="seal">${esc(d.app)} · ${esc(d.minion)}</span>`).join("")}</div>
+   <div class="f"><div class="k">Sealed inside</div>${drainApps().map(app => `<span class="seal">${esc(app)} · ${esc(Gates.guardFor(app).minion)}</span>`).join("")}</div>
    <div class="f"><div class="k">Boss</div><div class="boss">${por(b, briefRgb())}<div class="gt"><div class="gn">${esc(b.name)}</div><div class="gd">${esc(b.represents)}</div>
      <div class="hp"><i style="width:${hp / b.hp * 100}%"></i></div><div class="gd">HP ${hp}/${b.hp} · this Gate deals up to −${Math.max(0, dmg)}${b.fight === "metric" ? " · only its real metric can finish it" : ""}</div></div></div></div>
    <div class="f"><div class="k">Loot on clear</div><p class="gd">Gold +${Math.round(R.min * .6 * t.lootX)} · Mana +${Math.floor(R.min / 30) * 5 * t.lootX} · ${esc(b.drop)} when its HP reaches 0</p></div>
@@ -3804,6 +3806,27 @@ function bindBrief(){
   body.querySelectorAll("[data-speed]").forEach(el => el.onclick = () => { fx("click"); G.speed = +el.dataset.speed; rerender(); });
 }
 function enterGate(){ Gates.enter(G.type, G.rank, BROWSER_PREVIEW ? G.speed : 1); reportGate(); show("entered"); }
+/** Your Drain list: the phone's when there is one, the starting list in a browser. */
+function drainApps(){
+  try { if (window.System?.drainList) { const d = JSON.parse(System.drainList());
+    return [...d.apps, ...d.sites].map(x => x.label); } } catch {}
+  return ["Instagram", "YouTube", "X"];
+}
+/** "Instagram, YouTube and X are sealed for 25 minutes." Names the apps when there are 3 or fewer. */
+function sealedLine(min){
+  const n = drainApps(), when = `for ${min} minutes.`;
+  if (!n.length) return `No Drain apps are set, so none are <span class="r">sealed</span> ${when}`;
+  if (n.length > 3) return `Your ${n.length} Drain apps are <span class="r">sealed</span> ${when}`;
+  const names = n.length === 1 ? esc(n[0]) : `${n.slice(0, -1).map(esc).join(", ")} and ${esc(n[n.length - 1])}`;
+  return `${names} ${n.length === 1 ? "is" : "are"} <span class="r">sealed</span> ${when}`;
+}
+function sealedHtml(){
+  const lock = `<svg class="lockic" viewBox="0 0 14 16"><rect x="1.5" y="7" width="11" height="8" rx="2"/><path d="M4 7V5a3 3 0 0 1 6 0v2"/></svg>`;
+  const apps = drainApps();
+  return (apps.length ? apps.map(a => `<p class="fl"><span>${lock} ${esc(a)}</span></p>`).join("")
+    : `<p class="center">[No Drain apps are set on the phone.]</p>`) +
+    `<p class="center dim">[Opening any of these shows the Gate's guardian until the timer ends.]</p>`;
+}
 /** Tell the phone about the Gate in progress, so the companion can show its timer and the boss's HP. */
 function reportGate(){
   if (!window.System?.reportGate) return;
@@ -3821,7 +3844,7 @@ function dungeonHtml(){
    <div class="xpbar"><i id="dP" style="width:${Gates.elapsedMin() / a.min * 100}%"></i></div>
    <div class="boss" style="margin-top:.7em">${por(b, activeRgb())}<div class="gt"><div class="gn">${esc(b.name)}</div>
      <div class="hp"><i id="dH" style="width:${hp / b.hp * 100}%"></i></div><div class="gd" id="dHt">HP ${hp}/${b.hp}</div></div></div>
-   <div style="margin-top:.6em">${Gates.DRAIN.map(d => `<span class="seal">✕ ${esc(d.app)}</span>`).join("")}</div>
+   <div style="margin-top:.6em">${drainApps().map(app => `<span class="seal">✕ ${esc(app)}</span>`).join("")}</div>
    ${a.encounters ? `<p class="dim" style="font-size:.72em;margin-top:.4em">[Monsters turned back: ${a.encounters}]</p>` : ""}`;
 }
 function bindDungeon(){
@@ -3841,7 +3864,7 @@ function bindDungeon(){
 function doRetreat(){ lastLoot = bank(Gates.retreat()); show(lastLoot ? "gclear" : "gates"); }
 
 function encounterHtml(){
-  const a = Gates.state.active, d = Gates.DRAIN.find(x => x.app === param("app")) || Gates.DRAIN[0], boss = Gates.cast(d.feeds);
+  const a = Gates.state.active, d = Gates.guardFor(param("app") || drainApps()[0] || "This app"), boss = Gates.cast(d.feeds);
   return `<div style="display:flex">${por(boss, Gates.RED, "big")}</div>
     <p class="center">[A monster blocks the way: <span class="r">${esc(d.minion)}</span>.]</p>
     <p class="center">[${esc(d.app)} is sealed inside this Gate.${a ? ` ${clock(Gates.remainingMs())} remain.` : ""}]</p>
