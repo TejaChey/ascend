@@ -340,7 +340,6 @@ body.paged #page{display:block}
 #pgBody .hscroll{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 4px;scrollbar-width:none}
 #pgBody .hscroll::-webkit-scrollbar{display:none}
 #pgBody .hscroll>*{flex:none}
-#pgBody .hscroll .artpick-item{width:64px}
 /* The Forge button's charge: a gold fill that a bolt runs along, then a strike */
 #pgActions .pbtn.charging{position:relative;overflow:hidden;isolation:isolate;color:#fff;text-shadow:0 0 8px rgba(255,214,106,.9)}
 #pgActions .pbtn.charging::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;transform-origin:0 50%;transform:scaleX(0);
@@ -402,9 +401,21 @@ body.paged #page{display:block}
 
 
 
-.artpick-item{position:relative;aspect-ratio:1;border-radius:10px;border:0;padding:0;overflow:hidden;cursor:pointer;background:#17191f center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.artgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.artpick-item{position:relative;display:block;width:100%;aspect-ratio:3/4;min-height:48px;border-radius:10px;border:0;padding:0;overflow:hidden;cursor:pointer;background:#17191f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);transition:transform 120ms cubic-bezier(.2,0,0,1),box-shadow 120ms;-webkit-tap-highlight-color:transparent}
+.artpick-item.press{transform:scale(.97)}
 .artpick-item.on{box-shadow:inset 0 0 0 2px #fff}
+.artpick-item img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .artpick-item span{position:absolute;left:0;right:0;bottom:0;padding:2px 4px;font:600 12px/16px var(--display);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(9,10,13,.72)}
+.artpick-item em{position:absolute;top:4px;left:4px;padding:1px 4px;border-radius:4px;font:600 10px/14px var(--display);font-style:normal;color:#fff;background:rgba(9,10,13,.72)}
+.artpick-check{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:#0a84ff;display:grid;place-items:center;opacity:0;transform:scale(.5);transition:opacity 120ms,transform 160ms cubic-bezier(.2,0,0,1)}
+.artpick-check::before{content:"";width:8px;height:4px;border:solid #fff;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+.artpick-item.on .artpick-check{opacity:1;transform:scale(1)}
+.artchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 4px}
+.artchips::-webkit-scrollbar{display:none}
+.artchip{flex:none;min-height:48px;padding:0 14px;border-radius:999px;border:1px solid rgba(120,180,255,.25);background:none;color:#9fc4ea;font:400 13px var(--display);cursor:pointer}
+.artchip.on{color:#fff;border-color:#fff}
+@media (prefers-reduced-motion:reduce){.artpick-item,.artpick-check{transition:none}}
 /* Today's section headers and the Guild row use neutral chrome: colour lives in the quest bars and the Mana bar. */
 #pgBody .today .sechead{margin:16px 16px 8px}
 #pgBody .hunter .sechead{font:600 22px/28px var(--display);color:var(--label);letter-spacing:-.01em;margin:16px 16px 10px}
@@ -2963,37 +2974,19 @@ const DEMO_QUESTS = [
   { name: "Call a friend", stat: "SEN", value: 0, target: 1, unit: "" },
 ];
 const demoIsDone = q => q.value >= q.target;
-/* The manhwa panels offered for quest cards and in the Forge picker. Cropped from the private canon set (git-ignored). */
-const PANELS = !window.SKIN_ART ? [] : [
-  ['canon/art/jinwoo-1.webp', 'Jinwoo 1'], ['canon/art/jinwoo-2.webp', 'Jinwoo 2'], ['canon/art/jinwoo-3.webp', 'Jinwoo 3'],
-  ['canon/art/jinwoo-4.webp', 'Jinwoo 4'], ['canon/art/jinwoo-5.webp', 'Jinwoo 5'], ['canon/art/jinwoo-6.webp', 'Jinwoo 6'],
-  ['canon/art/igris.webp', 'Igris'], ['canon/art/s-igris.webp', 'Igris shadow'], ['canon/art/s-iron.webp', 'Iron'],
-  ['canon/art/s-tusk.webp', 'Tusk'], ['canon/art/s-beru.webp', 'Beru'], ['canon/art/raikan.webp', 'Raikan'],
-  ['canon/art/rasaka.webp', 'Kasaka'], ['canon/art/cerberus.webp', 'Cerberus'], ['canon/art/kargalgan.webp', 'Kargalgan'],
-  ['canon/art/vulcan.webp', 'Vulcan'], ['canon/art/baran.webp', 'Baran'], ['canon/art/antking.webp', 'Ant King'],
-  ['canon/art/baruka.webp', 'Baruka'], ['canon/art/kaisel.webp', 'Kaisel'], ['canon/art/woo.webp', 'Woo'],
-  ['canon/art/choi.webp', 'Choi'], ['canon/art/gunhee.webp', 'Gunhee'], ['canon/art/juhee.webp', 'Ju-hee'],
-  ['canon/art/jinho.webp', 'Jin-ho'],
-];
-/* A panel per kind of task where a character fits it. Tasks with no match fall back to their main stat's panel. */
-const QUEST_ART = [
-  [/run|jog|hike/i, 'canon/art/baruka.webp'],
-  [/sleep|bed/i, 'canon/art/jinwoo-1.webp'],
-  [/lift|gym|weight|push|squat/i, 'canon/art/jinwoo-3.webp'],
-  [/journal|diary|write/i, 'canon/art/woo.webp'],
-  [/meditat|breath|mindful/i, 'canon/art/jinwoo-2.webp'],
-  [/cook|meal|eat|food|protein/i, 'canon/art/juhee.webp'],
-  [/learn|study|course|language/i, 'canon/art/choi.webp'],
-  [/focus|sprint|pomodoro|deep/i, 'canon/art/igris.webp'],
-  [/call|friend|family/i, 'canon/art/jinho.webp'],
-  [/bike|cycle|ride/i, 'canon/art/kaisel.webp'],
-];
-/* A task's name picks its picture; a name with no match falls back to the picture for its main stat. */
-const STAT_ART = { STR: 'canon/art/raikan.webp', AGI: 'canon/art/kaisel.webp', VIT: 'canon/art/juhee.webp', INT: 'canon/art/choi.webp', SEN: 'canon/art/woo.webp' };
-const questArt = (name, stat) => {
+/* The Forge picker's pictures, their tags and the quest-name rules live in the private skin (skin.js, git-ignored). */
+const PANELS = window.SKIN_PANELS || [];
+const CHAR_TAGS = ["hunter", "boss", "shadow"];
+/* A task's name picks its picture (the first matching rule); a name with no match falls back to the picture for its main stat. */
+const QUEST_ART = (window.SKIN_QUEST_ART || []).map(([src, path]) => [new RegExp(src, "i"), path]);
+const nameArt = name => {
   if (!window.SKIN_ART) return null;   // no canon art (the friends build): no quest pictures
   const hit = QUEST_ART.find(([re]) => re.test(name));
-  return hit ? hit[1] : (STAT_ART[stat] || null);
+  return hit ? hit[1] : null;
+};
+const questArt = (name, stat) => {
+  if (!window.SKIN_ART) return null;
+  return nameArt(name) || (window.SKIN_STAT_ART || {})[stat] || null;
 };
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const questSchedule = t => {
@@ -3400,8 +3393,21 @@ const aiBarHtml = () => `<p class="aihint">${AI.enabled() ? "Use AI: describe th
 const templateRow = () => frow("Start from", hscroll(opt(!F.tpl, 'data-tpl=""', "Custom")
   + TEMPLATES.map(t => opt(F.tpl === t.key, `data-tpl="${t.key}"`, esc(t.label))).join("")));
 const nameRow = () => frow("Name", `<input class="in" id="fName" maxlength="40" placeholder="e.g. Pull day, Guitar, Skincare" value="${esc(F.name)}">`);
-const pictureRow = () => frow("Picture", hscroll(opt(!F.art, 'data-art=""', "Auto")
-  + PANELS.map(([path, label]) => `<button type="button" class="artpick-item ${F.art === path ? "on" : ""}" data-art="${path}" style="background-image:url('${path}')" aria-label="${label}"><span>${label}</span></button>`).join("")));
+/* The picture picker (T08c): filter chips, then a grid of 3:4 tiles. Auto first, then the Suggested tile (the picture the name picks), then the rest. */
+let artTag = "all";
+const ART_CHIPS = [["all", "All"], ["training", "Training"], ["study", "Study"], ["rest", "Rest"], ["food", "Food"], ["walk", "Walk"], ["people", "People"], ["chars", "Characters"]];
+const artFits = (p, tag) => tag === "all" ? true : tag === "chars" ? p.tags.some(t => CHAR_TAGS.includes(t)) : p.tags.includes(tag);
+const artTile = (on, attrs, label, img, extra = "") => `<button type="button" class="artpick-item ${on ? "on" : ""}" ${attrs} aria-label="${esc(label)}" aria-pressed="${on}">${img ? `<img src="${img}" alt="" loading="lazy" decoding="async">` : ""}${extra}<span>${esc(label)}</span><i class="artpick-check" aria-hidden="true"></i></button>`;
+const pictureRow = () => {
+  if (!PANELS.length) return "";   // no canon art (the friends build): no picker
+  const sug = nameArt(F.name), pics = PANELS.filter(p => artFits(p, artTag)), first = pics.find(p => p.path === sug);
+  const tiles = [artTile(!F.art, 'data-art=""', "Auto", null),
+    ...(first ? [artTile(F.art === first.path, `data-art="${first.path}"`, first.label, first.path, "<em>Suggested</em>")] : []),
+    ...pics.filter(p => p !== first).map(p => artTile(F.art === p.path, `data-art="${p.path}"`, p.label, p.path))];
+  return frow("Picture", `<div class="artchips" role="group" aria-label="Filter pictures">${ART_CHIPS.map(([k, label]) =>
+    `<button type="button" class="artchip ${artTag === k ? "on" : ""}" data-artfilter="${k}" aria-pressed="${artTag === k}">${label}</button>`).join("")}</div>`
+    + `<div class="artgrid">${tiles.join("")}</div>`);
+};
 
 /** How it's done: the measurement, then its target (or exercises for a routine). */
 function measureRows(){
@@ -3584,7 +3590,18 @@ function bindForge(){
   on("[data-day]", el => { const d = +el.dataset.day; F.days = F.days.includes(d) ? F.days.filter(x => x !== d) : [...F.days, d].sort(); });
   on("[data-stat]", el => { F.statsTouched = true; F.stats = [el.dataset.stat]; });
   on("[data-diff]", el => F.difficulty = el.dataset.diff);
-  on("[data-art]", el => F.art = el.dataset.art || null);
+  // Pictures (T08c): the chips filter the grid; a tile presses (120 ms, none under reduced motion) and then its choice lands.
+  const scrollers = () => [...body.querySelectorAll(".hscroll,.artchips,.scroll")];
+  const keepScroll = () => scrollers().map(h => [h.scrollLeft, h.scrollTop]);
+  const restoreScroll = at => scrollers().forEach((h, i) => { h.scrollLeft = at[i]?.[0] || 0; h.scrollTop = at[i]?.[1] || 0; });
+  body.querySelectorAll("[data-artfilter]").forEach(el => el.onclick = () => {
+    fx("click"); const at = keepScroll(); artTag = el.dataset.artfilter; rerender(); restoreScroll(at);
+  });
+  body.querySelectorAll(".artpick-item").forEach(el => el.onclick = () => {
+    fx("click"); el.classList.add("press");
+    const choose = () => { const at = keepScroll(); F.art = el.dataset.art || null; rerender(); restoreScroll(at); };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) choose(); else setTimeout(choose, 120);
+  });
   on("[data-lock]", () => F.locked = !F.locked);
   on("[data-edit]", el => startEdit(el.dataset.edit));
   on("[data-retire]", el => Engine.retire(el.dataset.retire));
@@ -3836,7 +3853,7 @@ const activeRgb = () => { const a = Gates.state.active; return !a ? rk("D") : a.
 const clock = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
   return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
 const badge = (r, rgb = rk(r)) => `<span class="badge" style="--rk:${rgb.join(",")}">${r}</span>`;
-// The private canon skin (canon/skin.js, git-ignored) supplies the wiki art, which comes first, and the manhwa panels, which
+// The private skin (skin.js, git-ignored) supplies the wiki art, which comes first, and the manhwa panels, which
 // fill any character the wiki set doesn't have. If an image fails to load, the other one is tried, then the glyph.
 const artFor = id => { const a = (window.SKIN_ART || {})[id], b = (window.SKIN_ART_BACKUP || {})[id];
   return [b, a]; };
@@ -3929,7 +3946,7 @@ const ITEM_GLYPH = {
 };
 const ITEM_KIND = { potion: "Potion", box: "Box", tool: "Tool", weapon: "Weapon", relic: "Relic" };
 const ITEM_USE = { "potion-heal": "Hold to use", elixir: "Hold to use", box: "Hold to open", "orb-avarice": "Hold to use" };
-/** An item's picture: its glyph always, and the wiki image over it once that loads (window.SKIN_ITEMS, from canon/). */
+/** An item's picture: its glyph always, and the wiki image over it once that loads (window.SKIN_ITEMS, from the private skin). */
 function itemArt(id){
   const it = Gates.ITEM(id), url = (window.SKIN_ITEMS || {})[id];
   return `<span class="itm-art" aria-hidden="true"><svg viewBox="0 0 24 24">${ITEM_GLYPH[it?.glyph] || ""}</svg>${url ? `<img src="${esc(url)}" alt="" onerror="this.remove()">` : ""}</span>`;
@@ -5169,7 +5186,7 @@ function renderStyleguide(){
         <li>No exclamation marks, no trailing periods on short strings, no greeting headline</li>
         <li>Nested radii add up; a hero has a real moment, never filler</li>
         <li>No looping or bouncy motion outside the deliberate ambient presets</li>
-        <li>Project: no frameworks/bundlers, bridges guarded, Cinzel and Cormorant only, friends build excludes canon/, 48px targets</li>
+        <li>Project: no frameworks/bundlers, bridges guarded, Cinzel and Cormorant only, friends build excludes the private art, 48px targets</li>
       </ul>
     </section>
   </div>`;
