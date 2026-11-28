@@ -1314,6 +1314,122 @@ body.overlay{background:transparent;--dock-h:0px}
 body.overlay .dock,body.overlay #appbg{display:none}
 body.overlay #stage{inset:0}
 @media (prefers-reduced-motion:reduce){#win.on{animation:none;opacity:1}}
+/* ---------- T13: the Gate style (ornate red). Near-black ground with crimson smoke, a rounded red frame, chevron
+   tabs on the frame's top line with diamond nodes, double-bordered black cards with corner arcs and a shield badge.
+   Gates and Shop pages: body.gatepage. Gate-family windows: #win.win-gate. Fonts: --display (Cinzel), --text (Cormorant). ---------- */
+@keyframes gSmoke{from{transform:translate3d(-2%,0,0)}to{transform:translate3d(2%,-4%,0)}}
+@keyframes gTabIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes gRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes gPulse{0%{filter:none}35%{filter:drop-shadow(0 0 22px rgba(232,23,60,.95))}100%{filter:none}}
+/* the page: ground, smoke, frame (the rest of the page keeps its own rules, scoped by the class) */
+body.gatepage{--label:#f1e9da;--label2:rgba(241,233,218,.74);--label3:rgba(241,233,218,.46);--sep:rgba(232,23,60,.34);--material:rgba(0,0,0,.62)}
+body.gatepage #pgBg{background-image:none!important;background-color:#0b0203}
+body.gatepage #pgThunder{display:none}
+body.gatepage #page .shade{background:linear-gradient(180deg,rgba(11,2,3,.55) 0%,rgba(11,2,3,.8) 60%,rgba(11,2,3,.96) 100%)}
+body.gatepage #page .shade::after{content:"";position:absolute;left:0;right:0;bottom:-6%;height:62%;pointer-events:none;
+  background:radial-gradient(60% 70% at 30% 100%,rgba(122,15,32,.85),rgba(122,15,32,0) 70%),
+   radial-gradient(55% 60% at 75% 90%,rgba(122,15,32,.7),rgba(122,15,32,0) 70%),
+   radial-gradient(90% 40% at 50% 100%,rgba(59,7,16,.9),rgba(59,7,16,0));
+  animation:gSmoke 20s ease-in-out infinite alternate}
+body.gatepage .pghead h1{font:700 clamp(28px,8vw,56px)/1.05 var(--display);text-transform:uppercase;letter-spacing:.04em;color:#f1e9da;text-shadow:0 0 18px rgba(232,23,60,.35)}
+body.gatepage #pgBody{position:relative;margin-top:8px;padding:22px 16px 26px;border:2px solid #e8173c;border-radius:28px;
+  font:600 18px/24px var(--text);color:#f1e9da;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.25) 60%,rgba(0,0,0,.45));
+  box-shadow:0 0 24px rgba(232,23,60,.22),inset 0 0 40px rgba(232,23,60,.08)}
+body.gatepage #pgBody::before{content:"";position:absolute;inset:6px;border:1px solid rgba(232,23,60,.35);border-radius:22px;pointer-events:none}
+body.gatepage #pgBody .statgrid{background:rgba(0,0,0,.6);border:1px solid rgba(232,23,60,.5);border-radius:14px}
+body.gatepage #pgBody .statgrid b{font:700 24px/30px var(--display);color:#f1e9da}
+body.gatepage #pgBody .statgrid span{font:600 15px/20px var(--text);color:rgba(241,233,218,.75)}
+body.gatepage #pgBody .sechead{font:700 15px/22px var(--display);text-transform:uppercase;letter-spacing:.08em;color:#ff2a4a;margin:14px 16px 10px}
+body.gatepage #pgBody .secfoot{font:500 16px/22px var(--text);color:rgba(241,233,218,.75)}
+/* the featured Gate: a double-bordered card, tilted 2 degrees */
+body.gatepage #pgBody .gate-hero{rotate:-2deg;margin:10px 6px 30px;border:2px solid #e8173c;border-radius:28px;
+  background:radial-gradient(120% 60% at 50% 0%,rgba(232,23,60,.22),rgba(232,23,60,0) 62%),#000;
+  box-shadow:0 18px 30px rgba(0,0,0,.6),inset 0 0 0 7px #000,inset 0 0 0 8px rgba(232,23,60,.6)}
+body.gatepage #pgBody .gate-plate{font:700 14px/20px var(--display);letter-spacing:.06em;text-transform:uppercase;color:#ff2a4a}
+body.gatepage #pgBody .gate-name{font:700 28px/34px var(--display);text-transform:uppercase;letter-spacing:.04em;color:#f1e9da}
+body.gatepage #pgBody .gate-what{font:500 20px/26px var(--text);color:rgba(241,233,218,.85)}
+body.gatepage #pgBody .gate-boss{background:rgba(0,0,0,.6);border:1px solid rgba(232,23,60,.35);border-radius:14px}
+body.gatepage #pgBody .gb-k{font:700 14px/20px var(--display);text-transform:uppercase;color:#ff2a4a}
+body.gatepage #pgBody .gb-v{font:700 18px/24px var(--display);text-transform:uppercase;letter-spacing:.04em;color:#f1e9da}
+body.gatepage #pgBody .gb-d{font:500 16px/22px var(--text);color:rgba(241,233,218,.75)}
+body.gatepage #pgBody .gb-hp i{background:linear-gradient(90deg,#7a0f20,#e8173c);box-shadow:0 0 10px rgba(232,23,60,.7)}
+body.gatepage #pgBody .pbtn.primary{min-height:48px;border:2px solid #e8173c;border-radius:14px;background:#000;color:#f1e9da;
+  font:700 16px/22px var(--display);letter-spacing:.08em;text-transform:uppercase;text-shadow:none;box-shadow:inset 0 0 14px rgba(232,23,60,.25)}
+body.gatepage #pgBody .pbtn.primary::before{display:none}
+/* double-bordered black cards (Gate types, shop groups, the windows' cards): 2px red outside, a 1px line 8px in, corner arcs */
+body.gatepage #pgBody .gate-card,body.gatepage #pgBody .shop-group,#win.win-gate .body .f{position:relative;isolation:isolate;overflow:visible;
+  border:2px solid #e8173c;border-radius:6px;
+  background:radial-gradient(circle at 0 0,transparent 9px,rgba(232,23,60,.85) 9.5px 10.5px,transparent 11px) top left/12px 12px no-repeat,
+   radial-gradient(circle at 100% 0,transparent 9px,rgba(232,23,60,.85) 9.5px 10.5px,transparent 11px) top right/12px 12px no-repeat,
+   radial-gradient(circle at 0 100%,transparent 9px,rgba(232,23,60,.85) 9.5px 10.5px,transparent 11px) bottom left/12px 12px no-repeat,
+   radial-gradient(circle at 100% 100%,transparent 9px,rgba(232,23,60,.85) 9.5px 10.5px,transparent 11px) bottom right/12px 12px no-repeat,
+   #000;
+  box-shadow:0 0 14px rgba(232,23,60,.18)}
+body.gatepage #pgBody .gate-card::before,body.gatepage #pgBody .shop-group::before,#win.win-gate .body .f::before{content:"";position:absolute;inset:8px;z-index:-1;
+  border:1px solid rgba(232,23,60,.6);border-radius:3px;pointer-events:none}
+body.gatepage #pgBody .gate-card{grid-template-columns:64px 1fr auto;margin:18px 0 16px;padding:14px 14px 14px 12px;min-height:104px}
+/* the shield badge on the card's top edge, holding the Roman numeral */
+body.gatepage #pgBody .gc-shield{position:absolute;top:-16px;left:50%;margin-left:-22px;z-index:2;width:44px;height:50px;display:grid;place-items:center;isolation:isolate;
+  background:#e8173c;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%);font:700 16px/1 var(--display);font-style:normal;color:#f1e9da;pointer-events:none}
+body.gatepage #pgBody .gc-shield::before{content:"";position:absolute;inset:2px;z-index:-1;background:#000;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}
+body.gatepage #pgBody .gc-name{font:700 18px/24px var(--display);text-transform:uppercase;letter-spacing:.06em;color:#f1e9da}
+body.gatepage #pgBody .gc-sub{font:500 18px/24px var(--text);color:rgba(241,233,218,.8)}
+body.gatepage #pgBody .gate-card.locked .gc-name{color:rgba(241,233,218,.5)}
+body.gatepage #pgBody .gc-pill{display:inline-block;margin-top:6px;padding:2px 10px;border:1.5px solid #e8173c;border-radius:999px;
+  font:700 11px/16px var(--display);letter-spacing:.14em;text-transform:uppercase;color:#ff2a4a}
+body.gatepage #pgBody .gate-card.tap:active{transform:scale(.97);transition:transform .1s ease-out}
+body.gatepage #pgBody .gate-card.tap:hover{box-shadow:0 0 14px rgba(232,23,60,.4)}
+/* the Shop page */
+body.gatepage #pgBody .shop-group{margin:0 0 24px;overflow:visible;padding:4px 0}
+body.gatepage #pgBody .shop-row{border-top:1px solid rgba(232,23,60,.3)}
+body.gatepage #pgBody .shop-glyph{background:rgba(232,23,60,.12);color:#f1e9da}
+body.gatepage #pgBody .shop-text b{font:700 16px/22px var(--display);text-transform:uppercase;letter-spacing:.04em;color:#f1e9da}
+body.gatepage #pgBody .shop-text small{font:500 16px/20px var(--text);color:rgba(241,233,218,.75)}
+body.gatepage #pgBody .shop-text small.why{color:#ff7a8c}
+body.gatepage #pgBody .shop-price{color:#f1e9da}
+body.gatepage #pgBody .shop-gold b{font:700 34px/40px var(--display);color:#f1e9da}
+body.gatepage #pgBody .shop-buy{background:#000;color:#ff2a4a;border:2px solid #e8173c;border-radius:10px;box-shadow:inset 0 0 12px rgba(232,23,60,.2)}
+body.gatepage #pgBody .shop-buy:disabled{background:#000;color:rgba(241,233,218,.35);border-color:rgba(232,23,60,.3);box-shadow:none}
+/* Gate-family windows: the red frame, the chevron tab, the cards and the buttons (T12's System style is not touched) */
+#win.win-gate .icon{display:none}
+#win.win-gate .panel{padding-top:clamp(18px,4vw,34px);border:2px solid #e8173c;border-radius:28px;
+  background:radial-gradient(120% 55% at 50% 105%,rgba(122,15,32,.78),rgba(122,15,32,0) 70%),
+   radial-gradient(70% 40% at 20% 100%,rgba(59,7,16,.7),rgba(59,7,16,0)),
+   linear-gradient(180deg,#0b0203,#120305 70%,#1d0408);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:0 0 28px rgba(232,23,60,.28),inset 0 0 0 6px #0b0203,inset 0 0 0 7px rgba(232,23,60,.35)}
+#win.win-gate .panel::before{background:radial-gradient(120% 55% at 50% 105%,rgba(122,15,32,.4),rgba(122,15,32,0) 70%)}
+#win.win-gate .panel::after{display:none}
+/* the header: the chevron tab sits on the frame's top line, a diamond node at each end */
+#win.win-gate .hdr{margin-top:calc(-20px - clamp(18px,4vw,34px));margin-bottom:clamp(18px,4vw,30px);align-items:center;gap:12px}
+#win.win-gate .hdr::before,#win.win-gate .hdr::after{content:"";flex:none;width:9px;height:9px;transform:rotate(45deg);
+  border:2px solid #e8173c;background:radial-gradient(circle,#f1e9da 0 1.5px,#000 2.5px)}
+#win.win-gate .title{position:relative;isolation:isolate;flex:0 1 auto;height:38px;padding:0 clamp(28px,8vw,46px);border:0;box-shadow:none;
+  background:#e8173c;font:700 15px/38px var(--display);letter-spacing:.06em;text-transform:uppercase;color:#ff2a4a;text-shadow:none;
+  clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%)}
+#win.win-gate .title::before{content:"";position:absolute;inset:2px;z-index:-1;background:#000;
+  clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%)}
+#win.win-gate .body{font:600 18px/1.5 var(--text);color:#f1e9da;letter-spacing:.01em;text-shadow:none}
+#win.win-gate .body p{margin:.2em 0}
+#win.win-gate .body em{font-style:normal;font-weight:700;color:#fff;text-shadow:none}
+#win.win-gate .body .r{color:#ff2a4a;text-shadow:none}
+#win.win-gate .body .dim{color:rgba(241,233,218,.7)}
+#win.win-gate .body .f{padding:14px 16px 16px;margin:.75em 0}
+#win.win-gate .body .f>.k{font:700 14px/20px var(--display);letter-spacing:.08em;text-transform:uppercase;color:#ff2a4a;margin:0 0 6px}
+#win.win-gate .btn{min-height:48px;font:700 15px/1 var(--display);text-transform:uppercase;letter-spacing:.08em;color:#f1e9da;text-shadow:none;
+  background:#000;border:2px solid #e8173c;border-radius:12px;box-shadow:inset 0 0 14px rgba(232,23,60,.22)}
+#win.win-gate .btn:active{transform:scale(.97);box-shadow:inset 0 0 22px rgba(232,23,60,.5)}
+#win.win-gate .por.big{animation:gPulse .6s ease-out .15s both}
+#win.win-gate.on .title{animation:gTabIn .24s cubic-bezier(.16,1,.3,1) both}
+#win.win-gate.on .body .f{animation:gRise .24s cubic-bezier(.16,1,.3,1) both}
+#win.win-gate.on .body .f:nth-child(2){animation-delay:.04s}
+#win.win-gate.on .body .f:nth-child(3){animation-delay:.08s}
+#win.win-gate.on .body .f:nth-child(4){animation-delay:.12s}
+@media (prefers-reduced-motion:reduce){
+  body.gatepage #page .shade::after{animation:none}
+  #win.win-gate .por.big{animation:none}
+  #win.win-gate.on .title,#win.win-gate.on .body .f,body.gatepage #pgBody .gate-card,body.gatepage #pgBody .gate-hero{animation:sysFade .15s ease-out both}
+}
 /* Phone on its side: a short, wide screen. The window gets wider and more compact, never taller than the
    screen; the header and buttons stay put and only the text between them scrolls. */
 @media (orientation:landscape) and (max-height:560px){
@@ -1748,8 +1864,8 @@ function settledFrame(G, now){
 function frame(now){
   requestAnimationFrame(frame);
   probe(now);
-  // T12: a System window is drawn by CSS (neon bars, veins); the canvas frame is only for Gate windows.
-  if (win.classList.contains("win-system")){ if (lastDraw){ ctx.clearRect(0, 0, W, H2); lastDraw = 0; } return; }
+  // T12: a System window is drawn by CSS (neon bars, veins); T13: so is a Gate window (red frame, chevron tab).
+  if (win.classList.contains("win-system") || win.classList.contains("win-gate")){ if (lastDraw){ ctx.clearRect(0, 0, W, H2); lastDraw = 0; } return; }
   const animating = state.closing || (state.visible && now - state.t0 < 900);
   // Settled: 30 fps is plenty for slow sparks. Nothing on screen: draw nothing.
   if (!animating && now - lastDraw < 32) return;
@@ -2147,6 +2263,7 @@ function showPage(key, keep = false){
   document.body.classList.add("paged");
   document.body.classList.toggle("firstrun", key === "firstrun");
   document.body.classList.toggle("lanternpage", key === "lantern");   // warm, quiet, no game art
+  document.body.classList.toggle("gatepage", key === "gates" || key === "shop");   // T13: the ornate red Gate style
   document.body.classList.toggle("statuspage", TAB(key) === "status" || key === "lantern");   // the System's own HUD texture, not a flat navy
   syncNavActive(key);
   setPageThunderColor(key);
@@ -4433,6 +4550,7 @@ function gateArch(rgb, { size = "", live = false, locked = false, mark = "", sca
     ${locked ? '<i class="ga-fog"></i>' : ""}${mark ? `<span class="ga-mark">${mark}</span>` : ""}
   </div>`;
 }
+const ROMAN_NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];   // T13: the shield badge on a Gate card
 function gatesHtml(){
   if (!Gates.rankOpen(G.rank)) G.rank = Gates.topRankOpen();     // a rank the level hasn't reached falls back to the best one open
   const s = Gates.state, a = s.active, nb = Gates.nextBoss(), hp = Gates.bossHp(nb);
@@ -4454,9 +4572,11 @@ function gatesHtml(){
   const card = (k, i, isLocked) => {
     const t = Gates.TYPES[k], clickable = !isLocked && !a && entry.ok;
     return `<div class="gate-card${clickable ? " tap" : ""}${isLocked ? " locked" : ""}" ${clickable ? `data-type="${k}"` : ""} style="--i:${i}">
+      <i class="gc-shield" aria-hidden="true">${ROMAN_NUMERALS[i] || ""}</i>
       ${gateArch(rgbOf(k), { size: "mini", locked: isLocked })}
       <div class="gc-text"><div class="gc-name">${esc(t.name)}</div>
-        <div class="gc-sub">${isLocked ? `Unlocks: ${esc(t.unlock)}` : a ? "One Gate at a time" : esc(SHORT[k])}</div></div>
+        <div class="gc-sub">${isLocked ? `Unlocks: ${esc(t.unlock)}` : a ? "One Gate at a time" : esc(SHORT[k])}</div>
+        <span class="gc-pill">${isLocked ? "Locked" : a ? "Busy" : "Open"}</span></div>
       ${isLocked ? lock : a ? "" : chev}
     </div>`;
   };
