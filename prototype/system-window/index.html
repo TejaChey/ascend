@@ -874,11 +874,11 @@ body.hunterpage #page .smk-b{opacity:.14}
 #pgBody .hp-stage{position:relative;margin:0 0 24px}
 /* The header: the portrait, with the level insignia set into its right edge like a medallion, then the identity, all centred
    on the portrait. The text starts just past the insignia, so nothing floats in the middle of the row. */
-#pgBody .hp-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:44px}
+#pgBody .hp-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:16px}
 #pgBody .hp-crest{position:relative;flex:none;width:118px;height:138px}
 #pgBody .hp-crest .form.big{position:absolute;inset:0;width:118px;height:138px;border-radius:12px;border:1px solid #34465E;background:#0B1422;box-shadow:none}
 /* The level insignia: a struck-metal hexagon. A bevelled rim (--m1 to --m2, set by the worn frame), a dark keyline, a sunk face. */
-#pgBody .hp-lv{position:absolute;right:-30px;bottom:16px;z-index:2;width:56px;height:64px;display:grid;place-content:center;justify-items:center;
+#pgBody .hp-lv{position:relative;flex:none;width:56px;height:64px;display:grid;place-content:center;justify-items:center;
   filter:drop-shadow(0 4px 6px rgba(0,0,0,.55));
   background:linear-gradient(155deg,var(--m1) 0%,var(--m2) 48%,var(--m1) 78%,var(--m2) 100%);
   clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
@@ -887,7 +887,8 @@ body.hunterpage #page .smk-b{opacity:.14}
 #pgBody .hp-lv::after{inset:4.5px;background:linear-gradient(180deg,#1A2638,#0B1422 70%)}
 #pgBody .hp-lv small{position:relative;z-index:1;font:600 9px/10px var(--sys);letter-spacing:.12em;color:var(--m1)}
 #pgBody .hp-lv b{position:relative;z-index:1;font:600 21px/22px var(--display);color:#fff;font-variant-numeric:tabular-nums}
-#pgBody .hp-id{min-width:0}
+#pgBody .hp-id{display:flex;align-items:center;gap:14px;min-width:0}
+#pgBody .hp-idt{min-width:0}
 #pgBody .hp-plate{font:400 13px/18px var(--sys);color:#A4ACBC}
 #pgBody .hp-name{margin:2px 0 4px;font:500 28px/32px var(--display);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pgBody .hp-title{font:500 15px/20px var(--sys);color:#54C7F3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -902,15 +903,15 @@ body.hunterpage #page .smk-b{opacity:.14}
 #pgBody .hp-ladder{display:flex;align-items:flex-start;margin-top:20px}
 #pgBody .hp-step{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px}
 #pgBody .hp-step .form{width:30px;height:30px;margin:5px 0;border-radius:7px;border:1px solid #26354A;background:#0B1422}
-#pgBody .hp-step .form.locked img{filter:grayscale(1) brightness(.6) contrast(.9);opacity:.75}
+#pgBody .hp-step .form.locked img{filter:grayscale(1) brightness(1.45) contrast(1.15);opacity:.7}   /* the later forms' art is dark to begin with: lifted so its shapes read, then muted */
 #pgBody .hp-step .form.locked b{color:#5F6B80}
 #pgBody .hp-step.on .form{border-color:#6F87A6}
-#pgBody .hp-step.now .form{width:40px;height:40px;margin:0;border:2px solid #54C7F3;border-radius:9px;box-shadow:0 0 0 3px #111B2A,0 0 0 4px rgba(84,199,243,.28)}
+#pgBody .hp-step.now .form{width:40px;height:40px;margin:0;border:1.5px solid rgba(84,199,243,.75);border-radius:9px;box-shadow:0 0 0 3px #111B2A,0 0 0 4px rgba(84,199,243,.16)}
 #pgBody .hp-step small{font:500 11px/14px var(--sys);color:#5F6B80;font-variant-numeric:tabular-nums}
 #pgBody .hp-step.on small{color:#A4ACBC}
-#pgBody .hp-step.now small{color:#54C7F3;font-weight:600}
+#pgBody .hp-step.now small{color:#9AD3EC;font-weight:600}
 #pgBody .hp-rail{flex:1;height:2px;margin:19px 2px 0;border-radius:1px;background:#1B2A3F}
-#pgBody .hp-rail.on{background:#54C7F3}
+#pgBody .hp-rail.on{background:rgba(84,199,243,.7)}
 /* The guild: a flat card, a shade darker than the dossier. Its emblem always sits in the same plate: a 48 px frame,
    a keyline and the crest (or the empty shield) inside, so every guild looks set into the card the same way. */
 #pgBody .hp-guild{display:flex;align-items:center;gap:14px;margin-top:20px;padding:12px 14px 12px 12px;border-radius:12px;cursor:pointer;
@@ -925,6 +926,7 @@ body.hunterpage #page .smk-b{opacity:.14}
 #pgBody .hp-emb::before{inset:2.5px;background:#05090F}
 #pgBody .hp-emb::after{inset:4px;background:linear-gradient(180deg,rgba(var(--g,90,107,130),.55),rgba(var(--g,90,107,130),.18)),#0B1422}
 #pgBody .hp-emb b{position:relative;z-index:1;margin-top:-6px;font:600 19px/1 var(--display);color:#fff}
+#pgBody .hp-emb svg{position:relative;z-index:1;width:22px;height:22px;margin-top:-7px;fill:#E9E2D0;fill-rule:evenodd}
 #pgBody .hp-emb.none b{color:#7F8BA0}
 #pgBody .hp-gt{flex:1;min-width:0}
 #pgBody .hp-gn{font:500 17px/22px var(--sys);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -961,7 +963,7 @@ body.hunterpage #page .smk-b{opacity:.14}
    so nothing stays animated: the :active press and the rest of the card work as normal after it has played. */
 #pgBody .hp-play .hp-crest .form.big{animation:hpPortrait .5s var(--ease) .1s backwards}
 #pgBody .hp-play .hp-lv{animation:hpIn .4s var(--ease) .5s backwards}
-#pgBody .hp-play .hp-id > *{animation:hpRise .45s var(--ease) calc(var(--k) * 70ms + 260ms) backwards}
+#pgBody .hp-play .hp-idt > *{animation:hpRise .45s var(--ease) calc(var(--k) * 70ms + 260ms) backwards}
 #pgBody .hp-play .hp-sys .hs-c{animation:hsType .01s steps(1,end) calc(var(--i) * 16ms + 460ms) backwards}
 #pgBody .hp-play .hp-step{animation:hpRise .4s var(--ease) calc(var(--k) * 60ms + 640ms) backwards}
 #pgBody .hp-play .hp-rail{transform-origin:left;animation:hpRailIn .4s var(--ease) calc(var(--k) * 60ms + 760ms) backwards}
@@ -1181,7 +1183,7 @@ body.speaking #page .smk{animation-play-state:paused}
 body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 2 * var(--m));
   bottom:calc(10px + env(safe-area-inset-bottom));height:64px;padding:0 6px;
   border-radius:999px;background:rgba(8,14,28,.42);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);
-  border:1px solid rgba(90,170,255,.38);box-shadow:inset 0 1px 0 rgba(170,215,255,.22),0 0 26px -6px rgba(10,132,255,.55),0 12px 30px rgba(0,0,0,.45);z-index:6}
+  border:1px solid rgba(90,170,255,.38);box-shadow:inset 0 1px 0 rgba(170,215,255,.22),0 0 20px -8px rgba(10,132,255,.25),0 12px 30px rgba(0,0,0,.45);z-index:6}
 .dock{flex-direction:row !important;justify-content:center;align-items:center;gap:4px !important}
 .dock::after{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
   background:linear-gradient(90deg,transparent 0 38%,rgba(150,220,255,.95) 50%,transparent 62% 100%) 150% 0/250% 100% no-repeat;
@@ -2368,7 +2370,7 @@ function updateEyeTrail(head, dt, moving){
   el.style.top = pill.offsetTop + "px"; el.style.height = pill.offsetHeight + "px";
   const k = Math.min(len * 2 + 84, 260) / 260;   // never shorter than the pill is wide, so even a short shift leaves a streak showing beyond it (the fade in time and opacity ends it)
   el.style.transform = rev ? `translate3d(${head}px,0,0) scaleX(${k})` : `translate3d(${head - 260}px,0,0) scaleX(${k})`;
-  el.style.opacity = String(Math.min(1, len / 14) * Math.pow(eyeTrail.fade, 1.2));
+  el.style.opacity = String(Math.min(1, len / 14) * Math.pow(eyeTrail.fade, 1.2) * 0.62);   // present, not loud
   return true;
 }
 function followNavPill(ms = 520, bounce = false){
@@ -2401,7 +2403,9 @@ window.addEventListener("load", placeNavPill);
 let pageKey = null, lastPage = null;
 // The large title collapses into a small bar title once it scrolls under the top edge.
 document.getElementById("pgScroll").addEventListener("scroll", e => {
-  document.getElementById("page").classList.toggle("collapsed", e.target.scrollTop > 56);
+  // The bar title shows only once the large title has slid fully under the top bar, so the two never show at once.
+  const big = document.getElementById("pgTitle"), under = big ? big.getBoundingClientRect().bottom <= e.target.getBoundingClientRect().top + 24 : e.target.scrollTop > 56;
+  document.getElementById("page").classList.toggle("collapsed", under);
 }, { passive: true });
 const EYEBROW = { status: () => `Level ${Engine.levelInfo().level} · ${profile.name}`, quest: () => "Today's objectives",
   gates: () => "Dungeons and the Season", shop: () => "Gold has a use", codex: () => "Who's who in the System", settings: () => "Your Contract",
@@ -2692,6 +2696,18 @@ const HP_ICON = {
   ribbon: '<path d="M6.5 3h11v17.5L12 17l-5.5 3.5z"/>',
 };
 const GUILD_SHIELD = "M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z";
+/* The charge on a guild's shield, one per crest a guild can choose (Guild page): its colour fills the field, its crest
+   picks the charge, so each guild reads as its own colour and sign. */
+const GUILD_CHARGES = {
+  igris: "M11 2h2l1 3v9h3v2h-3v3.5l1 1.5h-6l1-1.5V16H7v-2h3V5z",                                  // a sword
+  raikan: "M14 2L5 13.5h6L9.5 22 19 9.5h-6z",                                                   // a bolt
+  cerberus: "M12 2c.8 3.6 6 5.4 6 11a6 6 0 0 1-12 0c0-2.8 1.6-4.3 2.8-6 .6 2 1.6 3.2 2.8 3.4-.9-2.9-.6-5.6.4-8.4z",   // a flame
+  kargalgan: "M3 8l4.5 3.5L12 5l4.5 6.5L21 8l-2 11H5z",                                          // a crown
+  vulcan: "M5 21V10H3.5V4H7v2h2V4h2v2h2V4h2v2h2V4h3.5v6H19v11h-5v-4a2 2 0 0 0-4 0v4z",         // a tower
+  antking: "M12 2l2.9 6.6 7.1.7-5.4 4.8 1.6 7.1-6.2-3.6-6.2 3.6 1.6-7.1L2 9.3l7.1-.7z",          // a star
+  baran: "M15.5 3a9 9 0 1 0 5.5 15.6A7.5 7.5 0 0 1 15.5 3z",                                    // a crescent
+  baruka: "M7.5 15a4.5 4.5 0 1 1 4.2-6H22v3h-2v3h-3v-3h-5.3a4.5 4.5 0 0 1-4.2 3zm0-2.6a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8z",   // a key
+};
 const hpSvg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const hpChev = `<svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg>`;
 function heroGuild(){
@@ -2703,7 +2719,7 @@ function heroGuild(){
   const row = (g.board || []).find(r => r.pid === st.pid), crown = (g.crown || []).includes(st.pid);
   const place = row?.place ? `${ordinal(row.place)} this week` : g.pending ? "Waiting for the server…" : "Not on the board yet";
   return `<div class="hp-guild tap" data-go-guild>
-      <span class="hp-emb" style="--g:${GUILD_COLOURS[g.colour] || GUILD_COLOURS.blue}" aria-hidden="true"><b>${esc((g.name || "?").trim().charAt(0).toUpperCase())}</b></span>
+      <span class="hp-emb" style="--g:${GUILD_COLOURS[g.colour] || GUILD_COLOURS.blue}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${GUILD_CHARGES[guildStyle(g.style || {}).crest]}"/></svg></span>
       <div class="hp-gt"><div class="hp-gn">${esc(g.name)}${crown ? ' <span class="crown">Monarch</span>' : ""}</div>
         <div class="hp-gs">${place} · ${(g.members || []).length} Hunters</div></div>${hpChev}</div>`;
 }
@@ -2757,12 +2773,14 @@ function heroHtml(L){
       <div class="hp-head">
         <div class="hp-crest">
           ${formPic(i, "big hp-form")}
-          <span class="hp-lv" role="img" aria-label="Level ${L.level}"><small>LV</small><b>${L.level}</b></span>
         </div>
         <div class="hp-id">
+          <span class="hp-lv" role="img" aria-label="Level ${L.level}"><small>LV</small><b>${L.level}</b></span>
+          <div class="hp-idt">
           <div class="hp-plate" style="--k:0">${esc(f.rank)}</div>
           <div class="hp-name" style="--k:1">${esc(profile.name)}</div>
           <div class="hp-title" style="--k:2">${esc(f.title)}</div>${wornPlate() ? `<div class="hp-tplate" style="--k:3">${esc(wornPlate())}</div>` : ""}
+          </div>
         </div>
       </div>
       <p class="hp-sys" aria-label="${esc(line)}"><span aria-hidden="true">${chars}</span></p>
