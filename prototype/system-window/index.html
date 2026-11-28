@@ -1192,14 +1192,15 @@ body.speaking #page .smk{animation-play-state:paused}
 body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 2 * var(--m));
   bottom:calc(10px + env(safe-area-inset-bottom));height:64px;padding:0 6px;
   border-radius:999px;background:#080D16;-webkit-backdrop-filter:none;backdrop-filter:none;
-  border:1px solid #5B6470;box-shadow:inset 0 1px 0 rgba(214,222,232,.16),inset 0 -1px 0 rgba(0,0,0,.6),0 12px 30px rgba(0,0,0,.5);z-index:6}
+  border:1.5px solid #80613B;box-shadow:inset 0 0 0 1px rgba(217,183,121,.16),inset 0 1px 0 rgba(217,183,121,.22),inset 0 -2px 6px rgba(0,0,0,.7),0 12px 30px rgba(0,0,0,.5);z-index:6}
 .dock{flex-direction:row !important;justify-content:center;align-items:center;gap:4px !important}
 .relic{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}
-.relic .cut{fill:none;stroke:#02050A;stroke-width:1.6}
-.relic .lip{fill:none;stroke:rgba(206,214,226,.12);stroke-width:.8}
-.relic .notch{fill:none;stroke:rgba(150,124,84,.55);stroke-width:2.6;stroke-dasharray:1.4 11}
-.relic .stud{fill:#8A7553;stroke:#02050A;stroke-width:.8}
-.relic .lit{fill:none;stroke:rgba(110,210,248,.85);stroke-width:1.5;opacity:0}
+.relic .cut{fill:none;stroke:#02050A;stroke-width:1.8}
+.relic .lip{fill:none;stroke:rgba(217,183,121,.34);stroke-width:.8}
+.relic .notch{fill:none;stroke:#80613B;stroke-width:2.6;stroke-dasharray:1.4 11}
+.relic .stud{fill:#B88B4E;stroke:#02050A;stroke-width:.8}
+.relic .flo{fill:none;stroke:#B88B4E;stroke-width:1.1;stroke-linecap:round;opacity:.9}   /* the engraved corner scrolls */
+.relic .lit{fill:none;stroke:#D9B779;stroke-width:1.5;opacity:0}
 .relic .run{fill:none;stroke:#9BE3FF;stroke-width:1.8;stroke-linecap:round;opacity:0}
 .navpulse{position:absolute;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;pointer-events:none;opacity:0;
   background:radial-gradient(closest-side,rgba(84,199,243,0) 58%,rgba(120,215,250,.55) 70%,rgba(84,199,243,0) 82%)}
@@ -1209,15 +1210,16 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 @keyframes navbounce{0%{scale:1 1}35%{scale:.95 .9}100%{scale:1 1}}
 @media (prefers-reduced-motion:reduce){.relic .run,.relic .lit,.navpulse{display:none}}
 .navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform;
-  background:rgba(84,199,243,.10);
-  box-shadow:inset 0 1px 0 rgba(200,240,255,.18),inset 0 0 0 1px rgba(84,199,243,.38)}   /* the chosen tab: a restrained inlay, no glow */
+  /* the active medallion: a recessed blue-black well with a cyan core, held by a fine bronze outline */
+  background:radial-gradient(closest-side,rgba(84,199,243,.5),rgba(84,199,243,.14) 48%,rgba(84,199,243,0) 76%),linear-gradient(180deg,#0E1828,#05090F);
+  box-shadow:inset 0 0 0 1px #80613B,inset 0 2px 5px rgba(0,0,0,.75),inset 0 -1px 0 rgba(217,183,121,.25)}
 .nav{position:relative;z-index:1;flex:0 0 auto;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0;min-height:56px;padding:0 12px;background:none;border:0;cursor:pointer;
-  color:rgba(196,222,250,.6);font:600 12px/16px var(--sys);letter-spacing:.01em}
+  color:#8795A8;font:600 12px/16px var(--sys);letter-spacing:.01em}
 .nav svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .nav span{display:inline-block;max-width:0;margin-left:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .3s var(--ease),margin-left .3s var(--ease),opacity .2s ease}
 .nav.active span{max-width:96px;margin-left:6px;opacity:1}
 .nav.active{color:#E4F5FF}
-.nav.active svg{filter:drop-shadow(0 0 3px rgba(84,199,243,.4))}
+.nav.active svg{filter:drop-shadow(0 0 3px rgba(84,199,243,.4));transform:translateY(-1px)}
 /* Six tabs on a 360 px phone: the open tab's label needs the room, so the side padding gives up a little (docs/15 T10). */
 @media (max-width:380px){.nav{padding:0 8px}}
 @media (max-width:340px){.nav{padding:0 5px}.dock{gap:2px !important}.nav.active span{margin-left:4px}}   /* 320 px: six tabs and the open name fit inside the rim */
@@ -2439,7 +2441,7 @@ function relicLayout(){
   if (!relic.svg || !relic.svg.isConnected){
     relic.svg = document.createElementNS(SVGNS, "svg");
     relic.svg.setAttribute("class", "relic"); relic.svg.setAttribute("aria-hidden", "true");
-    relic.svg.innerHTML = '<path class="cut"/><path class="lip"/><path class="notch"/><path class="lit"/><path class="run"/><path class="run"/><path class="stud"/>';
+    relic.svg.innerHTML = '<path class="cut"/><path class="lip"/><path class="notch"/><path class="lit"/><path class="run"/><path class="run"/><path class="stud"/><path class="flo"/>';
     dock.appendChild(relic.svg);
   }
   const i = 4.5, r = h / 2 - i, x0 = i + r, x1 = w - i - r, top = i, bot = h - i;
@@ -2451,6 +2453,9 @@ function relicLayout(){
   relic.svg.querySelectorAll(".cut,.notch,.lit,.run").forEach(p => p.setAttribute("d", groove));
   relic.svg.querySelector(".lip").setAttribute("d", lip);
   relic.svg.querySelector(".stud").setAttribute("d", studs);
+  // four small scrolls, one at each corner where the straight runs turn into the rounded ends
+  const scroll = (x, y, dir) => `M${x} ${y}c${dir * 5} ${-4.5} ${dir * 10} ${-.5} ${dir * 7} ${2.5}c${dir * -1.6} ${1.6} ${dir * -3.6} ${.6} ${dir * -2.6} ${-1.2}`;
+  relic.svg.querySelector(".flo").setAttribute("d", [scroll(x0 + 1, top - .5, -1), scroll(x1 - 1, top - .5, 1), scroll(x0 + 1, bot + .5, -1), scroll(x1 - 1, bot + .5, 1)].join(""));
   relic.straight = x1 - x0; relic.r = r; relic.x0 = x0; relic.len = 2 * relic.straight + 2 * Math.PI * r;
 }
 /* The awakening, once per tab change. Every part is transform, opacity or a stroke offset on a few short paths, and each
@@ -2479,6 +2484,8 @@ function relicAwaken(){
   }
   // the groove lights progressively: a lit stretch opens outward from the chosen tab, keeping pace with the traces, then fades
   const lit = relic.svg.querySelector(".lit"), L = relic.len;
+  run(relic.svg.querySelector(".flo"), [{ opacity: .35 }, { opacity: 1, offset: .25 }, { opacity: .6, offset: .6 }, { opacity: .9 }], { duration: 550, delay: 40, easing: "ease-out" });
+  run(relic.svg.querySelector(".stud"), [{ opacity: .6 }, { opacity: 1, offset: .3 }, { opacity: .85 }], { duration: 550, delay: 40, easing: "ease-out" });
   run(lit, [{ strokeDasharray: `0px ${L}px`, strokeDashoffset: `${-s0}px`, opacity: .75, easing: "cubic-bezier(.25,.5,.35,1)" },
             { strokeDasharray: `${L}px 0px`, strokeDashoffset: `${-(s0 - L / 2)}px`, opacity: .55, offset: .75, easing: "ease-out" },
             { strokeDasharray: `${L}px 0px`, strokeDashoffset: `${-(s0 - L / 2)}px`, opacity: 0 }],
