@@ -121,11 +121,6 @@ body{background:radial-gradient(120% 80% at 50% 35%,#0a1a36 0%,#040914 55%,#0102
 .bigcheck .tick{stroke:rgb(var(--green));stroke-width:7;stroke-dasharray:60;stroke-dashoffset:60;filter:drop-shadow(0 0 5px rgba(var(--green),.95))}
 .bigcheck.ok .tick{transition:stroke-dashoffset .35s ease-out;stroke-dashoffset:0}
 
-/* ---------- gate (first tap, unlocks audio + vibration) ---------- */
-#gate{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#010205;cursor:pointer}
-#gate div{font:300 15px Jost;letter-spacing:.4em;text-transform:uppercase;color:rgba(170,215,255,.85);
-  text-shadow:0 0 10px rgba(var(--acc),.9);animation:breathe 2.4s ease-in-out infinite;text-align:center;padding:24px}
-@keyframes breathe{50%{opacity:.35}}
 
 /* ---------- dock ---------- */
 .dock{position:fixed;left:0;right:0;bottom:0;height:var(--dock-h);padding:10px 12px calc(10px + env(safe-area-inset-bottom));
@@ -1202,7 +1197,6 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 @media (max-width:380px){.nav{padding:0 8px}}
 @media (prefers-reduced-transparency:reduce){body.paged .dock,body.app .dock{background:#1c1e26;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (prefers-contrast:more){body.paged .dock,body.app .dock{border-color:rgba(255,255,255,.5)}}
-body.app #gate{display:none}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .chips::-webkit-scrollbar{display:none}
 .tog{font:400 12px Jost;color:#9fc4ea;background:none;border:1px solid rgba(120,180,255,.25);border-radius:999px;padding:6px 12px;cursor:pointer}
@@ -1597,7 +1591,6 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 </style>
 </head>
 <body>
-<div id="gate"><div>Tap to awaken the System</div></div>
 <button id="lanternBtn" aria-label="I'm not okay: light the Lantern">I'm not okay</button>
 
 <!-- The app's own screens: a matte painting behind glass cards. System windows appear over this. -->
@@ -6316,7 +6309,7 @@ Gates.settlePledge();                        // a pledge whose week has ended: d
 settleGate();                               // a Gate that ended while the app was closed (the status page opens after this)
 if (OVERLAY){
   // Opened by the Android overlay service on top of another app: no dock, no gate, transparent page.
-  document.body.classList.add("overlay"); document.getElementById("gate").remove();
+  document.body.classList.add("overlay");
   document.documentElement.style.background = "transparent";
   stage.addEventListener("click", e => {   // tap outside a non-blocking window to dismiss it
     if (!win.contains(e.target) && document.activeElement?.tagName === "INPUT") { document.activeElement.blur(); return; }   // first outside tap only closes the keyboard
@@ -6326,17 +6319,16 @@ if (OVERLAY){
   win.addEventListener("click", e => e.stopPropagation());
   A.init(); resize(); requestAnimationFrame(frame); show(param("v") || "drain");
 } else if (param("app") === "1") {
-  // The Android app: no awaken tap (sound is allowed). First run tells the story and asks for its
+  // The Android app: sound is allowed. First run tells the story and asks for its
   // permissions; after that it opens on Status, or on the setup if something was revoked.
-  document.body.classList.add("app"); document.getElementById("gate").remove();
+  document.body.classList.add("app");
   A.init(); resize(); requestAnimationFrame(frame);
   show(param("page") === "lantern" ? "lantern" : !setupDone() ? "firstrun" : setupReady() ? "status" : "setup");
   if (setupDone() && setupReady()) questReviewOnOpen();   // the weekly review (T06b), once per game week
 } else {
-  document.getElementById("gate").addEventListener("click", e => {
-    A.init(); e.currentTarget.remove(); show(setupDone() ? "status" : "firstrun"); questReviewOnOpen();
-  }, { once: true });
-  resize(); requestAnimationFrame(frame);
+  // A desktop browser: no awaken tap. Sound wakes on the first click anywhere (the audio engine resumes itself).
+  A.init(); resize(); requestAnimationFrame(frame);
+  show(setupDone() ? "status" : "firstrun"); questReviewOnOpen();
 }
 }
 </script>
