@@ -4254,22 +4254,25 @@ function syncClear(){
 const SETUP_STEPS = [
   { k: "overlay", need: true, t: "Sight over your other apps", d: "So its windows can appear over Instagram, YouTube and X." },
   { k: "usage", need: true, t: "Knowledge of which app is open", d: "So it knows when a Drain app opens. Nothing else is read." },
+  { k: "battery", need: true, t: "Freedom from battery limits", d: "Required. Without it, your phone puts the System to sleep overnight." },
   { k: "notifications", t: "Leave to send notices", d: "The quiet note that says the System is watching." },
-  { k: "battery", t: "Freedom from battery limits", d: "So your phone doesn't put the System to sleep." },
-  { k: "autostart", t: "Leave to wake on its own", d: "Your phone's brand needs this, or the System stops after a while." },
+  { k: "autostart", t: "Leave to wake on its own", d: "Let Ascend start on its own. Your phone stops apps overnight unless this is on." },
   { k: "accessibility", t: "Instant sight", d: "Recommended. Closes locked apps properly and sees Instagram, YouTube and X in browsers. Steps aside for payment apps." },
 ];
 const setupStatus = () => { try { return JSON.parse(Setup.status()); } catch { return {}; } };
-const setupReady = () => { if (!window.Setup) return true; const st = setupStatus(); return !!(st.overlay && st.usage); };
+const setupReady = () => { if (!window.Setup) return true; const st = setupStatus(); return !!(st.overlay && st.usage && st.battery); };
+/* The autostart step is shown only on phones whose brand has an autostart screen; "Done" once tapped (it can't be read back). */
+const stepDone = (st, k) => k === "autostart" ? !!st.autostartTapped : !!st[k];
+const setupRows = (st) => SETUP_STEPS.filter(x => x.k !== "autostart" || st.autostartScreen);
 function setupHtml(){
   const st = setupStatus();
-  const rows = SETUP_STEPS.filter(x => x.k !== "autostart" || st.autostart).map(x => {
-    const ok = x.k === "autostart" ? null : !!st[x.k];
-    return `<p class="li" data-grant="${x.k}" style="cursor:pointer"><span class="dot">•</span><span class="t">[${esc(x.t)}${x.need ? "" : ""}]<br><span class="dim" style="font-size:.78em">${esc(x.d)}</span></span>
-      ${ok === null ? '<span class="dim">›</span>' : `<span class="box ${ok ? "ok" : ""}"></span>`}</p>`; }).join("");
+  const rows = setupRows(st).map(x => {
+    const ok = stepDone(st, x.k);
+    return `<p class="li" data-grant="${x.k}" style="cursor:pointer"><span class="dot">•</span><span class="t">[${esc(x.t)}]<br><span class="dim" style="font-size:.78em">${esc(x.d)}</span></span>
+      <span class="box ${ok ? "ok" : ""}"></span></p>`; }).join("");
   return `<p class="center">[The System requires the following to watch over its Player.]</p>
     <div class="scroll" style="margin-top:.4em">${rows}</div>
-    <p class="center dim" style="font-size:.75em;margin-top:.5em">${setupReady() ? "[Tap Begin when you're ready.]" : "[The first two are required. Tap one to grant it.]"}</p>`;
+    <p class="center dim" style="font-size:.75em;margin-top:.5em">${setupReady() ? "[Tap Begin when you're ready.]" : "[The first three are required. Tap one to grant it.]"}</p>`;
 }
 function bindSetup(){ body.querySelectorAll("[data-grant]").forEach(el => el.onclick = () => { fx("click"); Setup.open(el.dataset.grant); }); }
 function beginSystem(){
@@ -4296,7 +4299,7 @@ function bindOnboardQuests(){
    permissions, the apps to limit and the starting quests, then it is finished for good (cheyme.setup). ---------- */
 let FR = { step: 0 };
 const FR_STEPS = 5;
-const frOk = () => setupReady();   // the two required permissions on the phone; always true in the browser
+const frOk = () => setupReady();   // the three required permissions on the phone; always true in the browser
 const frHead = (title, text) => `<h2 class="fr-head">${title}</h2>${text ? `<p class="fr-p">${text}</p>` : ""}`;
 const frWelcome = () => `${frHead("Welcome to Ascend", "Ascend turns your daily habits into quests, and you level up as you keep them. Setup takes about two minutes.")}
   <div class="fr-list">
@@ -4306,12 +4309,12 @@ const frWelcome = () => `${frHead("Welcome to Ascend", "Ascend turns your daily 
   </div>`;
 const frPerms = () => {
   const st = setupStatus(), phone = !!window.Setup;
-  const rows = SETUP_STEPS.filter(x => x.k !== "autostart" || st.autostart).map(x => {
-    const ok = x.k === "autostart" ? false : !!st[x.k];
+  const rows = setupRows(st).map(x => {
+    const ok = stepDone(st, x.k);
     const tag = ok ? "Allowed" : x.need ? "Needed" : "Optional";
     return `<button type="button" class="fr-row" data-grant="${x.k}"${phone ? "" : " disabled"}><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span><span class="fr-tag${ok ? " ok" : ""}">${tag}</span></button>`;
   }).join("");
-  return `${frHead("Let Ascend see", phone ? "The first two are required. Tap one to allow it, then come back here." : "These are set on the phone. You can carry on here.")}<div class="fr-list">${rows}</div>`;
+  return `${frHead("Let Ascend see", phone ? "The first three are required. Tap one to allow it, then come back here." : "These are set on the phone. You can carry on here.")}<div class="fr-list">${rows}</div>`;
 };
 const frDrain = () => `${frHead("Which apps pull you back?", "Pick the ones to limit. You can change this anytime in Settings.")}<div class="fr-list">${drainHtml()}</div>`;
 function frQuests(){

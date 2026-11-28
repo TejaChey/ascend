@@ -26,7 +26,8 @@ class SetupBridge(private val activity: Activity) {
             activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
         .put("accessibility", Permissions.accessibility())
         .put("accessibilityPaused", SystemAccessibility.pausedForPayment(activity))
-        .put("autostart", Permissions.oemAutostartIntents(activity).any { it.resolveActivity(activity.packageManager) != null })
+        .put("autostartScreen", Permissions.oemAutostartScreens().any { it.resolveActivity(activity.packageManager) != null })
+        .put("autostartTapped", activity.getSharedPreferences("setup", Context.MODE_PRIVATE).getBoolean("autostartTapped", false))
         .put("running", WatcherService.instance != null)
         .put("brand", Build.MANUFACTURER)
         .put("debug", activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
@@ -40,8 +41,12 @@ class SetupBridge(private val activity: Activity) {
                 "usage" -> activity.startActivity(Permissions.usageIntent())
                 "battery" -> activity.startActivity(Permissions.batteryIntent(activity))
                 "notifications" -> if (Build.VERSION.SDK_INT >= 33) activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-                "autostart" -> Permissions.oemAutostartIntents(activity).firstOrNull { it.resolveActivity(activity.packageManager) != null }
-                    ?.let { activity.startActivity(it) }
+                "autostart" -> {
+                    // The phone can't tell us whether autostart is on, so the step is "Done" once the owner has tapped it.
+                    activity.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("autostartTapped", true).apply()
+                    Permissions.oemAutostartIntents(activity).firstOrNull { it.resolveActivity(activity.packageManager) != null }
+                        ?.let { activity.startActivity(it) }
+                }
                 "accessibility" -> activity.startActivity(Permissions.accessibilityIntent())
                 "shortcut" -> activity.startActivity(Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
                     .putExtra(Intent.EXTRA_COMPONENT_NAME, ComponentName(activity, SystemAccessibility::class.java).flattenToString()))

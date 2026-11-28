@@ -54,6 +54,15 @@ class WatcherService : Service(), OverlayController.Listener {
     private val tickSteps: List<Pair<String, () -> Unit>> = listOf(
         "poll" to { poll() }, "companion" to { companionTick() }, "guild" to { guildTick() }, "windows" to { windowTick() })
     private val failedSteps = HashSet<String>()
+
+    /** Heartbeat for the down-gap log (T02): when the Watcher starts again, the last beat says how long it was dead. */
+    private val beats by lazy { getSharedPreferences("watcher", MODE_PRIVATE) }
+    private var lastBeatSaved = 0L
+    private fun beat() {
+        val now = System.currentTimeMillis()
+        if (now - lastBeatSaved >= 60_000L) { lastBeatSaved = now; beats.edit().putLong("lastBeat", now).apply() }
+    }
+
     private val tick = object : Runnable {
         override fun run() {
             for ((name, step) in tickSteps) {
@@ -62,6 +71,7 @@ class WatcherService : Service(), OverlayController.Listener {
                     if (failedSteps.add("$name: $e")) DebugLog.add(this@WatcherService, "Watcher", "$name failed: $e")
                 }
             }
+            beat()
             handler.postDelayed(this, 1000)
         }
     }
@@ -70,6 +80,10 @@ class WatcherService : Service(), OverlayController.Listener {
         super.onCreate()
         instance = this
         DebugLog.add(this, "Watcher", "started: overlay ${Permissions.overlay(this)}, usage ${Permissions.usage(this)}")
+        val now = System.currentTimeMillis()
+        val lastBeat = beats.getLong("lastBeat", 0L)
+        if (lastBeat > 0 && now - lastBeat > 10 * 60_000L)
+            DebugLog.add(this, "Cheyme", "watcher was down for ${(now - lastBeat) / 60_000} min")
         Drain.load(this)   // your Drain apps and sites, from Settings
         overlay = OverlayController(this).also { it.listener = this }
         usage = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
@@ -91,12 +105,20 @@ class WatcherService : Service(), OverlayController.Listener {
         ServiceCompat.startForeground(this, 1, n,
             if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
         WindowAlerts.scheduleNext(this)   // the alarm for the next fixed-time window, in case this service is stopped
+        WatchdogReceiver.schedule(this)   // the watchdog, in case the battery manager kills this service overnight
         handler.post(tick)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == WindowAlerts.ACTION_CHECK) handler.post { windowTick(force = true) }
         return START_STICKY
+    }
+
+    /** The app was swiped from recents: the watchdog brings the Watcher back within seconds, if it was stopped. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        WatchdogReceiver.schedule(this, delayMs = 5_000L)
+        DebugLog.add(this, "Watcher", "task removed: restart scheduled")
+        super.onTaskRemoved(rootIntent)
     }
 
     private var lastApp: String? = null

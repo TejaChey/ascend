@@ -45,10 +45,14 @@ object Permissions {
      * Each brand hides these differently; we try the known screens in order and fall back
      * to the app's own settings page.
      */
-    fun oemAutostartIntents(ctx: Context): List<Intent> {
+    fun oemAutostartIntents(ctx: Context): List<Intent> =
+        oemAutostartScreens() + Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+
+    /** Only the brand's own autostart screens (none on phones we don't know, such as Pixel). */
+    fun oemAutostartScreens(): List<Intent> {
         val brand = Build.MANUFACTURER.lowercase()
         val c = { pkg: String, cls: String -> Intent().setComponent(ComponentName(pkg, cls)) }
-        val list = when {
+        return when {
             brand.contains("xiaomi") || brand.contains("redmi") || brand.contains("poco") -> listOf(
                 c("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"))
             brand.contains("oppo") || brand.contains("realme") || brand.contains("oneplus") -> listOf(
@@ -65,6 +69,5 @@ object Permissions {
                 c("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"))
             else -> emptyList()
         }
-        return list + Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
     }
 }
