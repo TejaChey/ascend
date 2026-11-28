@@ -2101,7 +2101,7 @@ const V = {
   ailink: { label: "AI link", title: "AI LINK", accent: [48,190,255], noType: true,
     html: aiHtml, after: bindAi,
     buttons: () => [["Test", testAi, { keep: true }], ["Done", () => show(aiBack)]] },
-  drain: { label: "Gate Pass (over app)", title: "ALERT", accent: [48,190,255], sfx: "alarm", overApp: true,
+  drain: { label: "Gate Pass (over app)", title: "ALERT", accent: [255,60,80], sfx: "alarm", overApp: true,
     html: passHtml, after: bindPass,
     buttons: () => [["Hold to enter", enterPass, { hold: () => Gates.holdMs() }], ["Leave", () => bridge("leave")]] },
   passrun: { hidden: true, title: "GATE PASS", accent: [48,190,255], overApp: true, noType: true,
@@ -2578,7 +2578,8 @@ function openScreen(key){
   syncNavActive(key);
   win.classList.remove("on", "off"); void win.offsetWidth;
   // T13: Gate-family windows get the red style (#win.win-gate); every other window keeps the original frame and colours.
-  win.classList.toggle("win-gate", ["drain", "passrun", "passend", "encounter", "brief", "entered", "dungeon", "gclear", "sealed"].includes(key));
+  // The Drain pass windows (drain, passrun, passend) are notifications over other apps: they keep the blue System window.
+  win.classList.toggle("win-gate", ["encounter", "brief", "entered", "dungeon", "gclear", "sealed"].includes(key));
   const val = x => typeof x === "function" ? x() : x;
   setAccent(val(v.accent)); portalRgb = val(v.portal) || null;
   appbg.classList.toggle("on", !!val(v.overApp));
