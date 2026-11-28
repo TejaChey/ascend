@@ -4698,7 +4698,7 @@ function trialLine(t){
 function drainApps(){
   try { if (window.System?.drainList) { const d = JSON.parse(System.drainList());
     return [...d.apps, ...d.sites].map(x => x.label); } } catch {}
-  return ["Instagram", "YouTube", "X"];
+  return window.DEMO_DRAIN_APPS || ["Instagram", "YouTube", "X"];   // a browser has no phone list: demo mode brings sample apps
 }
 /** "Instagram, YouTube and X are sealed for 25 minutes." Names the apps when there are 3 or fewer. */
 function sealedLine(min){

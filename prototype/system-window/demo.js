@@ -11,6 +11,7 @@
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   let off = +get(OFFSET) || 0;
   window.CHEYME_DEMO = true;
+  window.DEMO_DRAIN_APPS = ["Instagram", "YouTube", "X", "Reddit", "Snapchat", "Facebook", "Netflix"];   // what the phone's Drain list would hold
   window.DEMO_DRAIN = [38, 55, 41, 20, 62, 47, 33, 29, 44, 51, 36, 25, 31, 22].map((minutes, i) => ({ day: i, minutes }));
 
   /* ---------- the clock ---------- */
