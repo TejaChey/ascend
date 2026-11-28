@@ -621,7 +621,7 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .gen-act{margin-top:12px;width:100%;min-height:48px;border:1px solid rgb(var(--bc));border-radius:0;background:rgba(var(--bc),.08);color:#eaf8ff;
   font:600 12px/16px var(--display);letter-spacing:.14em;text-transform:uppercase;text-shadow:0 0 6px rgba(var(--bc),.8);box-shadow:inset 0 0 10px rgba(var(--bc),.18)}
 #pgBody .gen-act:active{transform:scale(.98)}
-#pgBody .gen-warning::before{height:3px;box-shadow:0 0 12px rgba(255,92,112,.9)}
+#pgBody .gen-warning::before{height:3px;box-shadow:0 0 12px rgba(var(--bc),.9)}
 #pgBody .brief-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font:500 11px/16px var(--display);letter-spacing:.08em;text-transform:uppercase;color:rgba(190,230,255,.6)}
 #pgBody .brief-refresh{min-height:48px;padding:0 12px;border:1px solid rgba(100,210,255,.8);border-radius:0;background:transparent;color:#dff6ff;font:600 12px/16px var(--display);letter-spacing:.14em;text-transform:uppercase;text-shadow:0 0 6px rgba(100,210,255,.8)}
 #pgBody .brief-refresh:disabled{opacity:.4}
@@ -3575,7 +3575,8 @@ function bindToday(){
 /* ---------- Hunter dashboard (docs/15 T10 part B): four widgets from data the app already has ---------- */
 const DASH_STATS = ["STR", "VIT", "AGI", "INT", "SEN"];
 const BRIEF_KEY = "cheyme.briefing.v1", BRIEF_REFRESHES = 3;
-const BRIEF_RGB = { insight: "70,160,255", goal: "255,200,90", warning: "255,92,112" };
+/* One hue for every card (the System's mana blue): kinds are told apart by their tag, the Alert's heavier bar, and the words. */
+const BRIEF_RGB = { insight: "70,160,255", goal: "70,160,255", warning: "70,160,255" };
 const BRIEF_ACT = { open_forge: ["Forge a quest", "forge"], open_gates: ["Open Gates", "gates"], open_drain: ["Drain apps", "drainset"] };
 let briefingBusy = false, briefingErr = "";
 
