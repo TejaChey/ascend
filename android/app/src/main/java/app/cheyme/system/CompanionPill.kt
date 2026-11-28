@@ -2,11 +2,13 @@ package app.cheyme.system
 
 import android.annotation.SuppressLint
 import android.content.Context
+import androidx.core.graphics.PathParser
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.RectF
 import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
@@ -59,8 +61,9 @@ class CompanionPill(
     }
 
     /**
-     * A quick-action button in the fan: a quiet dark tile with a hairline edge and cut corners, holding one
-     * line icon. The three icons share one 24-unit grid and one stroke, so they weigh the same.
+     * A quick-action button in the fan: a quiet dark tile with a hairline edge and cut corners, holding one icon.
+     * The icons are from Supericons (Lucide: quest and system, drawn as a stroke; MingCute: the lantern, a fill),
+     * each parsed once from its SVG path data, so onDraw only draws.
      */
     private inner class FanButton(val kind: String, val action: () -> Unit) : View(context) {
         private val size = dp(40f).toInt()
@@ -72,7 +75,23 @@ class CompanionPill(
             color = if (kind == "lantern") Color.rgb(255, 170, 80) else Color.rgb(214, 224, 238)
         }
         private val p = Path()
-        init { setOnClickListener { collapse(); action() } }
+        private val glyph = Path()                       // the icon, in its 24-unit grid, parsed once
+        private val fillInk = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.rgb(255, 170, 80) }
+        init {
+            setOnClickListener { collapse(); action() }
+            when (kind) {
+                "quest" -> listOf(   // Lucide scroll-text: a parchment with two lines of text
+                    "M15 12h-5", "M15 8h-5", "M19 17V5a2 2 0 0 0-2-2H4",
+                    "M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3")
+                    .forEach { glyph.addPath(PathParser.createPathFromPathData(it)) }
+                "lantern" -> glyph.addPath(PathParser.createPathFromPathData(   // MingCute lantern: a filled round lantern with tassels
+                    "M12 2a1 1 0 0 1 .993.883L13 3v1h1a1 1 0 0 1 .993.883L15 5h1a1 1 0 0 1 .997.924c.696.278 1.341.614 1.922 1.001C20.726 8.13 22 9.905 22 12s-1.274 3.87-3.081 5.075c-1.125.75-2.493 1.31-4.004 1.627l-.415.08V21a1 1 0 0 1-1.993.117L12.5 21v-2.009c-.166.006-.332.009-.5.009l-.25-.002-.25-.007V21a1 1 0 0 1-1.993.117L9.5 21v-2.218c-1.675-.297-3.192-.89-4.419-1.707C3.274 15.87 2 14.095 2 12s1.274-3.87 3.081-5.075a10.49 10.49 0 0 1 1.922-1.001 1 1 0 0 1 .877-.917L8 5h1a1 1 0 0 1 .883-.993L10 4h1V3a1 1 0 0 1 1-1m0 5.16c-.34.222-.818.572-1.293 1.047C9.817 9.098 9 10.36 9 12s.816 2.902 1.707 3.793A8.13 8.13 0 0 0 12 16.839a8.04 8.04 0 0 0 1.293-1.046C14.183 14.902 15 13.64 15 12s-.816-2.902-1.707-3.793A8.133 8.133 0 0 0 12 7.161m-3.308.296A9.078 9.078 0 0 0 6.19 8.589C4.74 9.556 4 10.781 4 12c0 1.219.74 2.444 2.19 3.41a9.08 9.08 0 0 0 2.502 1.134C7.795 15.45 7 13.932 7 12c0-1.932.795-3.45 1.692-4.544m6.616 0C16.205 8.55 17 10.068 17 12c0 1.932-.795 3.45-1.692 4.544a9.081 9.081 0 0 0 2.501-1.133C19.26 14.444 20 13.219 20 12c0-1.219-.74-2.444-2.19-3.41a9.079 9.079 0 0 0-2.502-1.134"))
+                else -> {   // Lucide layout-dashboard: four panels in a grid
+                    for ((x, y, w, h) in listOf(listOf(3f, 3f, 7f, 9f), listOf(14f, 3f, 7f, 5f), listOf(14f, 12f, 7f, 9f), listOf(3f, 16f, 7f, 5f)))
+                        glyph.addRoundRect(RectF(x, y, x + w, y + h), 1f, 1f, Path.Direction.CW)
+                }
+            }
+        }
         override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(size, size)
         override fun onDraw(c: Canvas) {
             val w = size.toFloat(); val k = dp(6f); val i = dp(1f)
@@ -83,36 +102,10 @@ class CompanionPill(
             // the glyph, drawn on the 24-unit grid centred in the tile
             val box = dp(18f); val u = box / 24f; val o = (w - box) / 2f
             c.save(); c.translate(o, o); c.scale(u, u)
-            p.reset()
-            when (kind) {
-                "quest" -> {   // the Daily Quest checklist: one done, one to do
-                    p.moveTo(4.6f, 7.6f); p.lineTo(5.5f, 8.5f); p.lineTo(7.1f, 6.6f)
-                    p.addRoundRect(3f, 5f, 8f, 10f, 1.4f, 1.4f, Path.Direction.CW)
-                    p.moveTo(11.5f, 7.5f); p.lineTo(20.5f, 7.5f)
-                    p.addRoundRect(3f, 13f, 8f, 18f, 1.4f, 1.4f, Path.Direction.CW)
-                    p.moveTo(11.5f, 15.5f); p.lineTo(20.5f, 15.5f)
-                }
-                "lantern" -> {   // a hanging lantern with its flame
-                    p.moveTo(9.2f, 5.5f); p.cubicTo(9.2f, 2.4f, 14.8f, 2.4f, 14.8f, 5.5f)
-                    p.moveTo(8.5f, 5.5f); p.lineTo(15.5f, 5.5f); p.lineTo(17.5f, 9.5f); p.lineTo(17.5f, 15.5f)
-                    p.lineTo(15.5f, 18.5f); p.lineTo(8.5f, 18.5f); p.lineTo(6.5f, 15.5f); p.lineTo(6.5f, 9.5f); p.close()
-                    p.moveTo(12f, 9.8f); p.cubicTo(13.1f, 11f, 13.6f, 11.9f, 13.6f, 13f)
-                    p.cubicTo(13.6f, 14.2f, 12.9f, 15f, 12f, 15f); p.cubicTo(11.1f, 15f, 10.4f, 14.2f, 10.4f, 13f)
-                    p.cubicTo(10.4f, 11.9f, 10.9f, 11f, 12f, 9.8f); p.close()
-                }
-                else -> {   // Open Ascend: the launcher's window corners around a climbing chevron
-                    p.moveTo(4f, 9f); p.lineTo(4f, 4f); p.lineTo(9f, 4f)
-                    p.moveTo(15f, 4f); p.lineTo(20f, 4f); p.lineTo(20f, 9f)
-                    p.moveTo(20f, 15f); p.lineTo(20f, 20f); p.lineTo(15f, 20f)
-                    p.moveTo(9f, 20f); p.lineTo(4f, 20f); p.lineTo(4f, 15f)
-                    p.moveTo(8.5f, 13.5f); p.lineTo(12f, 10f); p.lineTo(15.5f, 13.5f)
-                }
-            }
-            c.drawPath(p, ink)
+            if (kind == "lantern") c.drawPath(glyph, fillInk) else c.drawPath(glyph, ink)
             c.restore()
         }
     }
-
     @SuppressLint("ClickableViewAccessibility")
     private fun build() {
         orb = ManaOrb(context)
