@@ -306,7 +306,7 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
     url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cg transform='matrix%281 0 0 -1 0 30%29'%3E%3Cpath d='M1 29V9L5 14L9 3L13 13L15 1L17 13L21 3L25 14L29 9V29' fill='none' stroke='%2523b48cff' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M1 29V9L5 14L9 3' fill='none' stroke='%2523e0ccff' stroke-width='.5' opacity='.7'/%3E%3Ccircle cx='15' cy='1.6' r='1.4' fill='%2523e0ccff'/%3E%3Ccircle cx='9' cy='3' r='.9' fill='%2523b48cff'/%3E%3Ccircle cx='21' cy='3' r='.9' fill='%2523b48cff'/%3E%3C/g%3E%3C/svg%3E") left bottom/46px 46px no-repeat,
     url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cg transform='matrix%28-1 0 0 -1 30 30%29'%3E%3Cpath d='M1 29V9L5 14L9 3L13 13L15 1L17 13L21 3L25 14L29 9V29' fill='none' stroke='%2523b48cff' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M1 29V9L5 14L9 3' fill='none' stroke='%2523e0ccff' stroke-width='.5' opacity='.7'/%3E%3Ccircle cx='15' cy='1.6' r='1.4' fill='%2523e0ccff'/%3E%3Ccircle cx='9' cy='3' r='.9' fill='%2523b48cff'/%3E%3Ccircle cx='21' cy='3' r='.9' fill='%2523b48cff'/%3E%3C/g%3E%3C/svg%3E") right bottom/46px 46px no-repeat;
   filter:drop-shadow(0 0 4px rgba(170,120,255,.7))}
-#pgBody .hp-tplate{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;border:.5px solid var(--sep);font:500 13px/18px var(--sys);color:var(--label2)}
+#pgBody .hp-tplate{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:999px;border:1px solid rgba(217,183,121,.4);background:rgba(217,183,121,.08);font:500 13px/18px var(--sys);color:#D9B779}
 /* The Undo snackbar */
 .snack{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:60;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:16px;background:rgba(28,30,36,.94);color:#fff;font:400 15px/20px var(--sys);box-shadow:0 8px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(12px);transition:opacity .2s ease,transform .26s cubic-bezier(.2,.8,.2,1)}
 .snack.on{opacity:1;transform:none}
@@ -850,29 +850,13 @@ body.app #page .bg{animation:none}
 .ic-note p{margin:4px 0 0;font-size:16px;line-height:1.5;color:#fff}
 @media (max-width:360px){.ic-hero{gap:12px}.ic-frame{width:84px;height:84px}.ic-frame .por{width:74px;height:74px}.ic-lede{font-size:16px}}
 
-/* The Hunter card (heroHtml): a System window's ID sheet. The portrait is the one bright thing, framed in the System's
-   corner brackets; the System speaks in brackets; the XP gauge is segmented like a status bar. The entrance plays once per
-   visit to the page (heroPlayed); the card is still otherwise. --hp is the guild's colour (blue without one). */
-#pgBody .hunter-card{position:relative;border-radius:20px;padding:20px 16px 22px;margin:0;z-index:1;
-  background:#04101f;border:1px solid rgba(100,210,255,.5);animation:gaEnter .6s var(--ease) backwards}
-/* The PLAYER status window (docs/15 T15): navy glass, a cyan hairline and corner brackets at 6px in. */
-#pgBody .hunter-card::before{content:"";position:absolute;inset:6px;pointer-events:none;
-  background:
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left top/16px 1.5px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left top/1.5px 16px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right top/16px 1.5px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right top/1.5px 16px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left bottom/16px 1.5px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left bottom/1.5px 16px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right bottom/16px 1.5px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right bottom/1.5px 16px no-repeat}
-/* The header row: the (!) box and the bordered PLAYER box, as the System's notification header (T12). */
-#pgBody .hp-bar{display:flex;align-items:center;gap:10px;margin:0 0 14px}
-#pgBody .hp-ico{flex:none;width:36px;height:36px;display:grid;place-items:center;border:1.5px solid rgba(155,231,255,.9);
-  font:600 18px/1 var(--display);color:#dff6ff;box-shadow:0 0 12px rgba(80,210,255,.7),inset 0 0 10px rgba(80,210,255,.25)}
-#pgBody .hp-box{padding:6px 14px;font:600 15px/20px var(--display);letter-spacing:.12em;text-transform:uppercase;color:#dff6ff;
-  border:1px solid rgba(155,231,255,.6);box-shadow:0 0 6px rgba(80,210,255,.35),inset 0 0 12px rgba(80,210,255,.12);
-  text-shadow:0 0 6px rgba(120,230,255,.95),0 0 14px rgba(40,190,255,.6)}
+/* The Hunter card (heroHtml): a character dossier. One solid surface (#111B2A) with a hairline border (#26354A), no glow and no
+   framing: the portrait is the anchor, the level is a small insignia pinned to it, the XP is one continuous bar, the guild is a
+   flat card of its own, and the four counts are large numbers with muted labels. Accent #54C7F3; gold #D9B779 marks what you
+   achieved (the equipped title). The shop's frames and backgrounds still dress the card. The entrance plays once per visit
+   (heroPlayed); the card is still otherwise. */
+#pgBody .hunter-card{position:relative;border-radius:18px;padding:20px 18px 18px;margin:0;z-index:1;
+  background-color:#111B2A;border:1px solid #26354A;box-shadow:0 12px 28px rgba(0,0,0,.34);animation:gaEnter .6s var(--ease) backwards}
 /* Monarch's slow light sweep: a band of light that crosses the card, transform only, off under reduced motion. */
 #pgBody .hp-sweep{display:none;position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
 #pgBody .hunter-card[data-frame="monarch"] .hp-sweep{display:block}
@@ -882,70 +866,73 @@ body.app #page .bg{animation:none}
 @keyframes hpSweep{to{transform:translateX(320%)}}
 @media (prefers-reduced-motion:reduce){#pgBody .hp-sweep::after{animation:none;transform:none;opacity:0}}
 #pgBody .hp-stage{position:relative;margin:0 0 24px}
-#pgBody .hp-head{display:flex;align-items:center;gap:16px}
-#pgBody .hp-crest{position:relative;flex:none;width:96px;height:96px;display:grid;place-items:center}
-#pgBody .hp-crest::before,#pgBody .hp-crest::after{content:"";position:absolute;width:14px;height:14px;border:0 solid rgb(var(--hp));pointer-events:none}
-#pgBody .hp-crest::before{top:0;left:0;border-top-width:2px;border-left-width:2px}
-#pgBody .hp-crest::after{right:0;bottom:0;border-right-width:2px;border-bottom-width:2px}
-#pgBody .hp-crest .form.big{position:relative;width:84px;height:84px;border-radius:12px;box-shadow:0 0 0 1px rgba(100,210,255,.6)}
-#pgBody .hp-lv{position:absolute;right:-10px;top:-8px;z-index:2;width:40px;height:44px;display:grid;place-items:center;
-  background:rgb(var(--hp));clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
-#pgBody .hp-lv b{font:500 17px/1 var(--display);color:#06101f;font-variant-numeric:tabular-nums}
-#pgBody .hp-id{flex:1;min-width:0}
-#pgBody .hp-plate{font:400 14px/20px var(--sys);color:var(--label2);font-variant-numeric:tabular-nums}
-#pgBody .hp-name{margin:2px 0 4px;font:500 26px/30px var(--display);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pgBody .hp-title{font:400 15px/20px var(--sys);color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pgBody .hp-sys{margin:16px 0 0;font:400 14px/22px var(--sys);color:var(--label2)}
+#pgBody .hp-head{display:flex;align-items:flex-start;gap:22px}
+#pgBody .hp-crest{position:relative;flex:none;width:108px;height:126px}
+#pgBody .hp-crest .form.big{position:absolute;inset:0;width:108px;height:126px;border-radius:12px;border:1px solid #26354A;background:#0B1422;box-shadow:none}
+/* The level insignia: a small shield pinned to the portrait's corner. Flat: a hairline of accent, a dark field, the number. */
+#pgBody .hp-lv{position:absolute;right:-10px;bottom:-10px;z-index:2;width:46px;height:52px;display:grid;place-content:center;justify-items:center;
+  background:#54C7F3;clip-path:polygon(50% 0,100% 15%,100% 66%,50% 100%,0 66%,0 15%)}
+#pgBody .hp-lv::before{content:"";position:absolute;inset:1.5px;background:#0B1422;clip-path:polygon(50% 0,100% 15%,100% 66%,50% 100%,0 66%,0 15%)}
+#pgBody .hp-lv small{position:relative;font:500 10px/10px var(--sys);color:#A4ACBC}
+#pgBody .hp-lv b{position:relative;font:600 19px/20px var(--display);color:#fff;font-variant-numeric:tabular-nums}
+#pgBody .hp-id{flex:1;min-width:0;padding-top:2px}
+#pgBody .hp-plate{font:400 13px/18px var(--sys);color:#A4ACBC}
+#pgBody .hp-name{margin:2px 0 4px;font:500 28px/32px var(--display);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgBody .hp-title{font:500 15px/20px var(--sys);color:#54C7F3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgBody .hp-sys{margin:20px 0 0;font:400 14px/22px var(--sys);color:#A4ACBC}
 #pgBody .hp-xp{margin-top:16px}
-#pgBody .hp-segs{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;height:8px}
-#pgBody .hp-segs i{position:relative;display:block;overflow:hidden;border-radius:2px;background:rgba(255,255,255,.08)}
-#pgBody .hp-segs b{position:absolute;left:0;top:0;bottom:0;width:calc(var(--f) * 100%);background:rgb(var(--hp))}
-#pgBody .hp-xpn{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font:400 14px/20px var(--sys);color:var(--label2);font-variant-numeric:tabular-nums}
-#pgBody .hp-ladder{display:flex;align-items:flex-end;margin-top:16px}
+#pgBody .hp-track{height:6px;border-radius:3px;background:#1B2A3F;overflow:hidden}
+#pgBody .hp-track i{display:block;height:100%;border-radius:3px;background:#54C7F3}
+#pgBody .hp-xpn{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font:400 14px/20px var(--sys);color:#A4ACBC;font-variant-numeric:tabular-nums}
+#pgBody .hp-xpn>span:first-child{color:#E8EEF7;font-weight:500}
+/* The milestones: the forms you grow through, joined by one thin rail. Reached ones are lit, the next is ringed. */
+#pgBody .hp-ladder{display:flex;align-items:flex-end;margin-top:18px}
 #pgBody .hp-step{display:flex;flex-direction:column;align-items:center;gap:4px}
-#pgBody .hp-step small{font:500 11px/14px var(--sys);color:var(--label3);font-variant-numeric:tabular-nums}
-#pgBody .hp-step.on small{color:var(--label2)}
-#pgBody .hp-step.now small{color:#fff}
-#pgBody .hp-step.now .form{box-shadow:0 0 0 2px #0c121d,0 0 0 3.5px rgb(var(--hp))}
-#pgBody .hp-rail{flex:1;height:1px;margin:0 4px 32px;background:rgba(255,255,255,.14)}
-#pgBody .hp-rail.on{background:rgb(var(--hp))}
-#pgBody .hp-guild{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;border-radius:12px;cursor:pointer;
-  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);transition:transform .14s var(--ease)}
+#pgBody .hp-step .form{width:28px;height:28px}
+#pgBody .hp-step small{font:500 11px/14px var(--sys);color:#5F6B80;font-variant-numeric:tabular-nums}
+#pgBody .hp-step.on small{color:#A4ACBC}
+#pgBody .hp-step.now small{color:#E8EEF7}
+#pgBody .hp-step.now .form{box-shadow:0 0 0 2px #111B2A,0 0 0 3.5px #54C7F3}
+#pgBody .hp-rail{flex:1;height:1px;margin:0 4px 30px;background:#26354A}
+#pgBody .hp-rail.on{background:rgba(84,199,243,.6)}
+/* The guild: a flat card, a shade darker than the dossier, with its crest, its name, its place this week and its size. */
+#pgBody .hp-guild{display:flex;align-items:center;gap:12px;margin-top:20px;padding:12px;border-radius:12px;cursor:pointer;
+  background:#0D1624;border:1px solid #26354A;transition:transform .14s var(--ease)}
 #pgBody .hp-guild:active{transform:scale(.985)}
+#pgBody .hp-guild .crest.crest{width:48px;height:48px;border-radius:10px;border:1px solid #26354A;background:#0B1422;box-shadow:none}
+#pgBody .hp-guild .crest.crest::before,#pgBody .hp-guild .crest.crest::after{display:none}
 #pgBody .hp-shield{position:relative;flex:none;width:44px;height:48px;display:grid;place-items:center}
-#pgBody .hp-shield svg{position:absolute;inset:0;width:100%;height:100%;fill:rgba(235,242,255,.08);stroke:rgba(235,242,255,.5);stroke-width:1.2;stroke-linejoin:round}
-#pgBody .hp-shield b{position:relative;font:500 18px/1 var(--display);color:#fff}
+#pgBody .hp-shield svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#3A4B63;stroke-width:1.2;stroke-linejoin:round}
 #pgBody .hp-gt{flex:1;min-width:0}
-#pgBody .hp-gn{font:500 18px/24px var(--sys);color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pgBody .hp-gs{font:400 14px/20px var(--sys);color:var(--label2);font-variant-numeric:tabular-nums}
-#pgBody .hp-guild .chev{flex:none}
-#pgBody .hp-stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
-#pgBody .hp-stat{display:grid;justify-items:start;gap:8px;padding:0 12px;border-left:1px solid rgba(255,255,255,.08)}
-#pgBody .hp-stat:first-child{padding-left:0;border-left:0}
+#pgBody .hp-gn{font:500 17px/22px var(--sys);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgBody .hp-gn .crown{margin-left:6px;font:500 11px/16px var(--sys);color:#D9B779;background:rgba(217,183,121,.12);border:1px solid rgba(217,183,121,.35);border-radius:6px;padding:0 6px;vertical-align:2px}
+#pgBody .hp-gs{font:400 13px/18px var(--sys);color:#A4ACBC;font-variant-numeric:tabular-nums}
+#pgBody .hp-guild .chev{flex:none;stroke:#5F6B80}
+/* The counts: big numbers, a small icon above, a muted label below, no rules between them. */
+#pgBody .hp-stats{display:grid;grid-template-columns:repeat(4,1fr);margin:18px -10px 0;padding:0;border:0}
+#pgBody .hp-stat{display:grid;justify-items:start;gap:3px;padding:8px 10px;border:0;border-radius:10px}
 /* The four counts open what they count: Mana the System page, the others jump to their strip on this page. */
 #pgBody .hp-stat[data-go]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .1s ease-out}
-#pgBody .hp-stat[data-go]:active{background:rgba(255,255,255,.08);transform:scale(.97)}
-#pgBody .hp-stat[data-go]:focus-visible{outline:2px solid rgba(155,231,255,.8);outline-offset:2px}
+#pgBody .hp-stat[data-go]:active{background:rgba(255,255,255,.05);transform:scale(.97)}
+#pgBody .hp-stat[data-go]:focus-visible{outline:2px solid #54C7F3;outline-offset:1px}
 #pgBody .sechead{scroll-margin-top:84px}
 #pgBody .sechead.ping{animation:spPing 1s ease-out}
 @keyframes spPing{0%{color:#fff;text-shadow:0 0 14px rgba(120,210,255,.95)}100%{text-shadow:0 0 0 rgba(120,210,255,0)}}
 @media (prefers-reduced-motion:reduce){#pgBody .sechead.ping{animation:none}}
-#pgBody .hp-ic{display:block;width:18px;height:18px}
-#pgBody .hp-ic svg{display:block;width:18px;height:18px;fill:none;stroke:var(--label2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-#pgBody .hp-stat b{font:500 22px/26px var(--display);color:var(--label);font-variant-numeric:tabular-nums}
-#pgBody .hp-stat small{font:400 12px/16px var(--text);color:var(--label2)}
+#pgBody .hp-ic{display:block;width:16px;height:16px;margin-bottom:2px}
+#pgBody .hp-ic svg{display:block;width:16px;height:16px;fill:none;stroke:#7F8BA0;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#pgBody .hp-stat[data-go="titles"] .hp-ic svg{stroke:#D9B779}
+#pgBody .hp-stat b{font:500 28px/32px var(--display);color:#fff;font-variant-numeric:tabular-nums}
+#pgBody .hp-stat small{font:400 12px/16px var(--text);color:#A4ACBC}
 /* At 360 px the portrait window sits above the details, not beside them (docs/15 T15). */
 @media (max-width:380px){#pgBody .hp-head{flex-direction:column;align-items:flex-start;gap:14px}}
 
 /* The entrance, only while the card has .hp-play. Each one starts from its hidden state and settles into the base style,
    so nothing stays animated: the :active press and the rest of the card work as normal after it has played. */
-#pgBody .hp-play .hp-crest::before{animation:hpBracketA .5s var(--ease) .05s backwards}
-#pgBody .hp-play .hp-crest::after{animation:hpBracketB .5s var(--ease) .05s backwards}
-#pgBody .hp-play .hp-crest .form.big{animation:hpPortrait .7s var(--ease) .1s backwards}
+#pgBody .hp-play .hp-crest .form.big{animation:hpPortrait .5s var(--ease) .1s backwards}
 #pgBody .hp-play .hp-lv{animation:hpIn .4s var(--ease) .5s backwards}
 #pgBody .hp-play .hp-id > *{animation:hpRise .45s var(--ease) calc(var(--k) * 70ms + 260ms) backwards}
 #pgBody .hp-play .hp-sys .hs-c{animation:hsType .01s steps(1,end) calc(var(--i) * 16ms + 460ms) backwards}
-#pgBody .hp-play .hp-segs b{transform-origin:left;animation:hpSegIn .34s var(--ease) calc(var(--k) * 26ms + 560ms) backwards}
 #pgBody .hp-play .hp-step{animation:hpRise .4s var(--ease) calc(var(--k) * 60ms + 640ms) backwards}
 #pgBody .hp-play .hp-rail{transform-origin:left;animation:hpRailIn .4s var(--ease) calc(var(--k) * 60ms + 760ms) backwards}
 #pgBody .hp-play .hp-guild{animation:hpRise .45s var(--ease) .95s backwards}
@@ -953,9 +940,6 @@ body.app #page .bg{animation:none}
 @keyframes hpRise{from{opacity:0;transform:translateY(6px)}}
 @keyframes hpIn{from{opacity:0}}
 @keyframes hpPortrait{from{opacity:0;transform:scale(.92)}}
-@keyframes hpBracketA{from{opacity:0;transform:translate(8px,8px)}}
-@keyframes hpBracketB{from{opacity:0;transform:translate(-8px,-8px)}}
-@keyframes hpSegIn{from{transform:scaleX(0)}}
 @keyframes hpRailIn{from{transform:scaleX(0)}}
 @keyframes hsType{from{opacity:0}}
 .form{position:relative;flex:none;width:30px;height:30px;border-radius:50%;overflow:hidden;display:grid;place-items:center;
@@ -2690,7 +2674,7 @@ function heroGuild(){
   const row = (g.board || []).find(r => r.pid === st.pid), crown = (g.crown || []).includes(st.pid);
   const place = row?.place ? `${ordinal(row.place)} this week` : g.pending ? "Waiting for the server…" : "Not on the board yet";
   return `<div class="hp-guild tap" data-go-guild>
-      <span class="hp-shield"><svg viewBox="0 0 24 24"><path d="${GUILD_SHIELD}"/></svg><b>${esc((g.name || "?").charAt(0).toUpperCase())}</b></span>
+      ${guildCrestHtml(guildStyle(g.style || {}), g.colour, "sm")}
       <div class="hp-gt"><div class="hp-gn">${esc(g.name)}${crown ? ' <span class="crown">Monarch</span>' : ""}</div>
         <div class="hp-gs">${place} · ${(g.members || []).length} Hunters</div></div>${hpChev}</div>`;
 }
@@ -2728,7 +2712,7 @@ let heroPlayed = false;   // true once the entrance has played for this visit to
 function wornBg(){ const b = Gates.state.equipped?.background; return b && Gates.state.owned.includes(b) ? b.replace(/^bg-/, "") : null; }
 function heroHtml(L){
   const i = formIndex(L.level), f = FORMS[i], next = FORMS[i + 1];
-  const tint = GCOL.cyan;   // the System's cyan (docs/15 T15): the brackets, the gauge and the level badge; the guild's colour lives in its crest
+  const tint = "84,199,243";   // the dossier accent (#54C7F3): the bar, the insignia and the milestones; the guild's colour lives in its crest
   const pct = L.need ? Math.min(100, L.into / L.need * 100) : 100;
   const defeated = Gates.state.defeated || [];
   const shadows = Gates.CAST.filter(c => c.kind === "shadow" && (SHADOW_DEMO || known(c))).length;
@@ -2739,25 +2723,23 @@ function heroHtml(L){
   const line = heroLines(L, next, st, todayDone);
   const chars = [...line].map((c, k) => `<span class="hs-c" style="--i:${k}">${esc(c)}</span>`).join("");
   const steps = FORMS.map((x, k) => `<span class="hp-step${k <= i ? " on" : ""}${k === i ? " now" : ""}" style="--k:${k}">${formPic(k, k > i ? "locked" : k === i ? "now" : "")}<small>Lv ${x.at}</small></span>${k < FORMS.length - 1 ? `<i class="hp-rail${k < i ? " on" : ""}" style="--k:${k}"></i>` : ""}`).join("");
-  const segs = Array.from({ length: 20 }, (_, k) => `<i style="--k:${k};--f:${Math.max(0, Math.min(1, pct / 5 - k)).toFixed(3)}"><b></b></i>`).join("");
   return `<div class="hp-stage" style="--hp:${tint}">
   <section class="hunter-card${play ? " hp-play" : ""}"${wornBg() ? ` data-bg="${wornBg()}"` : ""}${wornFrame() ? ` data-frame="${wornFrame()}"` : ""}${wornFrame() && !Gates.sigilLive(Gates.state.equipped?.frame) ? " data-cracked" : ""}>
       <i class="hp-sweep" aria-hidden="true"></i>
-      <div class="hp-bar"><span class="hp-ico" aria-hidden="true">!</span><span class="hp-box">PLAYER</span></div>
       <div class="hp-head">
         <div class="hp-crest">
           ${formPic(i, "big hp-form")}
-          <span class="hp-lv"><b>${L.level}</b></span>
+          <span class="hp-lv" role="img" aria-label="Level ${L.level}"><small>Lv</small><b>${L.level}</b></span>
         </div>
         <div class="hp-id">
-          <div class="hp-plate" style="--k:0">[ ${esc(f.rank)} ]</div>
+          <div class="hp-plate" style="--k:0">${esc(f.rank)}</div>
           <div class="hp-name" style="--k:1">${esc(profile.name)}</div>
           <div class="hp-title" style="--k:2">${esc(f.title)}</div>${wornPlate() ? `<div class="hp-tplate" style="--k:3">${esc(wornPlate())}</div>` : ""}
         </div>
       </div>
       <p class="hp-sys" aria-label="${esc(line)}"><span aria-hidden="true">${chars}</span></p>
       <div class="hp-xp">
-        <div class="hp-segs" role="img" aria-label="${L.into} of ${L.need} XP">${segs}</div>
+        <div class="hp-track" role="img" aria-label="${L.into} of ${L.need} XP"><i style="width:${pct.toFixed(1)}%"></i></div>
         <div class="hp-xpn"><span><span data-count="${L.into}" data-at="560">${L.into}</span> / ${L.need} XP</span><span>${next ? `Next form at Level ${next.at}` : "Final form"}</span></div>
       </div>
       <div class="hp-ladder">${steps}</div>
