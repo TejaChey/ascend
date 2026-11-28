@@ -3694,7 +3694,7 @@ function dashboardHtml(){
 function hunterPageHtml(){
   const L = Engine.levelInfo();
   const hasTrophies = TROPHY_DEMO || (Gates.state.defeated || []).some(id => Gates.cast(id)?.drop);
-  return `<div class="hunter">${heroHtml(L)}${dashboardHtml()}${statsShellHtml()}<p class="sechead">Streak</p>${streakCardHtml()}${armyShellHtml()}<p class="sechead">Inventory</p>${inventoryHtml()}${bossShellHtml()}${hasTrophies ? trophyShellHtml() : ""}
+  return `<div class="hunter">${heroHtml(L)}${dashboardHtml()}${statsShellHtml()}<p class="sechead">Streak</p>${streakCardHtml()}${armyShellHtml()}${inventoryHtml()}${bossShellHtml()}${hasTrophies ? trophyShellHtml() : ""}
     <p class="sechead">More</p>
     <div class="group">
       <div class="lrow tap" data-go-codex><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg></span>
@@ -3749,6 +3749,7 @@ function bindHunterPage(){
   };
   armyWarpCards().then(cards => whenInView("armyWarp", () => mountIfCurrent("armyWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, spread: 0.85, halo: false })));
   bossWarpCards().then(cards => whenInView("bossWarp", () => mountIfCurrent("bossWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, spread: 0.85, halo: false })));
+  itemWarpCards().then(cards => whenInView("invWarp", () => mountIfCurrent("invWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, spread: 0.85, halo: false })));
   if (document.getElementById("trophyWarp")) trophyWarpCards().then(cards => {
     if (cards.length) whenInView("trophyWarp", () => mountIfCurrent("trophyWarp", { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, spread: 0.85, halo: false }));
   });
@@ -4542,13 +4543,25 @@ function itemArt(id){
   return `<span class="itm-art" aria-hidden="true"><svg viewBox="0 0 24 24">${ITEM_GLYPH[it?.glyph] || ""}</svg>${url ? `<img src="${esc(url)}" alt="" onerror="this.remove()">` : ""}</span>`;
 }
 /** The Inventory on the Hunter page: a row of tiles that peeks past the edge. Locked items are silhouettes. */
+/* The Inventory as a Warp Carousel, in the same card style as the Shadow Army and the Bosses (docs/15): one card per item,
+   locked ones show what earns them, owned ones show how many and the wiki picture. Tapping a card opens its info sheet. */
 function inventoryHtml(){
+  return `<p class="sechead">Inventory</p>
+    <div id="invWarp" style="height:264px;margin:0 0 20px"></div>`;
+}
+function itemArtFor(id){
+  const url = (window.SKIN_ITEMS || {})[id]; if (!url) return Promise.resolve(null);
+  return new Promise(res => { const img = new Image(); img.onload = () => res(img); img.onerror = () => res(null); img.src = url; });
+}
+async function itemWarpCards(){
+  await cardFontsReady();
   const s = Gates.state;
-  return `<div class="inv-row">${Gates.ITEMS.map(it => {
-    const n = s.inv[it.id] || 0, worn = s.equipped.weapon === it.id;
-    return `<button type="button" class="inv-tile${n ? "" : " locked"}${worn ? " worn" : ""}" data-item="${it.id}" aria-label="${esc(it.name)}${n ? `, ${n}` : ", not yet earned"}">
-      ${itemArt(it.id)}<b>${n ? esc(it.name) : "Locked"}</b>${n ? `<span class="n">${n}</span>` : ""}</button>`;
-  }).join("")}</div>`;
+  return Promise.all(Gates.ITEMS.map(async it => {
+    const n = s.inv[it.id] || 0, worn = s.equipped.weapon === it.id, locked = !n;
+    return { title: locked ? "Locked" : it.name, tag: locked ? "" : worn ? "Worn" : `×${n}`,
+      footer: (locked ? it.earn : it.does).slice(0, 72), image: await itemArtFor(it.id), info: { kind: "item", id: it.id, name: it.name },
+      frame: "gate", locked, mesh: GATE_MESH, glow: `rgb(${GCOL.gold})` };
+  }));
 }
 function openItem(id){ const it = Gates.ITEM(id); if (it) openInfo({ kind: "item", id, name: it.name }); }
 /** The item info sheet: art, kind, how you earn it, what it does, its limits, and the one action it has. */
