@@ -5476,16 +5476,24 @@ window.systemBack = () => {
    breathing and the small steps are always here, even at the limit. */
 const LANTERN_WINDOW = 30 * 864e5;
 // In a browser there is no phone ledger, so the prototype keeps the same rules in localStorage.
+const LANTERN_BUDGET = 144 * 36e5, LANTERN_MAX = 72 * 36e5;   // six days of lit time in any 30; three days at most at a time
 const lanternLocal = {
   get lit(){ try { return +(localStorage.getItem("cheyme.lantern") || 0) > Date.now(); } catch { return false; } },
-  uses(){ try { return (JSON.parse(localStorage.getItem("cheyme.lanternUses")) || []).filter(t => Date.now() - t < LANTERN_WINDOW); } catch { return []; } },
-  light(){ const u = this.uses(); if (u.length >= 2) return -1;
-    try { localStorage.setItem("cheyme.lantern", Date.now() + 72 * 36e5); localStorage.setItem("cheyme.lanternUses", JSON.stringify([...u, Date.now()])); } catch {}
-    return u.length + 1; },
-  out(){ try { localStorage.removeItem("cheyme.lantern"); } catch {} },
-  status(){ const u = this.uses(), lit = this.lit;
-    let until = 0; try { until = +(localStorage.getItem("cheyme.lantern") || 0); } catch {}
-    return { lit, until: lit ? until : 0, usesIn30d: u.length, nextAllowedAt: u.length >= 2 ? Math.min(...u) + LANTERN_WINDOW : 0 }; } };
+  sessions(){ try { return (JSON.parse(localStorage.getItem("cheyme.lanternSessions")) || []).filter(x => Date.now() - x.s < LANTERN_WINDOW); } catch { return []; } },
+  used(){ return this.sessions().reduce((a, x) => a + Math.max(0, (x.e || x.u) - x.s), 0); },
+  left(){ return Math.max(0, LANTERN_BUDGET - this.used()); },
+  light(){   // the same rule as ManaLedger.lightLantern: returns the lit hours left, or -1 when none are
+    if (this.lit) return Math.floor(this.left() / 36e5);
+    const left = this.left(); if (left <= 0) return -1;
+    const now = Date.now(), until = now + Math.min(LANTERN_MAX, left);
+    try { localStorage.setItem("cheyme.lantern", String(until)); localStorage.setItem("cheyme.lanternSessions", JSON.stringify([...this.sessions(), { s: now, e: 0, u: until }])); } catch {}
+    return Math.floor(this.left() / 36e5); },
+  out(){ const ss = this.sessions(), last = ss[ss.length - 1];
+    if (this.lit && last && !last.e) last.e = Math.min(Date.now(), last.u);
+    try { localStorage.setItem("cheyme.lanternSessions", JSON.stringify(ss)); localStorage.removeItem("cheyme.lantern"); } catch {} },
+  status(){ const ss = this.sessions(), lit = this.lit, left = this.left(); let until = 0; try { until = +(localStorage.getItem("cheyme.lantern") || 0); } catch {}
+    return { lit, until: lit ? until : 0, budgetHours: 144, litHours: Math.floor(this.used() / 36e5), leftHours: Math.floor(left / 36e5), usesIn30d: ss.length,
+      nextAllowedAt: left > 0 || !ss.length ? 0 : Math.min(...ss.map(x => x.s)) + LANTERN_WINDOW }; } };
 // what the page shows: the phone's ledger in the app, localStorage in a browser
 function lanternState(){
   try { if (window.System?.lanternStatus) return JSON.parse(System.lanternStatus()); } catch {}
@@ -5531,7 +5539,7 @@ function lanternHtml(){
   return `<div class="scroll calmlist">
     <p>${lit ? "The Lantern is lit." : "The Lantern"}</p>
     <p class="dim">Everything is paused: no penalties, no locks, no pop-ups, for up to 3 days or until you put it out. This never counts against you.</p>
-    ${s.usesIn30d >= 2 ? `<p>You've needed the Lantern several times this month. Talking to a doctor or counselor could help.</p>` : ""}
+    ${s.litHours >= 120 ? `<p>You've needed the Lantern for most of this month. Talking to a doctor or counselor could help.</p>` : ""}
     <button class="calmlink" data-dial="14416">Call Tele-MANAS 14416<small>Free, 24×7, in many languages. Talk to a trained counsellor.</small></button>
     <button class="calmlink" data-dial="112">Emergency: 112</button>
     <button class="calmlink" id="breathe">Breathe with me for a minute<small>In for 4, hold for 4, out for 4, hold for 4.</small></button>
@@ -5551,8 +5559,8 @@ function lanternPageHtml(){
   const phone = `<svg viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4-1.9 1.3a11 11 0 0 0 6.5 6.5l1.3-1.9 4 1.4v2.6a2 2 0 0 1-2 2A16.5 16.5 0 0 1 4.6 5.5a2 2 0 0 1 2-2z"/></svg>`;
   const check = on => `<span class="ck ${on ? "on" : ""}"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span>`;
   const action = lit ? `<button class="plainbtn" id="lanternOut">Put the Lantern out</button><p class="secfoot lmp-note">When you're ready. The System will wait.</p>`
-    : atLimit ? `<p class="secfoot lmp-note calmnote">The Lantern can be lit twice in 30 days. It can be lit again on ${lanternDay(s.nextAllowedAt)}. Everything below is still here for you.</p>`
-    : `<button class="lmp-hold" id="lightBtn" type="button"><span>Hold to light the Lantern</span></button><p class="secfoot lmp-note">Pauses penalties, walls and pop-ups for up to 3 days. You can light it twice in 30 days.</p>`;
+    : atLimit ? `<p class="secfoot lmp-note calmnote">This month's six days of the Lantern are used up. More time comes back on ${lanternDay(s.nextAllowedAt)}. Everything below is still here for you.</p>`
+    : `<button class="lmp-hold" id="lightBtn" type="button"><span>Hold to light the Lantern</span></button><p class="secfoot lmp-note">Pauses penalties, walls and pop-ups for up to 3 days at a time. You get six days of it in any 30 (${s.leftHours} hours left this month).</p>`;
   return `<div class="lhero glasscard">
       <div class="lmp ${lit ? "lit" : ""} ${lit && grow ? "grow" : ""}" id="lamp" role="img" aria-label="${lit ? "The Lantern is lit" : "The Lantern is out"}">${LAMP_SVG}</div>
       <div class="ln">${lit ? `The Lantern is lit until ${lanternWhen(s.until)}` : "The Lantern is out"}</div>
@@ -5569,7 +5577,7 @@ function lanternPageHtml(){
       <div class="ls">In for 4, hold for 4, out for 4, hold for 4.</div></div>
     <p class="sechead">If you can, one small thing</p>
     <div class="group">${LT_SMALL.map((x, i) => `<div class="lrow tap" data-small="${i}">${check(LT_DONE.has(i))}<div class="lt"><div class="ln">${x}</div></div></div>`).join("")}</div>
-    ${s.usesIn30d >= 2 ? `<p class="secfoot" style="margin-top:-16px">You've needed the Lantern several times this month. Talking to a doctor or counsellor could help.</p>` : ""}`;
+    ${s.litHours >= 120 ? `<p class="secfoot" style="margin-top:-16px">You've needed the Lantern for most of this month. Talking to a doctor or counsellor could help.</p>` : ""}`;
 }
 function bindLantern(){
   const lamp = $("lamp");

@@ -38,7 +38,8 @@ class ManaLedger(
         const val RESET_HOUR = 4L
         const val START = 90
         const val WEEKLY_STEP = 10
-        const val LANTERN_LIMIT = 2
+        const val LANTERN_BUDGET_MS = 6 * 86_400_000L   // six days of lit time in any rolling 30 days
+        const val LANTERN_MAX_MS = 3 * 86_400_000L     // one lantern lasts at most three days
         const val LANTERN_WINDOW_MS = 30 * 86_400_000L
         const val FLOOR = 60
         const val CLEAR_BONUS = 15
@@ -211,50 +212,78 @@ class ManaLedger(
         return (arrivalMinutes - m).takeIf { it > 0 } ?: -1
     }
 
-    /* ---------- The Lantern (PRD §5.13): one tap, everything suspended, never counted against you ---------- */
+    /* ---------- The Lantern (PRD §5.13): everything suspended, never counted against you, six days a month ---------- */
 
     val lanternLit: Boolean get() = clock() < store.long("lanternUntil", 0)
     val lanternUntil: Long get() = store.long("lanternUntil", 0)
 
-    /** Uses of the Lantern in the last 30 days, oldest first. */
-    private fun recentLanternUses(): List<Long> {
-        val now = clock()
-        return (store.string("lanternUses") ?: "").split(',').mapNotNull { it.toLongOrNull() }
-            .filter { now - it < LANTERN_WINDOW_MS }
-    }
+    /**
+     * Lit sessions as [start, end, until]. While it is lit, the session counts its planned length (up to [until]); when it
+     * is put out, [end] is when that happened, so the unused hours come back.
+     */
+    private fun lanternSessions(): MutableList<LongArray> = (store.string("lanternSessions") ?: "").split(';').mapNotNull { p ->
+        val f = p.split('-').mapNotNull { it.toLongOrNull() }; if (f.size == 3) f.toLongArray() else null }.toMutableList()
+    private fun saveSessions(list: List<LongArray>) =
+        store.putString("lanternSessions", list.joinToString(";") { "${it[0]}-${it[1]}-${it[2]}" })
+    private fun inWindow(s: LongArray, now: Long) = now - s[0] < LANTERN_WINDOW_MS
+    private fun countedMs(s: LongArray) = maxOf(0L, (if (s[1] > 0) s[1] else s[2]) - s[0])
+
+    /** Lit time used in the rolling 30 days, in ms. */
+    private fun litMsInWindow(now: Long): Long = lanternSessions().filter { inWindow(it, now) }.sumOf { countedMs(it) }
+
+    /** The lit time left this rolling 30 days, in ms. */
+    fun lanternBudgetLeftMs(): Long = maxOf(0L, LANTERN_BUDGET_MS - litMsInWindow(clock()))
 
     /**
-     * Light it: all penalties, walls and pop-ups pause for up to 72 hours.
-     * At most [LANTERN_LIMIT] lightings in any rolling 30 days: returns -1 and changes nothing when that's reached,
-     * otherwise the number of lightings in the last 30 days (this one included).
+     * Light it: penalties, walls and pop-ups pause for as long as it is lit, at most three days and never past the lit
+     * time left this month (six days in any rolling 30). Returns the lit hours left after this, or -1 (and changes nothing)
+     * when none are left. Lighting a lantern that is already lit changes nothing.
      */
     fun lightLantern(): Int {
         rollover()
         val now = clock()
-        val recent = recentLanternUses()
-        if (recent.size >= LANTERN_LIMIT) return -1
-        store.putLong("lanternUntil", now + 72 * 3_600_000L)
+        if (lanternLit) return (lanternBudgetLeftMs() / 3_600_000L).toInt()
+        val left = lanternBudgetLeftMs()
+        if (left <= 0) return -1
+        val until = now + minOf(LANTERN_MAX_MS, left)
+        store.putLong("lanternUntil", until)
         if (!clearedToday) record(today(), 'o', null)
-        val uses = recent + now
+        saveSessions(lanternSessions().filter { inWindow(it, now) } + longArrayOf(now, 0L, until))
+        val uses = (store.string("lanternUses") ?: "").split(',').mapNotNull { it.toLongOrNull() }.filter { now - it < LANTERN_WINDOW_MS } + now
         store.putString("lanternUses", uses.joinToString(","))
-        return uses.size
+        return (lanternBudgetLeftMs() / 3_600_000L).toInt()
     }
 
-    /** When the next lighting is allowed: the oldest use in the window + 30 days, or 0 if one is allowed now. */
+    /** When lit time will be free again: 0 if some is left now, else when the oldest lit session leaves the window. */
     fun nextLanternAt(): Long {
-        val recent = recentLanternUses()
-        return if (recent.size >= LANTERN_LIMIT) recent.first() + LANTERN_WINDOW_MS else 0L
+        val now = clock()
+        if (lanternBudgetLeftMs() > 0) return 0L
+        return lanternSessions().filter { inWindow(it, now) }.minOfOrNull { it[0] + LANTERN_WINDOW_MS } ?: 0L
     }
 
-    /** What the Lantern page needs: lit, until, uses in 30 days, next allowed lighting (0 = now). */
-    fun lanternStatus(): JSONObject = JSONObject()
-        .put("lit", lanternLit)
-        .put("until", lanternUntil)
-        .put("usesIn30d", recentLanternUses().size)
-        .put("nextAllowedAt", nextLanternAt())
+    /** What the Lantern page needs: lit, until, lit hours used and left this month, next time one can be lit (0 = now). */
+    fun lanternStatus(): JSONObject {
+        val now = clock()
+        return JSONObject()
+            .put("lit", lanternLit)
+            .put("until", lanternUntil)
+            .put("budgetHours", LANTERN_BUDGET_MS / 3_600_000L)
+            .put("litHours", litMsInWindow(now) / 3_600_000L)
+            .put("leftHours", lanternBudgetLeftMs() / 3_600_000L)
+            .put("usesIn30d", lanternSessions().count { inWindow(it, now) })
+            .put("nextAllowedAt", nextLanternAt())
+    }
 
-    /** You put it out yourself. Nothing is owed for the time it was lit. */
-    fun putOutLantern() = store.putLong("lanternUntil", 0)
+    /** You put it out yourself: the hours it has not been lit come back, and nothing is owed for the rest. */
+    fun putOutLantern() {
+        val now = clock()
+        if (lanternLit) {
+            val s = lanternSessions()
+            s.lastOrNull()?.let { if (it[1] == 0L) it[1] = minOf(now, it[2]) }
+            saveSessions(s)
+        }
+        store.putLong("lanternUntil", 0)
+    }
 
     /* ---------- Re-entry (PRD §5.4.3): after 3 missed days, stop escalating ---------- */
 
