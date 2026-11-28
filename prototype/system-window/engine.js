@@ -136,6 +136,7 @@ const Engine = (() => {
   const isLive = (t, today = dayKey()) => t.lifecycle === "active" && !(t.retiredFrom && t.retiredFrom <= today);
   const nextDay = d => new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10);
   function todaysObjectives(today = dayKey()) {
+    applyPending(today);
     return S.trackables.filter(t => isLive(t, today) && isDue(t, today)).slice(0, RULES.maxDaily);
   }
   function pot() { return RULES.pot[S.player.condition] || RULES.pot.full; }
@@ -162,7 +163,8 @@ const Engine = (() => {
   }
 
   /* ---------- logging ---------- */
-  function day(today = dayKey()) { return S.days[today] ||= { values: {}, awarded: {}, cleared: false }; }
+  /* A day remembers the Condition it was played at (the weekly review skips reduced and minimum days). */
+  function day(today = dayKey()) { return S.days[today] ||= { values: {}, awarded: {}, cleared: false, condition: S.player.condition || "full" }; }
 
   /** Log a new value for a trackable. Returns the events the UI should play. */
   function log(id, value, today = dayKey()) {
@@ -232,6 +234,128 @@ const Engine = (() => {
     }
   }
 
+  /* ---------- the weekly review: Daily Quests grow with the player (docs/15 T06b) ----------
+     Only what is measured in a number grows; checklists grow item by item. Boolean and repeat quests never change.
+     A raise is a proposal the player Accepts. An ease back is automatic. Both apply from the next day (pending). */
+  const GROWABLE = ["count", "duration", "quantity", "atMost", "checklist"];
+  const growable = t => GROWABLE.includes(t.measurement?.type) && t.schedule?.type !== "repeat";
+  const totals = m => (m.type === "checklist" ? m.items.map(i => i.target) : [m.target]);
+  const sumOf = m => totals(m).reduce((a, b) => a + (b || 0), 0);
+  const newTotal = next => (Array.isArray(next) ? next.reduce((a, b) => a + b, 0) : next);
+  /** Sets the base (the target as first measured, and the level then) on a growable measurement. */
+  function withBase(m, level) {
+    if (GROWABLE.includes(m.type)) { m.base = m.type === "checklist" ? m.items.map(i => i.target) : m.target; m.levelAtBase = level; }
+    return m;
+  }
+  const growOn = () => S.settings?.questsGrow !== false;
+  function setGrowOn(on) { S = load(); S.settings = { ...(S.settings || {}), questsGrow: !!on }; save(); }
+  function scaleLog(t, entry) { t.scaleLog = [...(t.scaleLog || []), entry].slice(-20); }
+  /** Applies the raises and eases whose day has come (they take effect the day after the review or Accept). */
+  function applyPending(today = dayKey()) {
+    const P = S.pending; if (!P) return;
+    let did = false;
+    for (const [id, p] of Object.entries(P)) {
+      const t = S.trackables.find(x => x.id === id);
+      if (!t || !growable(t)) { delete P[id]; did = true; continue; }
+      if (p.day > today) continue;
+      const m = t.measurement, from = sumOf(m);
+      if (Array.isArray(p.to)) p.to.forEach((v, i) => { m.items[i].target = v; }); else m.target = p.to;
+      scaleLog(t, { day: p.day, from, to: sumOf(m), why: p.why });
+      delete P[id]; did = true;
+    }
+    if (did) save();
+  }
+  /** Monday's day key of the game week that holds `key` (the week starts Monday 04:00, via dayKey). */
+  const weekOf = key => keyOf(dayNo(key) - ((weekdayOf(key) + 6) % 7));
+  /** The days in the 7 before `today` that count: due, after the quest was forged, not a Lantern day and not a day
+   *  played at a reduced or minimum Condition. Each is true when the day was done. A due day with nothing logged is a miss. */
+  function reviewDays(t, today) {
+    const out = [], n = dayNo(today);
+    for (let j = n - 7; j < n; j++) {
+      const key = keyOf(j);
+      if (key < t.createdDay || !isDue(t, key)) continue;
+      const D = S.days[key] || {};
+      if (D.lantern || (D.condition && D.condition !== "full")) continue;
+      out.push(credit(t, D.values?.[t.id]) >= 1);
+    }
+    return out;
+  }
+  /** The next targets for one step: "grow" (a count rises, a limit falls) or "ease" (back toward base). Null if no move. */
+  function stepTargets(t, why, level) {
+    const m = t.measurement, atMost = m.type === "atMost";
+    const up = atMost === (why === "grow") ? -1 : 1;   // the direction the target moves
+    const mult = Math.min(3, 1 + 0.05 * Math.max(0, level - (m.levelAtBase ?? level)));
+    const one = (cur, base, step) => {
+      let to;
+      if (why === "ease") to = atMost ? Math.min(base, cur + step) : Math.max(base, cur - step);
+      else if (atMost) to = Math.max(Math.ceil(base * 0.5), cur - step);            // a limit: never below half its base
+      else to = Math.min(Math.floor(base * mult + 1e-9), cur + step);               // a count: capped by level
+      return (to - cur) * up > 0 ? to : cur;
+    };
+    if (m.type === "checklist") {
+      const next = m.items.map((it, i) => one(it.target, m.base?.[i] ?? it.target, it.step || Math.max(1, Math.round(it.target * 0.1))));
+      return next.some((v, i) => v !== m.items[i].target) ? next : null;
+    }
+    const next = one(m.target, m.base ?? m.target, m.step || Math.max(1, Math.round(m.target * 0.1)));
+    return next !== m.target ? next : null;
+  }
+  /** The weekly review, run at the first open of each game week. Eases apply from tomorrow and are listed; raises come
+   *  back as proposals for the player to Accept. Returns null when it already ran this week or "Quests grow with me" is off. */
+  function weeklyReview(today = dayKey(), level = levelInfo().level) {
+    S = load();
+    applyPending(today);
+    const week = weekOf(today);
+    if (!growOn() || S.lastReview === week) return null;
+    S.lastReview = week;
+    S.pending ||= {};
+    const out = { week, proposals: [], eased: [] };
+    for (const t of S.trackables) {
+      if (!growable(t)) continue;
+      if (t.measurement.base == null) withBase(t.measurement, level);   // old quests: the first review sets the base
+      if (!isLive(t, today) || t.measurement.locked || isTrial(t, today)) continue;
+      const days = reviewDays(t, today);
+      if (days.length < 4) continue;
+      const hits = days.filter(Boolean).length;
+      const why = hits >= 6 ? "grow" : hits <= 3 ? "ease" : null;
+      if (!why) continue;
+      const next = stepTargets(t, why, level);
+      if (!next) continue;
+      const from = sumOf(t.measurement), to = newTotal(next), unit = t.measurement.unit;
+      if (why === "grow") out.proposals.push({ id: t.id, name: t.name, type: t.measurement.type, unit, from, to, next });
+      else { S.pending[t.id] = { day: nextDay(today), why, to: next }; out.eased.push({ id: t.id, name: t.name, unit, from, to }); }
+    }
+    save();
+    return out;
+  }
+  /** The player's Accept: each raise they kept applies from tomorrow. A proposal whose target has moved since is skipped. */
+  function acceptRaises(proposals, today = dayKey()) {
+    S = load(); S.pending ||= {};
+    let n = 0;
+    for (const p of proposals || []) {
+      const t = S.trackables.find(x => x.id === p.id);
+      if (!t || !growable(t) || sumOf(t.measurement) !== p.from) continue;
+      S.pending[p.id] = { day: nextDay(today), why: "grow", to: p.next }; n++;
+    }
+    save(); return n;
+  }
+  /** The Today chip for a quest that changed in the last 7 days: { up, from, to } or null. */
+  function recentScale(t, today = dayKey()) {
+    const e = (t.scaleLog || []).slice().reverse().find(x => (x.why === "grow" || x.why === "ease") && x.day <= today);
+    if (!e || dayNo(today) - dayNo(e.day) >= 7) return null;
+    return { up: e.to > e.from, from: e.from, to: e.to };
+  }
+  /** Forge numbers for a growable quest: where it started, where it is now, and how far it can reach at this level. */
+  function growthOf(t, level = levelInfo().level) {
+    const m = t.measurement;
+    if (!growable(t) || m.base == null) return null;
+    const base = Array.isArray(m.base) ? m.base.reduce((a, b) => a + b, 0) : m.base;
+    const mult = Math.min(3, 1 + 0.05 * Math.max(0, level - (m.levelAtBase ?? level)));
+    const reach = m.type === "atMost" ? Math.ceil(base * 0.5) : Math.floor(base * mult + 1e-9);
+    return { base, now: sumOf(m), reach, atMost: m.type === "atMost" };
+  }
+  /** The Lantern was lit on this day: the day is left out of the review. */
+  function markLantern(today = dayKey()) { S = load(); day(today).lantern = true; save(); }
+
   /* ---------- creating trackables (data in, nothing hardcoded) ---------- */
   function create(spec) {
     const t = {
@@ -241,6 +365,7 @@ const Engine = (() => {
     // normalize stat map to sum to 1
     const sum = Object.values(t.statMap).reduce((a, b) => a + b, 0) || 1;
     t.statMap = Object.fromEntries(Object.entries(t.statMap).map(([k, v]) => [k, v / sum]));
+    if (GROWABLE.includes(t.measurement?.type)) t.measurement = withBase({ ...t.measurement }, levelInfo().level);
     S.trackables.push(t); record("trackable-created", { id: t.id, name: t.name }); save();
     return t;
   }
@@ -258,6 +383,12 @@ const Engine = (() => {
     Object.assign(t, attrs);
     const sum = Object.values(t.statMap).reduce((a, b) => a + b, 0) || 1;
     t.statMap = Object.fromEntries(Object.entries(t.statMap).map(([k, v]) => [k, v / sum]));
+    // Growth (T06b): a changed target starts the base over; an unchanged one keeps its base. The lock comes from the form.
+    const moved = JSON.stringify(totals(was)) !== JSON.stringify(totals(now));
+    const keepBase = !moved && was.base != null && Array.isArray(was.base) === (now.type === "checklist");
+    t.measurement = withBase({ ...now, locked: !!now.locked }, levelInfo().level);
+    if (keepBase) Object.assign(t.measurement, { base: was.base, levelAtBase: was.levelAtBase });
+    if (moved && growable(t)) { if (S.pending) delete S.pending[id]; scaleLog(t, { day: today, from: sumOf(was), to: sumOf(t.measurement), why: "edit" }); }
     record("edited", { id, name: t.name }); save();
     if (startToday && S.days[today]?.values?.[id] != null) log(id, null, today);
     return t;
@@ -328,5 +459,6 @@ const Engine = (() => {
     levelInfo, displayStat, credit, progressText, todaysObjectives, split, impactPreview,
     isDue: (spec, d = new Date()) => isDue({ lifecycle: "active", createdDay: dayKey(), ...spec }, d),
     log, awardBonus, create, update, archive, retire, restore, isLive, setTarget, allocate, deallocate, reset, dayKey, isTrial, suggestStat, value: id => day().values[id],
+    weeklyReview, acceptRaises, recentScale, growthOf, setGrowOn, growOn, markLantern, GROWABLE,
   };
 })();

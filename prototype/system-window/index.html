@@ -1564,6 +1564,9 @@ const V = {
     sfx: "open",
     html: windowOpenHtml, after: bindWindowOpen,
     buttons: () => OVERLAY ? [["Later", () => questClosed()], ["Accept", openSystem]] : [["Today", () => show("status")]] },
+  questreview: { label: "Growth", title: "NOTIFICATION", accent: [70,160,255], noType: true,
+    html: questReviewHtml, after: bindQuestReview,
+    buttons: () => reviewState?.proposals.length ? [["Accept", acceptReview], ["Not this week", () => { reviewState = null; }]] : [["Continue", () => { reviewState = null; }]] },
   status: { label: "System", title: "SYSTEM", accent: [70,160,255], noType: true,
     html: todayHtml, after: bindToday, buttons: () => [] },   // the quest list lives on the page now; no redundant CTA
   hunter: { label: "Hunter", title: "HUNTER", accent: [70,160,255], noType: true,
@@ -2947,7 +2950,7 @@ function questCard(t){
   return `<div class="taskcard ${done ? "done" : ""} ${locked ? "locked" : ""}" data-id="${t.id}">
     ${art ? `<div class="taskcard-art" style="background-image:url('${art}')"></div>` : ""}
     <span class="taskcard-meta">${esc(questDomStat(t))} · ${questSchedule(t)} · ${questDifficulty(t)}</span>
-    <b class="taskcard-name">${esc(t.name)}${Engine.isTrial(t) ? '<span class="tag">TRIAL</span>' : ""}</b>
+    <b class="taskcard-name">${esc(t.name)}${Engine.isTrial(t) ? '<span class="tag">TRIAL</span>' : ""}${growTag(t)}</b>
     <div class="taskcard-foot">
       <span class="taskcard-sub">${locked ? "Locked until its time" : Engine.progressText(t, v)}</span>
       ${adjustable ? `<div class="taskcard-adj"><button data-minus aria-label="Less">−</button><button data-plus aria-label="More">+</button></div>` : ""}
@@ -3248,7 +3251,7 @@ function react(ev, quiet){
    what it trains, how hard it is, and what it does to today's XP. */
 const FORGE_START = { editId: null, tpl: "", name: "", art: null, type: "count", target: 10, unit: "", items: [{ name: "", target: 10 }],
   sched: "daily", days: [1, 3, 5], every: 2, times: 3, reps: 10, gap: 40, from: "07:00", to: "08:00", stats: ["INT"], difficulty: "normal", effort: 20,
-  origStatMap: null, statsTouched: false };
+  origStatMap: null, statsTouched: false, locked: false };
 const F = structuredClone(FORGE_START);
 /** A fresh quest in the form (not an edit). */
 const clearForm = () => Object.assign(F, structuredClone(FORGE_START));
@@ -3303,7 +3306,8 @@ function forgeSpec(){
   // Editing without touching the ability keeps the quest's own weights; otherwise the quest trains one ability.
   const statMap = F.editId && F.origStatMap && !F.statsTouched ? F.origStatMap
     : { [F.stats[0] || "INT"]: 1 };
-  return { name: F.name.trim() || "New quest", kind: F.type === "checklist" ? "routine" : "habit", measurement: m, statMap,
+  // "Keep this target" (T06b): a locked quest is skipped by the weekly review.
+  return { name: F.name.trim() || "New quest", kind: F.type === "checklist" ? "routine" : "habit", measurement: { ...m, locked: !!F.locked && Engine.GROWABLE.includes(m.type) }, statMap,
     schedule: scheduleOf(F), difficulty: F.difficulty, effortMinutes: +F.effort || 10, art: F.art };
 }
 const opt = (on, attrs, label) => `<span class="opt ${on ? "on" : ""}" ${attrs}>${label}</span>`;
@@ -3339,10 +3343,55 @@ function measureRows(){
   const pick = frow("Measured as", segc(MEASURES.map(([k, label]) => [F.type === k, `data-type="${k}"`, label])));
   if (F.type === "checklist") return pick + frow("Exercises · target per session",
     F.items.map((it, i) => `<div class="fexrow"><input class="in" data-item="${i}" placeholder="Exercise" value="${esc(it.name)}"><input class="in" data-itarget="${i}" type="number" min="1" value="${it.target}"><button type="button" class="rowbtn quiet" data-del="${i}" aria-label="Remove">×</button></div>`).join("")
-    + `<span class="opt" id="fAdd">+ Add exercise</span><p class="fnote">${note}</p>`);
+    + `<span class="opt" id="fAdd">+ Add exercise</span><p class="fnote">${note}</p>`) + lockRows();
   if (F.type === "boolean") return pick + frow("", `<p class="fnote">${note}</p>`);
   return pick + frow(F.type === "atMost" ? "Limit per day" : "Target per day",
-    `<div class="fpair"><input class="in" id="fTarget" type="number" min="1" value="${F.target}"><input class="in" id="fUnit" placeholder="${F.type === "count" ? "reps, pages…" : "min"}" value="${esc(F.unit)}"></div><p class="fnote">${note}</p>`);
+    `<div class="fpair"><input class="in" id="fTarget" type="number" min="1" value="${F.target}"><input class="in" id="fUnit" placeholder="${F.type === "count" ? "reps, pages…" : "min"}" value="${esc(F.unit)}"></div><p class="fnote">${note}</p>`)
+    + lockRows();
+}
+/** Edit form only: the growth numbers and the "Keep this target" switch (T06b). */
+function lockRows(){
+  if (!F.editId || !Engine.GROWABLE.includes(F.type) || F.sched === "repeat") return "";
+  const t = Engine.state.trackables.find(x => x.id === F.editId), g = t && Engine.growthOf(t);
+  const growth = g ? `<p class="fnote">Started at ${g.base} · now ${g.now} · ${g.atMost ? `can go down to ${g.reach}` : `can reach ${g.reach} at your level`}.</p>` : "";
+  return frow("", `<div class="opts">${opt(F.locked, 'data-lock=""', "Keep this target")}</div>${growth}<p class="fnote">Off: the target grows or eases with how you do, once a week. You accept each raise.</p>`);
+}
+/** The Today chip for a quest that changed in the last 7 days (T06b). */
+function growTag(t){
+  const s = Engine.recentScale(t);
+  return s ? `<span class="tag">${s.up ? "↑" : "↓"} from ${s.from}</span>` : "";
+}
+
+/* The weekly review (T06b): on the first open of each game week the System measures the Daily Quests. Raises are
+   proposals with a switch each (on by default); the player Accepts. Easing back was already applied, and is listed. */
+let reviewState = null;   // { proposals, eased, on: { id: bool } } while the review window is up
+function questReviewOnOpen(){
+  if (OVERLAY || !setupDone()) return;
+  const r = Engine.weeklyReview();
+  if (!r || !(r.proposals.length || r.eased.length)) return;
+  reviewState = { ...r, on: Object.fromEntries(r.proposals.map(p => [p.id, true])) };
+  later(() => show("questreview"), 500);
+}
+function questReviewHtml(){
+  const r = reviewState || { proposals: [], eased: [], on: {} };
+  const u = unit => unit && unit !== "x" ? " " + esc(unit) : "";
+  const raises = r.proposals.map(p => `<p class="row"><span>${esc(p.name)}</span><span class="n">${p.from} → ${p.to}${u(p.unit)}
+      <button class="opt ${r.on[p.id] ? "on" : ""}" data-rv="${esc(p.id)}" aria-pressed="${!!r.on[p.id]}">${r.on[p.id] ? "On" : "Off"}</button></span></p>`).join("");
+  const eases = r.eased.map(e => `<p class="row"><span>${esc(e.name)}</span><span class="n">eased back ${e.from} → ${e.to}${u(e.unit)}</span></p>`).join("");
+  return `<p class="center">[The System has measured your growth.]</p>
+    ${raises ? `<p class="dim center">Raises apply from tomorrow.</p>${raises}` : `<p class="center dim">[Nothing to raise this week.]</p>`}
+    ${eases ? `<p class="dim center" style="margin-top:.8em">[Easing back is automatic: it's kind.]</p>${eases}` : ""}`;
+}
+function bindQuestReview(){
+  body.querySelectorAll("[data-rv]").forEach(b => b.onclick = () => {
+    fx("click"); reviewState.on[b.dataset.rv] = !reviewState.on[b.dataset.rv]; rerender();
+  });
+}
+/* Accept applies the raises that are on, from tomorrow. "Not this week" (or closing it) keeps every target. */
+function acceptReview(){
+  const r = reviewState; reviewState = null; if (!r) return;
+  const chosen = r.proposals.filter(p => r.on[p.id]);
+  if (chosen.length) { Engine.acceptRaises(chosen); fx("check"); }
 }
 
 /** When it's due: the three kinds first, then the details of the one chosen. */
@@ -3470,6 +3519,7 @@ function bindForge(){
   on("[data-stat]", el => { F.statsTouched = true; F.stats = [el.dataset.stat]; });
   on("[data-diff]", el => F.difficulty = el.dataset.diff);
   on("[data-art]", el => F.art = el.dataset.art || null);
+  on("[data-lock]", () => F.locked = !F.locked);
   on("[data-edit]", el => startEdit(el.dataset.edit));
   on("[data-retire]", el => Engine.retire(el.dataset.retire));
   on("[data-restore]", el => Engine.restore(el.dataset.restore));
@@ -3512,6 +3562,7 @@ function startEdit(id){
     ...formSched(t.schedule),
     stats: Object.entries(t.statMap || {}).sort((a, b) => b[1] - a[1]).map(([s]) => s).slice(0, 1),
     difficulty: t.difficulty || "normal", effort: t.effortMinutes || 15, origStatMap: t.statMap || null, statsTouched: false,
+    locked: !!m.locked,
   });
   flashMsg = "";
   showPage("forge", true);
@@ -4262,6 +4313,9 @@ function settingsHtml(){
     setSec("Gates", setGroup([
       setRow("Gate hours", `<span class="set-hours"><input class="set-in" type="time" id="sGh1" value="${Gates.state.hours.from}" aria-label="Gate hours start"> to <input class="set-in" type="time" id="sGh2" value="${Gates.state.hours.to}" aria-label="Gate hours end"></span>`)
     ]), Gates.state.hoursNext ? `[Changes apply from tomorrow: ${esc(Gates.state.hoursNext.from)} to ${esc(Gates.state.hoursNext.to)}.]` : "[Instant and Red Gates open only in these hours. Changes apply from tomorrow.]"),
+    setSec("Quests", setGroup([
+      setRow("Quests grow with me", segc([[Engine.growOn(), 'data-grow="1"', "On"], [!Engine.growOn(), 'data-grow="0"', "Off"]]))
+    ]), "[Once a week the System measures your Daily Quests and proposes raises. You accept each one. Easing back is automatic.]"),
     window.System?.drainList ? setSec("Drain", setGroup([
       setTap("sDrain", "Apps and sites", `${(d => d.apps.length + d.sites.length)(JSON.parse(System.drainList()))} on your list`)
     ])) : "",
@@ -4347,6 +4401,7 @@ function bindSettings(){
     if (r) fx("check"); rerender();
   }));
   body.querySelectorAll("[data-comp]").forEach(el => el.onclick = () => { System.setCompanion(el.dataset.comp === "1"); fx("click"); rerender(); });
+  body.querySelectorAll("[data-grow]").forEach(el => el.onclick = () => { Engine.setGrowOn(el.dataset.grow === "1"); fx("click"); rerender(); });
   $("sDrain")?.addEventListener("click", () => { fx("click"); close(() => show("drainset")); });
   $("sAi").onclick = () => { fx("click"); aiBack = "settings"; close(() => show("ailink")); };
   $("sForget")?.addEventListener("click", () => { AI.forget(); sMsg = "[Key removed from this device.]"; fx("check"); rerender(); });
@@ -4581,6 +4636,7 @@ function bindLantern(){
   $("lanternOut")?.addEventListener("click", () => { if (window.System?.putOutLantern) System.putOutLantern(); else lanternLocal.out(); rerender(); });
 }
 function lightLantern(){
+  Engine.markLantern();   // the day is left out of the weekly review (T06b)
   lanternUses = window.System?.lightLantern ? System.lightLantern() : lanternLocal.light();
   state.visible ? close(() => show("lantern")) : show("lantern");
 }
@@ -4982,9 +5038,10 @@ if (OVERLAY){
   document.body.classList.add("app"); document.getElementById("gate").remove();
   A.init(); resize(); requestAnimationFrame(frame);
   show(!setupDone() ? "firstrun" : setupReady() ? "status" : "setup");
+  if (setupDone() && setupReady()) questReviewOnOpen();   // the weekly review (T06b), once per game week
 } else {
   document.getElementById("gate").addEventListener("click", e => {
-    A.init(); e.currentTarget.remove(); show(setupDone() ? "status" : "firstrun");
+    A.init(); e.currentTarget.remove(); show(setupDone() ? "status" : "firstrun"); questReviewOnOpen();
   }, { once: true });
   resize(); requestAnimationFrame(frame);
 }
