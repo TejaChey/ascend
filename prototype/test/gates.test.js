@@ -606,7 +606,7 @@ test("equipping: only what you own goes on its slot, and taking it off leaves th
   Gates.buy("frame-iron", 1, noon2);
   assert.equal(Gates.equip("frame", "frame-gold"), false, "not owned");
   assert.equal(Gates.equip("frame", "frame-iron"), true);
-  assert.deepEqual(plain(Gates.state.equipped), { frame: "frame-iron", title: null, portal: null, weapon: null });
+  assert.deepEqual(plain(Gates.state.equipped), { frame: "frame-iron", title: null, portal: null, weapon: null, background: null });
   assert.equal(Gates.equip("frame", null), true);
   assert.equal(Gates.state.equipped.frame, null);
 });
@@ -616,7 +616,7 @@ test("an old save with no shop fields loads with an empty bag, no cosmetics and 
   assert.equal(Gates.state.gold, 75, "the gold stays");
   assert.deepEqual(plain(Gates.state.inv), Object.fromEntries(Gates.ITEMS.map(i => [i.id, 0])), "every item starts at zero");
   assert.deepEqual(plain(Gates.state.owned), []);
-  assert.deepEqual(plain(Gates.state.equipped), { frame: null, title: null, portal: null, weapon: null });
+  assert.deepEqual(plain(Gates.state.equipped), { frame: null, title: null, portal: null, weapon: null, background: null });
   assert.deepEqual(plain(Gates.buy("key", 1, noon2)), { ok: false, reason: "gold" }, "and the shop works from it: 75 is not enough for a 600-gold key");
 });
 

@@ -238,7 +238,7 @@ const Gates = (() => {
   const KEY = "cheyme.gates.v1";
   const blank = () => ({ active: null, damage: {}, dayDamage: {}, defeated: [], cards: [], clears: 0, retreats: 0, mana: 32, gold: 0,
                          passes: {}, pass: null, log: [], hours: { ...DEFAULT_HOURS }, hoursNext: null, entered: {}, keys: {},
-                         inv: Object.fromEntries(ITEMS.map(i => [i.id, 0])), owned: [], equipped: { frame: null, title: null, portal: null, weapon: null },
+                         inv: Object.fromEntries(ITEMS.map(i => [i.id, 0])), owned: [], equipped: { frame: null, title: null, portal: null, weapon: null, background: null },
                          keyBuys: {}, swap: null, run: 0, itemLog: [], boost: null, dayDrops: {},
                          pledge: null, pledgesKept: 0, pledgeBroken: null, pledgeLog: [] });
   /* ---------- levels: ranks, bosses and shadows come with the player's level (docs/15 T06) ---------- */
@@ -270,7 +270,7 @@ const Gates = (() => {
       // Items (docs/15 T08) have counts in the same bag; a save from before them gets zero of each.
       s.inv = Object.fromEntries(ITEMS.map(i => [i.id, Math.max(0, +saved?.inv?.[i.id] || 0)]));
       s.owned = Array.isArray(saved?.owned) ? saved.owned : [];
-      s.equipped = { frame: null, title: null, portal: null, weapon: null, ...(s.equipped || {}) };
+      s.equipped = { frame: null, title: null, portal: null, weapon: null, background: null, ...(s.equipped || {}) };
       s.keyBuys = s.keyBuys || {};
       s.swap = s.swap || null;
       s.run = Math.max(0, +s.run || 0);
@@ -467,6 +467,12 @@ const Gates = (() => {
   const KEY_PRICE = 600, RUNE_PRICE = 250, TITLE_PRICE = 2000, PORTAL_PRICE = 1000;   // expensive on purpose: gold is slow
   /* Sigils: the mark by your name in every Guild. You can only forge one once your best streak has reached it, and it
      shows cracked to everyone while your current streak is below it, until you build the streak back. */
+  /* Hunter card backgrounds: looks only, shown on your own card. Expensive on purpose. */
+  const BACKGROUNDS = {
+    ember: { name: "Ember", price: 800, rgb: "255,120,60" },
+    tide: { name: "Tide", price: 1500, rgb: "60,170,255" },
+    gilded: { name: "Gilded Night", price: 3000, rgb: "255,196,70" },
+  };
   const FRAMES = { iron: { name: "Iron Sigil", price: 1500, streak: 7 }, gold: { name: "Gold Sigil", price: 4000, streak: 30 },
                    monarch: { name: "Monarch Sigil", price: 12000, streak: 100 } };
   let streakOf = () => ({ current: Infinity, best: Infinity });   // the page passes the real streak (setStreak); tests see all open
@@ -489,6 +495,7 @@ const Gates = (() => {
     if (id === "rune") return { id, kind: "rune", slot: null, name: "Rune Stone", price: RUNE_PRICE };
     const f = /^frame-(\w+)$/.exec(id); if (f && FRAMES[f[1]]) return { id, kind: "frame", slot: "frame", ...FRAMES[f[1]] };
     const t = /^title:(.+)$/.exec(id); if (t) return { id, kind: "title", slot: "title", name: t[1], price: TITLE_PRICE };
+    const b = /^bg-(\w+)$/.exec(id); if (b && BACKGROUNDS[b[1]]) return { id, kind: "background", slot: "background", ...BACKGROUNDS[b[1]] };
     return null;
   }
   /** Why a shop item can't be bought right now: "unknown", "limit", "locked" or "gold", or null if it can.
@@ -715,7 +722,7 @@ const Gates = (() => {
            checkinState, checkIn, voidedMin, CHECKIN_EVERY, CHECKIN_GRACE,
            setStreak, sigilLive, pledgeOptions, pledgeState, settlePledge, makePledge, pledgeCard, PLEDGE_PER_DAY,
            buy, refusal, unbuy, equip, useKey, useRune, cancelSwap, pendingSwap, eligibleSources, fitting, FIT_HARD, FIT_SAME, FIT_SLACK, catalog, titlesEarned, allTitles,
-           SHOP: { FRAMES, PORTALS, KEY_PRICE, RUNE_PRICE, TITLE_PRICE, PORTAL_PRICE },
+           SHOP: { FRAMES, PORTALS, BACKGROUNDS, KEY_PRICE, RUNE_PRICE, TITLE_PRICE, PORTAL_PRICE },
            passesToday, holdMs, issuePass, endPass, reset, KEY,
            ITEMS, ITEM, holdOf, grant, bossItems, onDailyClear, useItem, usesIn, equipWeapon, WEAPON_BONUS, WEAPON_NAME, OVERFLOW_GOLD, bossItems };
 })();
