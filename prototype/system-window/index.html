@@ -922,6 +922,14 @@ body.app #page .bg{animation:none}
 #pgBody .hp-stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
 #pgBody .hp-stat{display:grid;justify-items:start;gap:8px;padding:0 12px;border-left:1px solid rgba(255,255,255,.08)}
 #pgBody .hp-stat:first-child{padding-left:0;border-left:0}
+/* The four counts open what they count: Mana the System page, the others jump to their strip on this page. */
+#pgBody .hp-stat[data-go]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .1s ease-out}
+#pgBody .hp-stat[data-go]:active{background:rgba(255,255,255,.08);transform:scale(.97)}
+#pgBody .hp-stat[data-go]:focus-visible{outline:2px solid rgba(155,231,255,.8);outline-offset:2px}
+#pgBody .sechead{scroll-margin-top:84px}
+#pgBody .sechead.ping{animation:spPing 1s ease-out}
+@keyframes spPing{0%{color:#fff;text-shadow:0 0 14px rgba(120,210,255,.95)}100%{text-shadow:0 0 0 rgba(120,210,255,0)}}
+@media (prefers-reduced-motion:reduce){#pgBody .sechead.ping{animation:none}}
 #pgBody .hp-ic{display:block;width:18px;height:18px}
 #pgBody .hp-ic svg{display:block;width:18px;height:18px;fill:none;stroke:var(--label2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 #pgBody .hp-stat b{font:500 22px/26px var(--display);color:var(--label);font-variant-numeric:tabular-nums}
@@ -2747,10 +2755,10 @@ function heroHtml(L){
       <div class="hp-ladder">${steps}</div>
       ${heroGuild()}
       <div class="hp-stats">
-        <div class="hp-stat" style="--k:0"><span class="hp-ic">${hpSvg(HP_ICON.crystal)}</span><b data-count="${crystals}" data-at="1050">${crystals}</b><small>Mana</small></div>
-        <div class="hp-stat" style="--k:1"><span class="hp-ic">${hpSvg(HP_ICON.shade)}</span><b data-count="${shadows}" data-at="1050">${shadows}</b><small>Shadows</small></div>
-        <div class="hp-stat" style="--k:2"><span class="hp-ic">${hpSvg(HP_ICON.blade)}</span><b data-count="${defeated.length}" data-at="1050">${defeated.length}</b><small>Bosses</small></div>
-        <div class="hp-stat" style="--k:3"><span class="hp-ic">${hpSvg(HP_ICON.ribbon)}</span><b data-count="${titles}" data-at="1050">${titles}</b><small>Titles</small></div>
+        <div class="hp-stat" style="--k:0" data-go="mana" role="button" tabindex="0" aria-label="Mana: open"><span class="hp-ic">${hpSvg(HP_ICON.crystal)}</span><b data-count="${crystals}" data-at="1050">${crystals}</b><small>Mana</small></div>
+        <div class="hp-stat" style="--k:1" data-go="shadows" role="button" tabindex="0" aria-label="Shadows: open"><span class="hp-ic">${hpSvg(HP_ICON.shade)}</span><b data-count="${shadows}" data-at="1050">${shadows}</b><small>Shadows</small></div>
+        <div class="hp-stat" style="--k:2" data-go="bosses" role="button" tabindex="0" aria-label="Bosses: open"><span class="hp-ic">${hpSvg(HP_ICON.blade)}</span><b data-count="${defeated.length}" data-at="1050">${defeated.length}</b><small>Bosses</small></div>
+        <div class="hp-stat" style="--k:3" data-go="titles" role="button" tabindex="0" aria-label="Titles: open"><span class="hp-ic">${hpSvg(HP_ICON.ribbon)}</span><b data-count="${titles}" data-at="1050">${titles}</b><small>Titles</small></div>
       </div>
     </section></div>`;
 }
@@ -3833,6 +3841,21 @@ function bindHunterPage(){
   body.querySelectorAll(".hm-scroll").forEach(el => el.scrollLeft = el.scrollWidth);
   body.querySelector("[data-go-codex]")?.addEventListener("click", () => { fx("click"); show("codex"); });
   body.querySelector("[data-go-guild]")?.addEventListener("click", () => { fx("click"); show("guild"); });
+  // The profile card's four counts: Mana opens the System page; Shadows, Bosses and Titles scroll to their strips.
+  body.querySelectorAll(".hp-stat[data-go]").forEach(el => {
+    const go = () => {
+      fx("click");
+      const k = el.dataset.go;
+      if (k === "mana") { show("status"); return; }
+      const strip = document.getElementById({ shadows: "armyWarp", bosses: "bossWarp", titles: "trophyWarp" }[k]) || document.getElementById("bossWarp");   // no Trophies yet: Bosses is where titles come from
+      const head = strip?.previousElementSibling;
+      if (!head) { fx("glitch"); return; }
+      head.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      head.classList.remove("ping"); void head.offsetWidth; head.classList.add("ping");
+    };
+    el.addEventListener("click", go);
+    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  });
   teardownCarousel();
   const myGen = ++hunterGen;
   const mountIfCurrent = (id, opts) => {
