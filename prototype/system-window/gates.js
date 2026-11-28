@@ -478,6 +478,9 @@ const Gates = (() => {
                     green: { name: "Green", rgb: [48, 209, 88] }, rose: { name: "Rose", rgb: [255, 120, 170] },
                     ivory: { name: "Ivory", rgb: [235, 235, 245] } };
   /** The titles you have earned: the ones your boss drops gave (the same reading the Hunter card uses). */
+  /** Every title a boss can give, with the boss and what earns it: the Shop shows them all, earned or not. */
+  const allTitles = () => CAST.filter(c => /Title:/.test(c.drop || ""))
+    .map(c => ({ name: c.drop.replace(/.*Title:\s*/, "").split("·")[0].trim(), boss: c.name, metric: c.metric }));
   const titlesEarned = () => (st.defeated || []).map(id => cast(id)?.drop || "").filter(d => /Title:/.test(d))
     .map(d => d.replace(/.*Title:\s*/, "").split("·")[0].trim());
   /** What a shop id is: { id, kind, slot, name, price, ... }, or null for an unknown id. */
@@ -711,7 +714,7 @@ const Gates = (() => {
            canEnter, tryEnter, entriesLeft, capToday, useDungeonKey, setHours, hoursNow, inHours, DEFAULT_HOURS, CAP,
            checkinState, checkIn, voidedMin, CHECKIN_EVERY, CHECKIN_GRACE,
            setStreak, sigilLive, pledgeOptions, pledgeState, settlePledge, makePledge, pledgeCard, PLEDGE_PER_DAY,
-           buy, refusal, unbuy, equip, useKey, useRune, cancelSwap, pendingSwap, eligibleSources, fitting, FIT_HARD, FIT_SAME, FIT_SLACK, catalog, titlesEarned,
+           buy, refusal, unbuy, equip, useKey, useRune, cancelSwap, pendingSwap, eligibleSources, fitting, FIT_HARD, FIT_SAME, FIT_SLACK, catalog, titlesEarned, allTitles,
            SHOP: { FRAMES, PORTALS, KEY_PRICE, RUNE_PRICE, TITLE_PRICE, PORTAL_PRICE },
            passesToday, holdMs, issuePass, endPass, reset, KEY,
            ITEMS, ITEM, holdOf, grant, bossItems, onDailyClear, useItem, usesIn, equipWeapon, WEAPON_BONUS, WEAPON_NAME, OVERFLOW_GOLD, bossItems };

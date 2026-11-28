@@ -4621,16 +4621,21 @@ function shopHtml(){
         <div class="shop-act"><span class="shop-price"><span class="coin-mini" aria-hidden="true">${COIN_SVG}</span>${o.stake}</span><button class="shop-buy" data-pledge="${o.target}"${s.gold < o.stake ? " disabled" : ""}>Hold to pledge</button></div></div>`)
       : [`<p class="shop-none">Too late in the week to pledge. A new week starts on Monday.</p>`];
   return `<div class="shop-gold"><span class="sg-ic sg-gold" aria-hidden="true">${COIN_SVG}</span><b${rolled ? ' class="roll"' : ""}>${s.gold}</b><span>gold</span></div>
-    <p class="sechead">For Gates</p><div id="shopWarpGates" class="shopwarp"></div>
-    <p class="sechead">Your card</p><div id="shopWarpCard" class="shopwarp"></div>
-    ${Gates.titlesEarned().length ? "" : '<p class="shop-none">Titles come from the bosses you defeat.</p>'}
+    <p class="sechead">For sale</p><div id="shopWarp" class="shopwarp"></div>
     ${group("This week's pledge", pledge)}
     <p class="secfoot">Gold buys keys, rune stones, looks and titles. It never buys XP, levels, shadows, boss damage or penalty relief.</p>`;
 }
 /* The Shop's items as cards, in the Hunter's card style: the same Warp Carousel as the Inventory. A tap opens the item's
    sheet, where the buy or wear button is. */
-const SHOP_GATE_IDS = ["key", "rune"];
-const shopCardIds = () => ["frame-iron", "frame-gold", "frame-monarch", ...Gates.titlesEarned().map(t => `title:${t}`)];
+/* The Shop as one Warp Carousel in the Hunter's card style: the keys and stones, the three sigils, and every title a boss
+   can give (unearned ones are dimmed and say what earns them). A tap opens the item's sheet, with the buy or wear button. */
+const SHOP_EMBLEM = {   // Lucide icons (ISC), drawn into each sigil's and title's card
+  iron: ["M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"],
+  gold: ["m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526", "M18 8a6 6 0 1 1-12 0 6 6 0 0 1 12 0"],
+  monarch: ["M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z", "M5 21h14"],
+  title: ["M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"],
+};
+const shopCardIds = () => ["key", "rune", "frame-iron", "frame-gold", "frame-monarch", ...Gates.allTitles().map(t => `title:${t.name}`)];
 const shopOwned = (it, s) => it.kind !== "key" && it.kind !== "rune" && s.owned.includes(it.id);
 function shopEffect(id){
   const s = Gates.state, F = Gates.SHOP.FRAMES;
@@ -4638,6 +4643,8 @@ function shopEffect(id){
   if (id === "rune") return `Swap one Gate trial for another Daily Quest before you start. You have ${s.inv.rune}.`;
   const f = /^frame-(\w+)$/.exec(id);
   if (f && F[f[1]]) return `Forged after a ${F[f[1]].streak}-day streak. Shows by your name in every Guild, and cracks for all to see while your streak is under ${F[f[1]].streak}.`;
+  const t = Gates.allTitles().find(x => `title:${x.name}` === id);
+  if (t && !Gates.titlesEarned().includes(t.name)) return `Earned by: ${t.metric}.`;
   return "A title under your name.";
 }
 function shopArt(id){
@@ -4646,13 +4653,26 @@ function shopArt(id){
   if (f) return `<i class="sigil" style="--sg:${SIGIL_RGB[f[1]]};width:44px;height:52px;margin:0"></i>`;
   return SHOP_ICON.title;
 }
+/** An emblem as a picture for the card: the icon paths drawn large, in the sigil's own colour. */
+function shopEmblem(kind, rgb){
+  return new Promise(res => {
+    const paths = SHOP_EMBLEM[kind].map(d => `<path d="${d}"/>`).join("");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="240" height="240" fill="none" stroke="rgb(${rgb})" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+    const img = new Image();
+    img.onload = () => res(img); img.onerror = () => res(null);
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  });
+}
 async function shopWarpCards(ids){
   await cardFontsReady();
   const s = Gates.state;
   return Promise.all(ids.map(async id => {
     const it = Gates.catalog(id), owned = shopOwned(it, s), worn = !!it.slot && s.equipped[it.slot] === id, why = owned ? "" : shopWhy(id);
+    const f = /^frame-(\w+)$/.exec(id);
+    const image = f ? await shopEmblem(f[1], SIGIL_RGB[f[1]]) : it.kind === "title" ? await shopEmblem("title", "196,206,218") : await itemArtFor(id);
+    const earned = it.kind !== "title" || Gates.titlesEarned().includes(it.name);
     return { title: it.name, tag: owned ? (worn ? "On" : "Owned") : `${it.price} gold`, footer: shopEffect(id).slice(0, 72),
-      image: await itemArtFor(id), info: { kind: "shop", id, name: it.name }, frame: "gate", locked: !owned && !!why,
+      image, info: { kind: "shop", id, name: it.name }, frame: "gate", locked: (!owned && !!why) || !earned,
       mesh: GATE_MESH, glow: `rgb(${GCOL.gold})` };
   }));
 }
@@ -4675,7 +4695,7 @@ function shopInfoHtml(id){
   return infoSheet({
     art: `<div class="ic-frame">${shopArt(id)}</div>`, kind, status, tone, lede: shopEffect(id),
     tiles: [icTile("Price", `${it.price} gold`, true), icTile("Your gold", String(s.gold))],
-    note: why ? ["Why not", why] : null,
+    note: it.kind === "title" && !Gates.titlesEarned().includes(it.name) ? ["Earned by", shopEffect(id).replace(/^Earned by: /, "").replace(/\.$/, "")] : (why ? ["Why not", why] : null),
   }) + `<div class="ic-act">${act}</div>`;
 }
 function bindShop(){
@@ -4683,8 +4703,7 @@ function bindShop(){
   body.querySelectorAll("[data-pledge]").forEach(b => holdButton(b, "Hold to pledge", 800, () => {
     const r = Gates.makePledge(+b.dataset.pledge); fx(r.ok ? "check" : "glitch"); publishCard(); rerender(); }));
   body.querySelectorAll("[data-wear]").forEach(b => b.onclick = () => wearShop(b.dataset.wear));
-  mountShopWarp("shopWarpGates", SHOP_GATE_IDS);
-  mountShopWarp("shopWarpCard", shopCardIds());
+  mountShopWarp("shopWarp", shopCardIds());
 }
 function buyShop(id){
   const it = Gates.catalog(id), r = Gates.buy(id);
