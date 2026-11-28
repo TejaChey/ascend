@@ -728,7 +728,12 @@ body.firstrun .dock,body.firstrun .pghead{display:none}
   border:1.5px solid rgb(var(--fr));border-radius:6px;
   background:radial-gradient(120% 55% at 50% 105%,rgba(122,15,32,.42),rgba(122,15,32,0) 70%),linear-gradient(180deg,rgba(18,3,8,.94),rgba(10,2,5,.92));
   box-shadow:0 0 18px rgba(var(--fr),.28),inset 0 0 26px rgba(var(--fr),.09)}
-#pgBody .fr.enter{animation:panelIn .5s steps(1,end) forwards,panelSettle .5s .1s ease-out forwards}
+#pgBody .fr.enter{animation:frOpen .5s cubic-bezier(.16,1,.3,1) both}
+@keyframes frOpen{
+  0%{opacity:0;transform:perspective(900px) rotateX(10deg) scaleY(.02);filter:brightness(2.4)}
+  40%{opacity:1;transform:perspective(900px) rotateX(0) scaleY(1.03);filter:brightness(1.5)}
+  70%{transform:scaleY(.99);filter:brightness(1.1)}
+  100%{transform:none;filter:none}}
 #pgBody .fr::before{content:"";position:absolute;inset:6px;pointer-events:none;
   background:
     linear-gradient(rgb(var(--fr)),rgb(var(--fr))) left top/14px 1.5px no-repeat,
@@ -742,7 +747,6 @@ body.firstrun .dock,body.firstrun .pghead{display:none}
 #pgBody .fr .c{opacity:0}
 #pgBody .fr .c.lit{opacity:1;animation:charLit .35s ease-out}
 #pgBody .fr-foot{transition:opacity .3s ease-out}
-#pgBody .fr.typing .fr-foot{opacity:0}
 #pgBody .fr-steps{display:flex;gap:6px;margin:0 0 16px}
 #pgBody .fr-steps i{flex:1;height:3px;background:rgba(var(--fr),.22)}
 #pgBody .fr-steps i.done{background:rgba(var(--fr),.6)}
@@ -772,6 +776,13 @@ body.firstrun .dock,body.firstrun .pghead{display:none}
 #pgBody .fr-go:active{transform:scale(.98)}
 #pgBody .fr-go:disabled{opacity:.4;cursor:default}
 #pgBody .fr-back{min-height:48px;padding:0 12px;border:0;background:none;color:rgba(241,233,218,.7);font:600 13px/18px var(--display);letter-spacing:.01em;cursor:pointer}
+#pgBody .fr-range-l{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 4px;font:400 15px/20px var(--text);color:rgba(241,233,218,.8)}
+#pgBody .fr-range-l b{font:700 22px/26px var(--display);color:#f1e9da;font-variant-numeric:tabular-nums}
+#pgBody .fr-range{display:block;width:100%;height:48px;margin:0 0 8px;accent-color:rgb(var(--fr));background:none}
+#pgBody .fr-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+#pgBody .fr-stats>div{padding:12px;border:1px solid rgba(var(--fr),.35);background:rgba(var(--fr),.06)}
+#pgBody .fr-stats b{display:block;font:700 30px/34px var(--display);color:#f1e9da;font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(var(--fr),.5)}
+#pgBody .fr-stats span{display:block;margin-top:2px;font:400 14px/18px var(--text);color:rgba(241,233,218,.75)}
 @media (prefers-reduced-motion:reduce){#pgBody .fr.enter{animation:none}}
 
 /* Performance (Android WebView): blur is the costliest thing a frame can do, so only the tab bar keeps it. Cards and
@@ -1713,7 +1724,7 @@ const H = (() => {
       else if (navigator.vibrate) navigator.vibrate(P[n]);
     }, set on(v){ on = v; }, get on(){ return on; } };
 })();
-const fx = n => { A.sfx(n); H.buzz(n); };
+const fx = n => { try { A.sfx(n); } catch {} try { H.buzz(n); } catch {} };   // a sound or a buzz must never stop a tap
 
 /* =========================================================
    FRAME RENDERER — bars, pillars, energy plate, crackle,
@@ -2361,7 +2372,7 @@ function showPage(key, keep = false){
   syncWindowAlerts();
   settleGate();                              // a Gate that ended while away is paid before the page draws its Mana
   const same = keep || key === pageKey;
-  if (!same && key === "firstrun") { FR.step = 0; FR.revealed = null; }
+  if (!same && key === "firstrun") { FR.step = 0; FR.revealed = null; FR.dormant = false; }
   if (!same && key === "hunter") heroPlayed = false;   // the card plays its entrance each time the page is opened
   teardownCarousel();
   const v = V[key], val = x => typeof x === "function" ? x() : x;
@@ -5486,24 +5497,23 @@ function bindOnboardQuests(){
 }
 /* ---------- First run: a plain setup workflow, shown once on a fresh install. It asks for a name, the two required
    permissions, the apps to limit and the starting quests, then it is finished for good (cheyme.setup). ---------- */
-let FR = { step: 0, revealed: null };
-const FR_STEPS = 6;
-const FR_EYEBROW = ["The System", "How it works", "Permissions", "Drain apps", "Your name", "Complete"];
+let FR = { step: 0, revealed: null, minutes: 90, dormant: false };
+const FR_STEPS = 10;
+const FR_EYEBROW = ["The story", "Your hours", "Every choice", "The contract", "Welcome", "How it works", "Permissions", "Drain apps", "Your name", "Complete"];
 const frOk = () => setupReady();   // the three required permissions on the phone; always true in the browser
 const frHead = (title, text) => `<h2 class="fr-head">${title}</h2>${text ? `<p class="fr-p">${text}</p>` : ""}`;
-const frWelcome = () => `${frHead("Welcome, Hunter", rich("Ascend turns your daily habits into ++quests++. You **level up** as you keep them, and the System watches the apps that --drain-- you."))}
-  <p class="fr-p">${rich("Setup takes about **two minutes**: how it works, the permissions it needs, your Drain apps and your first quests.")}</p>`;
+const frWelcome = () => `${frHead("Welcome, Hunter", rich("Ascend turns daily habits into quests. **Setup takes two minutes.**"))}`;
 const FR_HOW = [
-  ["Daily Quests", "Small habits you do each day. Clearing them earns ++XP++ and ++Mana++."],
-  ["Mana", "Buys you time in Drain apps. When it runs out, **the System steps in**."],
-  ["Drain apps", "The apps that pull you back, such as Instagram, YouTube and X. **You choose them.**"],
-  ["Gates", "Focus sessions that end in loot. Miss a day and the System sends a --Penalty Quest--. It ends when you clear it."],
-  ["The Lantern", "Pauses penalties, walls and pop-ups for up to **three days** at a time, ~~six days in any 30~~."],
-  ["Guild", "Optional. Friends see only the days you cleared, **never the days you missed**."],
+  ["Daily Quests", "Small habits. Clearing them earns ++XP++."],
+  ["Mana", "Buys time in Drain apps."],
+  ["Drain apps", "The apps that pull you back. **You choose them.**"],
+  ["Gates", "Focus sessions with loot. Miss a day and a --Penalty Quest-- follows."],
+  ["The Lantern", "Pauses everything for up to **three days**."],
+  ["Guild", "Optional. Friends see only the days you cleared."],
 ];
-const frHow = () => `${frHead("How Ascend works", rich("Clear your quests to earn ++Mana++. Spend Mana on the apps that pull you back."))}
+const frHow = () => `${frHead("How it works", rich("Clear quests to earn ++Mana++. Spend it on the apps that pull you back."))}
   <div class="fr-list">${FR_HOW.map(([t, d]) => `<div class="fr-row"><span><b>${esc(t)}</b><small>${rich(d)}</small></span></div>`).join("")}</div>
-  <p class="fr-p">${rich("The Lantern is always **one tap away**, so you are never stuck.")}</p>`;
+  <p class="fr-p">${rich("The Lantern is always **one tap away**.")}</p>`;
 const frPerms = () => {
   const st = setupStatus(), phone = !!window.Setup;
   const rows = setupRows(st).map(x => {
@@ -5512,7 +5522,7 @@ const frPerms = () => {
     return `<button type="button" class="fr-row" data-grant="${x.k}"${phone ? "" : " disabled"}><span><b>${esc(x.t)}</b><small>${rich(x.d)}</small></span><span class="fr-tag${ok ? " ok" : ""}">${tag}</span></button>`;
   }).join("");
   return `${frHead("Let Ascend see", phone ? "The first three are required. Tap one to allow it, then come back here." : "These are set on the phone. You can carry on here.")}<div class="fr-list">${rows}</div>
-    <p class="fr-p">${rich("Ascend reads **only what you allow** here. Settings lets you change any of these later.")}</p>`;
+    <p class="fr-p">${rich("Ascend reads **only what you allow**.")}</p>`;
 };
 const frDrain = () => `${frHead("Which apps pull you back?", "Pick the ones to limit. You can change this anytime in Settings.")}<div class="fr-list">${drainHtml()}</div>`;
 function frQuests(){
@@ -5527,36 +5537,62 @@ const frName = () => `${frHead("What should we call you?", "This is the name on 
   <p class="fr-p">These are starting points. Adjust the amounts now, and add more later in the Forge.</p>
   ${frQuests()}`;
 const frDone = () => frHead("You're set up", rich("Your quests are on **Today**. Ascend watches the apps you picked and calls on you when a ~~window opens~~."));
+/* The story at the start: the hours, the choice, and the contract. The minutes slider is the player's own number; every
+   figure on the page is worked out from it, nothing is invented. */
+const frMinutesText = m => ({ perYear: Math.round(m * 365 / 1440), years40: (m * 40 / 1440).toFixed(1).replace(/\.0$/, "") });
+const frStatLine = m => { const t = frMinutesText(m); return rich(`At ${m} minutes a day: **${t.perYear} days** a year, ~~${t.years40} years~~ over forty.`); };
+const frStory = [
+  () => `${frHead("Your days don't stay the same", rich("Some days you clear everything. Some days the evening is gone. **Nobody decides that on purpose.**"))}
+    <p class="fr-p">${rich("Ascend is the part of you that decides.")}</p>`,
+  () => { const m = FR.minutes, t = frMinutesText(m);
+    return `${frHead("The phone takes your hours", rich("Slide to the time you give to Instagram, YouTube and X each day."))}
+    <label class="fr-range-l" for="frMin"><span>Minutes a day</span><b id="frMinV">${m}</b></label>
+    <input class="fr-range" id="frMin" type="range" min="0" max="300" step="15" value="${m}" aria-label="Minutes a day in those apps">
+    <div class="fr-stats"><div><b id="frYr">${t.perYear}</b><span>days a year</span></div><div><b id="frYrs">${t.years40}</b><span>years over forty</span></div></div>
+    <p class="fr-p" id="frStatLine">${frStatLine(m)}</p>`; },
+  () => frHead("Every hour you don't choose is chosen for you", rich("Each day there is one choice: the ++quest++, or the --scroll--.")),
+  () => FR.dormant
+    ? frHead("Dormant, for now", rich("The System will remain **dormant**. It will ask again when you are ready."))
+    : frHead("You have met the conditions to become a Player", rich("Players clear a Daily Quest and answer for their days. **Will you accept?**")),
+];
 function firstRunHtml(){
   const s = FR.step, last = s === FR_STEPS - 1;
   const eyebrow = `<p class="fr-eyebrow">${FR_EYEBROW[s]} · ${s + 1} of ${FR_STEPS}</p>`;
   const steps = `<div class="fr-steps" aria-hidden="true">${[...Array(FR_STEPS)].map((_, i) => `<i class="${i === s ? "on" : i < s ? "done" : ""}"></i>`).join("")}</div>`;
-  const content = [frWelcome, frHow, frPerms, frDrain, frName, frDone][s]();
-  const back = s > 0 ? `<button type="button" class="fr-back" id="frBack">Back</button>` : "<span></span>";
-  const label = s === 0 ? "Start setup" : last ? "Open Today" : "Continue";
-  const blocked = s === 2 && !frOk();
-  return `<section class="fr${FR.revealed !== s ? " enter" : ""}" data-step="${s}">${steps}${eyebrow}${content}
-    <div class="fr-foot">${back}<button type="button" class="fr-go" id="frNext"${blocked ? " disabled" : ""}>${label}</button></div></section>`;
+  const content = s < 4 ? frStory[s]() : [frWelcome, frHow, frPerms, frDrain, frName, frDone][s - 4]();
+  let foot;
+  if (s === 3) foot = FR.dormant
+    ? `<div class="fr-foot"><span></span><button type="button" class="fr-go" id="frReturn">Return</button></div>`
+    : `<div class="fr-foot"><button type="button" class="fr-back" id="frDecline">Not yet</button><button type="button" class="fr-go" id="frNext">I accept</button></div>`;
+  else {
+    const back = s > 0 ? `<button type="button" class="fr-back" id="frBack">Back</button>` : "<span></span>";
+    const label = s === 0 ? "Begin" : last ? "Open Today" : "Continue";
+    const blocked = s === 6 && !frOk();
+    foot = `<div class="fr-foot">${back}<button type="button" class="fr-go" id="frNext"${blocked ? " disabled" : ""}>${label}</button></div>`;
+  }
+  return `<section class="fr${FR.revealed !== s ? " enter" : ""}" data-step="${s}">${steps}${eyebrow}${content}${foot}</section>`;
 }
-/* The first-run text lights up letter by letter, as the notification windows type it, with their tick. Runs once per step. */
-let frTimer = 0;
+/* The first-run text lights up letter by letter, as the notification windows type it, with their tick. Runs once per step.
+   Each reveal has its own timer, so a tap on Continue (which bubbles to the old panel) cannot stop the next step's text. */
 function frReveal(){
-  clearTimeout(frTimer);
   const root = document.querySelector("#pgBody .fr"); if (!root) return;
   const chars = [...root.querySelectorAll(".fr-eyebrow, .fr-head, .fr-p, .fr-sub, .fr-row b, .fr-row small")].flatMap(el => charify(el));
+  const sound = n => { try { fx(n); } catch {} };
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) { chars.forEach(c => c.classList.add("lit")); return; }
+  let i = 0, timer = 0, done = false;
+  const finish = () => { if (done) return; done = true; clearTimeout(timer); chars.forEach(c => c.classList.add("lit")); root.classList.remove("typing"); };
   root.classList.add("typing");
-  fx(FR.step === FR_STEPS - 1 ? "levelup" : "open");   // the window's entrance; the last step gets the level-up chord
-  let i = 0;
-  const finish = () => { clearTimeout(frTimer); chars.forEach(c => c.classList.add("lit")); root.classList.remove("typing"); };
-  root.addEventListener("click", finish, { once: true });   // a tap finishes the line, as in the windows
+  sound(FR.step === FR_STEPS - 1 ? "levelup" : "open");   // the window's entrance; the last step gets the level-up chord
+  root.addEventListener("click", finish, { once: true });  // a tap finishes the line, as in the windows
   const type = () => {
-    if (i >= chars.length) { root.classList.remove("typing"); return; }
+    if (done) return;
+    if (i >= chars.length) return finish();
     chars[i].classList.add("lit"); if (chars[i + 1]) chars[i + 1].classList.add("lit");
-    if (i % 6 === 0) A.sfx("tick");
-    i += 2; frTimer = setTimeout(type, 28.8);
+    if (i % 6 === 0) { try { A.sfx("tick"); } catch {} }
+    i += 2; timer = setTimeout(type, 14);
   };
-  frTimer = setTimeout(type, 300);
+  timer = setTimeout(type, 150);
+  setTimeout(finish, 800 + chars.length * 8);   // the fallback: the text is never left unlit
 }
 function bindFirstRun(){
   const s = FR.step;
@@ -5567,9 +5603,13 @@ function bindFirstRun(){
     if (s === FR_STEPS - 1) return finishFirstRun();
     FR.step = s + 1; rerender();
   });
-  if (s === 2) body.querySelectorAll("[data-grant]").forEach(el => el.onclick = () => { fx("click"); Setup.open(el.dataset.grant); });
-  if (s === 3) bindDrain();
-  if (s === 4) {
+  $("frDecline")?.addEventListener("click", () => { fx("click"); FR.dormant = true; rerender(); });
+  $("frReturn")?.addEventListener("click", () => { fx("click"); FR.dormant = false; rerender(); });
+  if (s === 1) $("frMin")?.addEventListener("input", e => { FR.minutes = +e.target.value; const t = frMinutesText(FR.minutes);
+    $("frMinV").textContent = FR.minutes; $("frYr").textContent = t.perYear; $("frYrs").textContent = t.years40; $("frStatLine").innerHTML = frStatLine(FR.minutes); });
+  if (s === 6) body.querySelectorAll("[data-grant]").forEach(el => el.onclick = () => { fx("click"); Setup.open(el.dataset.grant); });
+  if (s === 7) bindDrain();
+  if (s === 8) {
     $("frName")?.addEventListener("change", e => { profile.name = e.target.value.trim().slice(0, 24) || "Player"; saveProfile(); });
     bindOnboardQuests();
   }
