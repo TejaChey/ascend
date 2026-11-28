@@ -3,6 +3,7 @@ package app.cheyme.system
 import android.Manifest
 import android.app.Activity
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -50,5 +51,22 @@ class SetupBridge(private val activity: Activity) {
 
     /** Start the Watcher (the part that sees your apps and shows windows over them). */
     @JavascriptInterface fun start() = WatcherService.start(activity)
+
+    /** Share a diagnostic report (the app and phone, the permissions, the debug log) through the share sheet. */
+    @JavascriptInterface fun shareLog() = activity.runOnUiThread {
+        val pi = runCatching { activity.packageManager.getPackageInfo(activity.packageName, 0) }.getOrNull()
+        val text = buildString {
+            appendLine("Ascend diagnostics")
+            appendLine("App ${pi?.versionName ?: "?"} (code ${pi?.longVersionCode ?: "?"})")
+            appendLine("Phone ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+            appendLine("Overlay ${Permissions.overlay(activity)}, usage ${Permissions.usage(activity)}, battery ${Permissions.battery(activity)}, accessibility ${Permissions.accessibility()}")
+            appendLine("Companion on ${activity.getSharedPreferences("companion", Context.MODE_PRIVATE).getBoolean("on", true)}, watcher running ${WatcherService.instance != null}")
+            appendLine("--- debug log ---")
+            append(DebugLog.read(activity))
+        }
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_SUBJECT, "Ascend diagnostics").putExtra(Intent.EXTRA_TEXT, text)
+        activity.startActivity(Intent.createChooser(send, "Send diagnostics"))
+    }
 
 }

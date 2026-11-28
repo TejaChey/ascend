@@ -263,7 +263,7 @@ class CompanionPill(
         orb.icon = state.icon; orb.fill = state.fill; orb.ring = state.ring; orb.badge = state.badge
         orb.color = toneColor(state.tone); orb.urgent = state.urgent
         if (!v.isAttachedToWindow) {
-            try { wm.addView(v, params) }
+            try { wm.addView(v, params); DebugLog.add(context, "Companion", "added to the screen") }
             catch (e: Exception) { DebugLog.add(context, "Companion", "addView failed: ${e.message}") }
         }
         // Something is running (a pass, a Gate, urgent state): stay out. Otherwise tuck away after 6 s idle.

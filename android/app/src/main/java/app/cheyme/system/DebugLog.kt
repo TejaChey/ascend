@@ -23,4 +23,7 @@ object DebugLog {
             if (f.length() > 60_000) f.writeText(f.readLines().takeLast(300).joinToString("\n", postfix = "\n"))
         }
     }
+
+    /** The log so far, for sharing. Empty if there is none yet. */
+    fun read(context: Context): String = runCatching { File(context.filesDir, "debug.log").readText() }.getOrDefault("")
 }

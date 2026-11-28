@@ -14,7 +14,7 @@ android {
         applicationId = "app.cheyme.system"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
+        versionCode = 3
         versionName = "0.1-personal"
     }
 
@@ -40,9 +40,9 @@ android {
     }
 
     // Two flavors, same app id (so one replaces the other on a phone):
-    //  personal: everything, including the private canon art (your phone).
-    //  friends:  the same app without prototype/system-window/canon/ (Solo Leveling art is private and
-    //            never shared). It falls back to glyph portraits, no backdrops and the liquid Mana orb.
+    //  personal: everything, including the canon art (prototype/system-window/canon/).
+    //  friends:  the same app, canon art included (the owner chose to share it). The one difference is the
+    //            Gemini model: the friends build sets window.CHEYME_FLAVOR = "friends" in flavor.js.
     flavorDimensions += "skin"
     productFlavors {
         create("personal") { dimension = "skin"; versionNameSuffix = "-personal" }
@@ -61,16 +61,14 @@ android {
     sourceSets["personal"].assets.srcDir("../../prototype")
 }
 
-// The friends build's assets: the prototype folder without anything private. A real task with a declared output,
-// handed to the variant API, so every task that reads the assets (merge, lint) waits for it automatically.
+// The friends build's assets: the prototype folder (canon art included), with the flag that picks the friends' Gemini model.
+// A real task with a declared output, handed to the variant API, so every task that reads the assets (merge, lint) waits for it.
 abstract class FriendsAssets @Inject constructor(private val fs: FileSystemOperations) : DefaultTask() {
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val prototype: DirectoryProperty
     @get:OutputDirectory abstract val out: DirectoryProperty
     @TaskAction fun run() {
-        fs.sync { from(prototype) { exclude("system-window/canon/**", "test/**", "**/.DS_Store") }; into(out) }
-        // Guard: a friends build must never contain the private art, however it got there.
-        val leaked = out.get().asFile.walkTopDown().filter { it.isFile && it.invariantSeparatorsPath.contains("/canon/") }.toList()
-        check(leaked.isEmpty()) { "The friends build contains private canon files: ${leaked.take(3)}" }
+        fs.sync { from(prototype) { exclude("test/**", "**/.DS_Store") }; into(out) }
+        out.get().asFile.resolve("system-window/flavor.js").writeText("window.CHEYME_FLAVOR = \"friends\";\n")
     }
 }
 val friendsAssets = tasks.register<FriendsAssets>("friendsAssets") {

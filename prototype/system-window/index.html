@@ -1140,6 +1140,7 @@ body.overlay #stage{inset:0}
   <button class="nav" data-k="hunter"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3.6"/><path d="M5 20c.6-3.8 3.3-6 7-6s6.4 2.2 7 6"/><path d="M4 6.5a9 9 0 0 1 16 0" opacity=".55"/></svg><span>Hunter</span></button>
 </nav>
 
+<script src="flavor.js"></script>
 <script src="engine.js"></script>
 <script src="templates.js"></script>
 <script src="food.js"></script>
@@ -4124,7 +4125,8 @@ function settingsHtml(){
       `<button type="button" class="set-row tap" id="sExp"><span class="set-l set-blue">Export</span></button>`,
       `<label class="set-row tap"><span class="set-l set-blue">Import</span><input type="file" id="sImp" accept="application/json,.json" hidden></label>`
     ]), "Quests, food, Gates and settings live only on this device. Export saves them as a file you own. The API key is never included."),
-    window.Setup ? setSec("The System's sight", setGroup([setTap("sSetup", "Permissions")])) : "",
+    window.Setup ? setSec("The System's sight", setGroup([setTap("sSetup", "Permissions"), setTap("sDiag", "Send a diagnostic log")]),
+      "Shares the permission state and a log of what the System did on this phone, so a problem can be found. The log can name apps you use.") : "",
   ];
   return `<div class="scroll">${sections.filter(Boolean).join("")}<p class="set-foot" id="sMsg" style="text-align:center;margin-top:0">${esc(sMsg)}</p></div>`;
 }
@@ -4193,6 +4195,7 @@ function bindSettings(){
   $("sForget")?.addEventListener("click", () => { AI.forget(); sMsg = "[Key removed from this device.]"; fx("check"); rerender(); });
   body.querySelectorAll("[data-t]").forEach(el => el.onclick = () => { if (el.dataset.t === "sound") A.on = !A.on; else H.on = !H.on; fx("click"); rerender(); });
   $("sSetup")?.addEventListener("click", () => { fx("click"); close(() => show("setup")); });
+  $("sDiag")?.addEventListener("click", () => { fx("click"); Setup.shareLog(); });
   $("sExp").onclick = exportData;
   $("sImp").onchange = e => e.target.files[0] && importData(e.target.files[0]);
 }

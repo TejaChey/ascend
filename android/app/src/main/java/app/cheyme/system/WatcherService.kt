@@ -49,12 +49,19 @@ class WatcherService : Service(), OverlayController.Listener {
     private class Pass(val until: Long, val intention: String, val length: Long = 5 * 60_000L)
     private val passes = mutableMapOf<String, Pass>()   // package → its pass
 
+    // Each step runs on its own: a step that throws is logged and skipped, so the others and the next tick still run.
+    // Before, one exception ended the whole loop, and with it the companion pill and the windows.
+    private val tickSteps: List<Pair<String, () -> Unit>> = listOf(
+        "poll" to { poll() }, "companion" to { companionTick() }, "guild" to { guildTick() }, "windows" to { windowTick() })
+    private val failedSteps = HashSet<String>()
     private val tick = object : Runnable {
         override fun run() {
-            poll()
-            companionTick()
-            guildTick()
-            windowTick()
+            for ((name, step) in tickSteps) {
+                try { step() } catch (e: Exception) {
+                    // Logged once per step and message, so a step that fails every second doesn't flood the log.
+                    if (failedSteps.add("$name: $e")) DebugLog.add(this@WatcherService, "Watcher", "$name failed: $e")
+                }
+            }
             handler.postDelayed(this, 1000)
         }
     }
@@ -62,6 +69,7 @@ class WatcherService : Service(), OverlayController.Listener {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        DebugLog.add(this, "Watcher", "started: overlay ${Permissions.overlay(this)}, usage ${Permissions.usage(this)}")
         Drain.load(this)   // your Drain apps and sites, from Settings
         overlay = OverlayController(this).also { it.listener = this }
         usage = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
