@@ -3265,7 +3265,7 @@ function statWarpCards(){ return Engine.STATS.map(statWarpCard); }
 function statsHeadText(){ const fp = Engine.state.player.freePoints; return `Stats${fp ? ` · ${fp} to spend` : ""}`; }
 function statsShellHtml(){
   return `<p class="sechead" id="statsHead">${statsHeadText()}</p>
-    <div id="statsWarp" style="height:264px;margin:0 0 20px"></div>`;
+    <div id="statsWarp" style="height:284px;margin:0 0 20px"></div>`;
 }
 /* Bosses as a Warp Carousel strip: the ladder in story order, defeated bosses and the one now up
    (known() already admits exactly those). Each card shows the boss's own portrait and either its
@@ -3834,7 +3834,7 @@ function bindHunterPage(){
   const statCards = statWarpCards();
   // The stat card waits for the card faces too (cardFontsReady), as the Army, Boss and Trophy strips do.
   cardFontsReady().then(() => setTimeout(() => mountIfCurrent("statsWarp", {
-    cards: statCards, onTap: i => openInfo(statCards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, ambient: false, halo: false, spread: 0.85, adjustable: true,
+    cards: statCards, onTap: i => openInfo(statCards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, ambient: false, halo: false, spread: 0.78, zoom: 1.18, adjustable: true,
     // Repaint just the one card that changed (setCardData) instead of rerender()'s full page
     // teardown/remount — that kept recreating all three WebGL contexts and resetting drag position
     // on every single tap, just to update one number.

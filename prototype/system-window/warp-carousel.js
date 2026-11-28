@@ -995,6 +995,7 @@ function mount(container, opts = {}){
     ambient = true,
     halo = true,
     spread = 1,
+    zoom = 1,   // cards at this multiple of their usual size (the height of the box still caps it)
     font = DEFAULT_FONT,
     ariaLabel = "Stat cards",
     onIndexChange,
@@ -1107,7 +1108,7 @@ function mount(container, opts = {}){
     H = Math.max(2, Math.round(r.height * dpr));
     if (canvas.width !== W) canvas.width = W;
     if (canvas.height !== H) canvas.height = H;
-    unit = Math.min(W / 720, H / 440);
+    unit = Math.min(W / 720 * zoom, H / 440);
     const want = Math.min(1024, Math.max(256, Math.round(CW * unit * 1.25)));
     if (want !== texW) paintAll(want);
   };
