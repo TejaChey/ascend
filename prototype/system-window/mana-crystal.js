@@ -23,7 +23,7 @@
   // Crystal geometry (the shader uses the same numbers): a hexagonal bipyramid, flats at R, tips at ±H.
   const R = 0.42, H = 0.85;
   const TONES = {
-    normal: { top: [80, 235, 255], deep: [0, 70, 255] },
+    normal: { top: [89, 230, 255], deep: [20, 110, 255] },
     warn: { top: [255, 196, 107], deep: [107, 58, 11] },
     low: { top: [255, 122, 122], deep: [90, 11, 20] }
   };
@@ -142,7 +142,6 @@ void main(){
   vec3 p1 = ro + rd * t1;
   vec3 n1 = gradN(p1);
   float cosv = clamp(dot(-rd, n1), 0.0, 1.0);
-  float fres = 0.04 + 0.96 * pow(1.0 - cosv, 5.0);
 
   // The liquid surface: a plane whose normal is the phone's tilt, in the crystal's frame.
   float ca = cos(uTilt.x), sa = sin(uTilt.x), cb = cos(uTilt.y), sb = sin(uTilt.y);
@@ -161,7 +160,7 @@ void main(){
   else if (sd < 0.0 && tc > 0.0 && tc < L) { liq = true; Lq = L - tc; }
   bool crossing = tc > 0.0 && tc < L;
   float aLiq = liq ? 1.0 - exp(-Lq * 2.6) : 0.0;
-  vec3 liqCol = mix(uTop, uDeep, smoothstep(0.05, 0.75, Lq)) * 1.15;
+  vec3 liqCol = mix(uTop, uDeep, smoothstep(0.05, 0.75, Lq)) * 1.7;   // glowing inside
 
   // The meniscus where the level meets the glass, and a sheen where the path crosses the surface.
   float line = exp(-s0 * s0 / 0.0006) * 0.9;
@@ -179,28 +178,21 @@ void main(){
     spk += exp(-dd * dd / 0.0005) * 0.9;
   }
 
-  // Two soft highlights from fixed lights, and facets that read as brightness steps.
+  // Facets read as brightness steps. No reflections.
   vec3 ll = rotZ(normalize(vec3(-0.45, 0.75, 0.55)), -CRYS);
-  vec3 ll2 = rotZ(normalize(vec3(0.7, 0.25, -0.6)), -CRYS);
-  vec3 rf = reflect(rd, n1);
-  float hi1 = pow(max(dot(rf, ll), 0.0), 70.0);
-  float hi2 = pow(max(dot(rf, ll2), 0.0), 18.0) * 0.35;
   float facet = 0.78 + 0.35 * max(dot(n1, ll), 0.0);
 
   vec3 col = mix(vec3(0.02, 0.05, 0.10), liqCol, aLiq);
   col += vec3(0.9, 0.97, 1.0) * (line + sheen);
   col += vec3(0.85, 0.95, 1.0) * spk;
   col *= facet;
-  // Thick neon border along every edge where two faces meet.
+  // Thin black line along every edge where two faces meet.
   vec3 fd = faceD(p1);
   float mx = max(fd.x, max(fd.y, fd.z)), mn = min(fd.x, min(fd.y, fd.z));
   float sec = fd.x + fd.y + fd.z - mx - mn;
-  float border = 1.0 - smoothstep(0.0, 0.06, -sec);
-  col = mix(col, vec3(0.35, 0.9, 1.0) * 1.5, border);
-  // Fresnel rim, blue toward violet at grazing angles (the chromatic edge).
-  vec3 rim = mix(vec3(0.45, 0.8, 1.0), vec3(0.72, 0.55, 1.0), 1.0 - cosv);
-  col = col * (1.0 - 0.5 * fres) + rim * pow(1.0 - cosv, 2.5) * 0.9 + vec3(hi1 + hi2);
-  float a = clamp(0.16 + 0.8 * fres + 0.82 * aLiq + 0.5 * line + hi1 + hi2 + 0.4 * spk + border, 0.0, 1.0);
+  float border = 1.0 - smoothstep(0.0, 0.014, -sec);
+  col = mix(col, vec3(0.0), border);
+  float a = clamp(0.16 + 0.82 * aLiq + 0.5 * line + 0.4 * spk + border, 0.0, 1.0);
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), a);
 }`;
 
