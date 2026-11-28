@@ -1189,61 +1189,41 @@ body.speaking #page .smk{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){#page .bg{animation:none}#pgBody,.pghead{animation:none !important}}
 @media (prefers-contrast:more){#pgBody .f,#pgBody .gcard,#pgBody>.scroll{border:1px solid rgba(255,255,255,.35)}}
 
-/* tab bar: the one Liquid Glass surface (regular variant over rich content); the painting runs beneath it.
-   Selected tab: tinted icon, labels stay monochrome, no glow (tab-bars.md, liquid-glass.md › Color on glass). */
+/* The tab bar: a relic. An obsidian capsule (#080D16) in an aged-silver rim with a thin lit edge; a groove is carved just
+   inside the rim (drawn by relicLayout, an SVG over the bar) with bronze notches along it and a small angular stud at each
+   end. It does not glow at rest. When the tab changes it awakens once (relicAwaken): the pill presses and glides, cyan runs
+   both ways through the groove from the chosen tab, a ring of mana pulses from its icon, and everything settles back. */
 body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 2 * var(--m));
   bottom:calc(10px + env(safe-area-inset-bottom));height:64px;padding:0 6px;
-  border-radius:999px;background:rgba(8,14,28,.42);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);
-  border:1px solid rgba(90,170,255,.38);box-shadow:inset 0 1px 0 rgba(170,215,255,.22),0 0 20px -8px rgba(10,132,255,.25),0 12px 30px rgba(0,0,0,.45);z-index:6}
+  border-radius:999px;background:#080D16;-webkit-backdrop-filter:none;backdrop-filter:none;
+  border:1px solid #5B6470;box-shadow:inset 0 1px 0 rgba(214,222,232,.16),inset 0 -1px 0 rgba(0,0,0,.6),0 12px 30px rgba(0,0,0,.5);z-index:6}
 .dock{flex-direction:row !important;justify-content:center;align-items:center;gap:4px !important}
-.dock::after{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
-  background:linear-gradient(90deg,transparent 0 38%,rgba(150,220,255,.95) 50%,transparent 62% 100%) 150% 0/250% 100% no-repeat;
-  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
-  }
-/* The spark runs twice after the tab changes, then stops: a looping repaint of the tab bar on every page costs frames. */
-.dock.spark::after{animation:navspark 3.8s linear 2}
-@keyframes navspark{from{background-position:150% 0}to{background-position:-150% 0}}
-@media (prefers-reduced-motion:reduce){.dock::after{animation:none;opacity:0}}
+.relic{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}
+.relic .cut{fill:none;stroke:#02050A;stroke-width:1.6}
+.relic .lip{fill:none;stroke:rgba(206,214,226,.12);stroke-width:.8}
+.relic .notch{fill:none;stroke:rgba(150,124,84,.55);stroke-width:2.6;stroke-dasharray:1.4 11}
+.relic .stud{fill:#8A7553;stroke:#02050A;stroke-width:.8}
+.relic .lit{fill:none;stroke:rgba(84,199,243,.55);stroke-width:1.4;opacity:0}
+.relic .run{fill:none;stroke:#9BE3FF;stroke-width:1.8;stroke-linecap:round;opacity:0}
+.navpulse{position:absolute;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(closest-side,rgba(84,199,243,0) 58%,rgba(120,215,250,.55) 70%,rgba(84,199,243,0) 82%)}
 .navpill{opacity:0}
-.navpill::after{content:'';position:absolute;inset:-5px;border-radius:999px;z-index:-1;pointer-events:none;
-  background:radial-gradient(closest-side,rgba(10,132,255,.34),rgba(10,132,255,0));animation:navaura 3.2s ease-in-out infinite;display:none}   /* the breathing aura is off */
-@keyframes navaura{0%,100%{opacity:.55}50%{opacity:1}}
-
-.navpill.bounce{animation:navbounce .5s var(--ease)}
-@keyframes navbounce{0%{scale:1 1}25%{scale:1.05 .95}50%{scale:.98 1.03}75%{scale:1.01 .99}100%{scale:1 1}}   /* the scale property, so the pill keeps its translate */
-/* The trail: the blue light that streams from the Shadow Monarch's eyes when he moves. One element, moved and scaled by
-   transform and faded by opacity (no filters, no per-frame elements): two thin bright lines and a soft tapered glow. */
-.navtrail{position:absolute;inset:0;pointer-events:none;z-index:0}
-.eyetrail{position:absolute;left:0;width:260px;transform-origin:100% 50%;opacity:0;will-change:transform,opacity}
-.eyetrail.rev{transform-origin:0 50%}
-/* Violet, so it stands out from the blue pill and bar. A soft glare behind, and three wavy tapered tongues of light that flicker like flame. */
-.eyetrail .g{position:absolute;inset:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 62%,transparent 94%);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 62%,transparent 94%);background:radial-gradient(ellipse 80% 60% at 78% 50%,rgba(175,100,255,.6),rgba(175,100,255,0) 72%)}
-.eyetrail.rev .g{background:radial-gradient(ellipse 80% 60% at 22% 50%,rgba(175,100,255,.6),rgba(175,100,255,0) 72%)}
-.eyetrail svg{position:absolute;left:0;top:10%;width:100%;height:80%;overflow:visible;   /* the head end fades too, so there is no hard edge at the pill */
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 64%,transparent 93%);mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 64%,transparent 93%)}
-.eyetrail.rev svg{transform:scaleX(-1)}
-.eyetrail .t{transform-box:fill-box;transform-origin:100% 50%;animation:eyeFlick .24s ease-in-out infinite alternate}
-.eyetrail .t2{animation-duration:.31s;animation-delay:-.1s;opacity:.92}
-.eyetrail .t3{animation-duration:.27s;animation-delay:-.17s;opacity:.92}
-.eyetrail .t4{animation-duration:.2s;opacity:.85}   /* a thin hot core */
-@keyframes eyeFlick{0%{transform:scale(1,1)}100%{transform:scale(.96,1.2) translateY(-1px)}}
-@media (prefers-reduced-motion:reduce){.navpill::after{animation:none;opacity:.6}.navpill.bounce{animation:none}.navtrail{display:none}}
+.navpill::after{display:none}
+/* Selection: a short press-and-release on the pill (the scale property, so it keeps its translate). */
+@keyframes navbounce{0%{scale:1 1}35%{scale:.95 .9}100%{scale:1 1}}
+@media (prefers-reduced-motion:reduce){.relic .run,.relic .lit,.navpulse{display:none}}
 .navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform;
-  background:linear-gradient(180deg,rgba(40,140,255,.30),rgba(10,70,170,.10));
-  box-shadow:inset 0 1px 1px rgba(170,220,255,.45),inset 0 0 0 1px rgba(90,170,255,.35)}   /* no outer glow: the fill and the rim mark the tab */
-.navpill::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.1px;
-  background:linear-gradient(165deg,rgba(150,215,255,.9),rgba(150,215,255,.12) 40%,rgba(150,215,255,0) 60%,rgba(150,215,255,.5));
-  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+  background:rgba(84,199,243,.10);
+  box-shadow:inset 0 1px 0 rgba(200,240,255,.18),inset 0 0 0 1px rgba(84,199,243,.38)}   /* the chosen tab: a restrained inlay, no glow */
 .nav{position:relative;z-index:1;flex:0 0 auto;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0;min-height:56px;padding:0 12px;background:none;border:0;cursor:pointer;
   color:rgba(196,222,250,.6);font:600 12px/16px var(--sys);letter-spacing:.01em}
 .nav svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
-.nav span{display:inline-block;max-width:0;margin-left:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .38s var(--ease),margin-left .38s var(--ease),opacity .25s ease}
+.nav span{display:inline-block;max-width:0;margin-left:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .3s var(--ease),margin-left .3s var(--ease),opacity .2s ease}
 .nav.active span{max-width:96px;margin-left:6px;opacity:1}
-.nav.active{color:#e4f3ff}
-.nav.active svg{filter:drop-shadow(0 0 4px rgba(10,132,255,.95)) drop-shadow(0 0 12px rgba(10,132,255,.55))}
+.nav.active{color:#E4F5FF}
+.nav.active svg{filter:drop-shadow(0 0 3px rgba(84,199,243,.4))}
 /* Six tabs on a 360 px phone: the open tab's label needs the room, so the side padding gives up a little (docs/15 T10). */
 @media (max-width:380px){.nav{padding:0 8px}}
-@media (prefers-reduced-transparency:reduce){body.paged .dock,body.app .dock{background:#1c1e26;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (prefers-contrast:more){body.paged .dock,body.app .dock{border-color:rgba(255,255,255,.5)}}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .chips::-webkit-scrollbar{display:none}
@@ -1671,7 +1651,6 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 
 <!-- Doc 14 D1: Today · Quests · Gates · Guild · Hunter (Codex and Settings move inside Hunter). -->
 <nav class="dock" aria-label="The System">
-  <span class="navtrail" aria-hidden="true"></span>
   <span class="navpill" aria-hidden="true"></span>
     <button class="nav" data-k="status"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M13.5 6.5l-3 5.5h3l-2 5.5"/></svg><span>System</span></button>
   <button class="nav" data-k="forge"><svg viewBox="0 0 24 24"><path d="M14.5 3.5l6 6-2.5 2.5-6-6z"/><path d="M12.5 5.5L5 13c-1 1-1 3 0 4l2 2c1 1 3 1 4 0l7.5-7.5"/><path d="M4 20l2.5-2.5"/></svg><span>Forge</span></button>
@@ -2342,74 +2321,93 @@ function initSmoke(){
 }
 initSmoke();
 document.addEventListener("visibilitychange", applySmokePause);
-function bouncePill(){
-  const pill = document.querySelector(".navpill");
-  if (!pill) return;
-  pill.classList.remove("bounce"); void pill.offsetWidth; pill.classList.add("bounce");
-}
-/* The eye trail: a streak from where the pill's centre was a moment ago to where it is now. Its tail chases the pill a little
-   slower than the pill moves, so it stretches while the pill travels and shrinks back to nothing after it lands. */
-const eyeTrail = { el: null, tail: null, rev: false, fade: 0 };
-function eyeTrailEl(){
-  if (eyeTrail.el && eyeTrail.el.isConnected) return eyeTrail.el;
-  const host = document.querySelector(".navtrail"), pill = document.querySelector(".navpill");
-  if (!host || !pill) return null;
-  const el = document.createElement("i");
-  el.className = "eyetrail"; el.style.display = "none";
-  el.innerHTML = '<i class="g"></i><svg viewBox="0 0 260 48" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="etg" x1="0" x2="1" y1="0" y2="0">' +
-    '<stop offset="0" stop-color="#7a3cff" stop-opacity="0"/><stop offset=".4" stop-color="#b070ff" stop-opacity=".8"/><stop offset=".8" stop-color="#e6bcff" stop-opacity="1"/><stop offset="1" stop-color="#fff4ff"/></linearGradient></defs>' +
-    '<path class="t t1" fill="url(#etg)" d="M0 24C28 19 52 30 84 21S148 13 178 17S236 9 260 11L260 37C236 35 212 40 180 34S120 37 86 29S30 29 0 24Z"/>' +
-    '<path class="t t2" fill="url(#etg)" d="M60 20C90 11 118 22 150 10S212 4 258 6L258 17C222 17 196 19 164 15S96 21 60 20Z"/>' +
-    '<path class="t t4" fill="#fff0ff" d="M90 24C120 21 150 27 180 23S232 20 258 22L258 27C232 27 206 29 180 28S120 28 90 24Z"/><path class="t t3" fill="url(#etg)" d="M70 28C100 36 130 27 160 39S214 43 258 41L258 31C222 31 196 29 164 33S98 27 70 28Z"/></svg>';
-  host.appendChild(el); eyeTrail.el = el;
-  return el;
-}
-/* Returns true while the streak is still visible, so the loop keeps going until it has faded. */
-function updateEyeTrail(head, dt, moving){
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, el = !reduce && eyeTrailEl(), pill = document.querySelector(".navpill");
-  if (!el || !pill) return false;
-  if (eyeTrail.tail === null) eyeTrail.tail = head;
-  // While the pill is driven the tail chases it; once it has landed the streak hangs behind it, retracting only slowly,
-  // and fades by time (about 1.7 s), like the afterimage of the eyes.
-  eyeTrail.tail += (head - eyeTrail.tail) * (1 - Math.pow(moving ? 0.975 : 0.992, dt / 16.7));
-  eyeTrail.fade = moving ? 1 : Math.max(0, eyeTrail.fade - dt / 1700);
-  const d = head - eyeTrail.tail, len = Math.abs(d);
-  if (len < 1.5 || eyeTrail.fade <= 0){ el.style.opacity = "0"; el.style.display = "none"; eyeTrail.tail = head; return false; }
-  if (el.style.display !== "block") el.style.display = "block";   // hidden while idle, so its flicker costs nothing
-  const rev = d < 0;   // the head is left of its tail: the pill is moving left
-  if (rev !== eyeTrail.rev){ eyeTrail.rev = rev; el.classList.toggle("rev", rev); }
-  el.style.top = pill.offsetTop + "px"; el.style.height = pill.offsetHeight + "px";
-  const k = Math.min(len * 2 + 84, 260) / 260;   // never shorter than the pill is wide, so even a short shift leaves a streak showing beyond it (the fade in time and opacity ends it)
-  el.style.transform = rev ? `translate3d(${head}px,0,0) scaleX(${k})` : `translate3d(${head - 260}px,0,0) scaleX(${k})`;
-  el.style.opacity = String(Math.min(1, len / 14) * Math.pow(eyeTrail.fade, 1.2) * 0.62);   // present, not loud
-  return true;
-}
-function followNavPill(ms = 520, bounce = false){
+/* The pill glides to the chosen tab in about 350 ms, easing out. It eases toward the tab's live position, because the tab
+   names open and close while it moves; a tap mid-glide starts the next glide from wherever the pill is. */
+function followNavPill(ms = 350){
   cancelAnimationFrame(navFollowRaf);
-  const t0 = performance.now();
-  let last = t0, settled = false;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) ms = 0;
+  const t0 = performance.now(), from = navCur ? { ...navCur } : null;
   const step = now => {
-    const t = navTarget(), dt = Math.min(64, now - last); last = now;
+    const t = navTarget();
     if (!t){ navCur = null; applyNavPill(null); return; }
-    if (!navCur) navCur = { left: t.left, width: t.width };
-    if (!settled){
-      navCur.left += (t.left - navCur.left) * 0.2;
-      navCur.width += (t.width - navCur.width) * 0.2;
-      applyNavPill(navCur);
-      if (now - t0 >= ms){ settled = true; navCur = { left: t.left, width: t.width }; applyNavPill(navCur); if (bounce) bouncePill(); }
-    }
-    const trailing = updateEyeTrail(navCur.left + navCur.width / 2, dt, !settled);
-    if (!settled || trailing) navFollowRaf = requestAnimationFrame(step);
+    if (!from || ms === 0){ navCur = { left: t.left, width: t.width }; applyNavPill(navCur); if (ms && now - t0 < 400) navFollowRaf = requestAnimationFrame(step); return; }
+    const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3);
+    navCur = { left: from.left + (t.left - from.left) * e, width: from.width + (t.width - from.width) * e };
+    applyNavPill(navCur);
+    if (now - t0 < ms + 80) navFollowRaf = requestAnimationFrame(step);       // a few frames more while the names finish opening
+    else { navCur = { left: t.left, width: t.width }; applyNavPill(navCur); }
   };
   navFollowRaf = requestAnimationFrame(step);
+}
+/* The relic's rim: one SVG over the bar. A carved groove 4.5 px inside the rim (a dark cut with a faint lit lip), bronze
+   notches along it, an angular stud at each end, and two cyan paths in the same groove that only show while it awakens.
+   The geometry follows the bar's size (its width changes as tab names open), through a ResizeObserver. */
+const SVGNS = "http://www.w3.org/2000/svg";
+const relic = { svg: null, len: 0, straight: 0, x0: 0, r: 0, anims: [] };
+function relicLayout(){
+  const dock = document.querySelector(".dock");
+  if (!dock) return;
+  const w = dock.clientWidth, h = dock.clientHeight;
+  if (!w || !h) return;
+  if (!relic.svg || !relic.svg.isConnected){
+    relic.svg = document.createElementNS(SVGNS, "svg");
+    relic.svg.setAttribute("class", "relic"); relic.svg.setAttribute("aria-hidden", "true");
+    relic.svg.innerHTML = '<path class="cut"/><path class="lip"/><path class="notch"/><path class="lit"/><path class="run"/><path class="run"/><path class="stud"/>';
+    dock.appendChild(relic.svg);
+  }
+  const i = 4.5, r = h / 2 - i, x0 = i + r, x1 = w - i - r, top = i, bot = h - i;
+  const groove = `M${x0} ${top}H${x1}A${r} ${r} 0 0 1 ${x1} ${bot}H${x0}A${r} ${r} 0 0 1 ${x0} ${top}Z`;
+  const lip = `M${x0} ${top + .9}H${x1}M${x1} ${bot + .9}H${x0}`;
+  const cy = h / 2, sx = 3.2, sy = 4.4, l = i, rr = w - i;
+  const studs = `M${l} ${cy - sy}L${l + sx} ${cy}L${l} ${cy + sy}L${l - sx} ${cy}Z M${rr} ${cy - sy}L${rr + sx} ${cy}L${rr} ${cy + sy}L${rr - sx} ${cy}Z`;
+  relic.svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  relic.svg.querySelectorAll(".cut,.notch,.lit,.run").forEach(p => p.setAttribute("d", groove));
+  relic.svg.querySelector(".lip").setAttribute("d", lip);
+  relic.svg.querySelector(".stud").setAttribute("d", studs);
+  relic.straight = x1 - x0; relic.r = r; relic.x0 = x0; relic.len = 2 * relic.straight + 2 * Math.PI * r;
+}
+/* The awakening, once per tab change. Every part is transform, opacity or a stroke offset on a few short paths, and each
+   new tap cancels the last one's animations first, so quick taps never stack. Off under reduced motion. */
+function relicAwaken(){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  relicLayout();
+  const act = document.querySelector(".nav.active"), pill = document.querySelector(".navpill");
+  if (!relic.svg || !act || !pill) return;
+  relic.anims.forEach(a => { try { a.cancel(); } catch {} }); relic.anims = [];
+  document.querySelectorAll(".navpulse").forEach(p => p.remove());
+  const run = (el, kf, opt) => { const a = el.animate(kf, opt); relic.anims.push(a); return a; };
+  // A: the selection presses and releases
+  run(pill, [{ scale: "1 1" }, { scale: ".95 .9", offset: .35 }, { scale: "1 1" }], { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" });
+  // B: cyan runs both ways through the groove from above the chosen tab and meets underneath, about 500 ms
+  // an <svg> has no offsetLeft: measure the icon against the bar (and against its own button, for the pulse)
+  const svgIcon = act.querySelector("svg"), dock = act.parentElement, ir = (svgIcon || act).getBoundingClientRect(), dr = dock.getBoundingClientRect(), ar = act.getBoundingClientRect();
+  const iconMid = ir.left + ir.width / 2, cx = iconMid - dr.left - dock.clientLeft;
+  const s0 = Math.max(0, Math.min(relic.straight, cx - relic.x0)), half = relic.len / 2, seg = Math.min(46, relic.len * .08);
+  const [ra, rb] = relic.svg.querySelectorAll(".run");
+  for (const [p, dir] of [[ra, 1], [rb, -1]]) {
+    p.style.strokeDasharray = `${seg}px ${relic.len - seg}px`;   // one dash per lap, so it wraps around the closed groove
+    const at = d => `${-(dir > 0 ? s0 + d : s0 - d - seg)}px`;
+    run(p, [{ strokeDashoffset: at(0), opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: .9, offset: .7 }, { strokeDashoffset: at(half), opacity: 0 }],
+      { duration: 520, delay: 40, easing: "cubic-bezier(.3,.6,.25,1)", fill: "both" });
+  }
+  run(relic.svg.querySelector(".lit"), [{ opacity: 0 }, { opacity: .55, offset: .35 }, { opacity: 0 }], { duration: 560, delay: 60, easing: "ease-out" });
+  // C: a ring of mana from the chosen icon, and the icon lifts a little
+  const pulse = document.createElement("i"); pulse.className = "navpulse";
+  pulse.style.left = (iconMid - ar.left) + "px";
+  act.appendChild(pulse);
+  run(pulse, [{ transform: "scale(.45)", opacity: .9 }, { transform: "scale(1.45)", opacity: 0 }], { duration: 400, delay: 90, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" })
+    .finished.then(() => pulse.remove(), () => pulse.remove());
+  if (svgIcon) run(svgIcon, [{ transform: "translateY(0) scale(1)" }, { transform: "translateY(-2px) scale(1.1)", offset: .55 }, { transform: "translateY(0) scale(1)" }], { duration: 300, delay: 60, easing: "ease-out" });
 }
 function syncNavActive(key){
   const tab = TAB(key), prev = document.querySelector(".nav.active")?.dataset.k;
   document.querySelectorAll(".nav").forEach(c => c.classList.toggle("active", c.dataset.k === tab));
-  followNavPill(520, prev !== undefined && prev !== tab);
-  if (prev !== tab){ const d = document.querySelector(".dock"); if (d){ d.classList.remove("spark"); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add("spark"))); } }
+  followNavPill();
+  if (prev !== undefined && prev !== tab) relicAwaken();
 }
 window.addEventListener("resize", placeNavPill);
+// The carved rim follows the bar's size (its width changes while tab names open and close).
+if (window.ResizeObserver && document.querySelector(".dock")) new ResizeObserver(relicLayout).observe(document.querySelector(".dock"));
 window.addEventListener("load", placeNavPill);
 let pageKey = null, lastPage = null;
 // The large title collapses into a small bar title once it scrolls under the top edge.
