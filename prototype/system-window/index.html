@@ -1572,6 +1572,8 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
   .arise-word{font-size:1.5em}
   .timer{font-size:1.9em}
 }
+/* The Shop's card rows: the Hunter's warp carousel height. */
+#pgBody .shopwarp{height:264px;margin:0 0 20px}
 /* Guild type, on the app's scale: labels at 13 px or more, weights no heavier than 600 (the form number had 900),
    the invite code spaced to read, and the Guild name in the same display face as the other headings. */
 #pgBody .crown,#pgBody .pill,#pgBody .fb,#pgBody .mi{font:600 13px/18px var(--display);letter-spacing:.01em}
@@ -4609,20 +4611,7 @@ function shopPic(id, svgIcon){
 function shopHtml(){
   const s = Gates.state, F = Gates.SHOP.FRAMES, P = Gates.SHOP.PORTALS;
   const rolled = shopGoldShown !== null && shopGoldShown !== s.gold; shopGoldShown = s.gold;   // the gold figure rolls when it changes
-  const row = (id, icon, name, effect, swatch = "") => {
-    const it = Gates.catalog(id), owned = it.kind !== "key" && it.kind !== "rune" && s.owned.includes(id);
-    const worn = !!it.slot && s.equipped[it.slot] === id, why = owned ? "" : shopWhy(id);
-    const act = owned
-      ? `${worn ? `<span class="shop-on">On</span>` : ""}<button class="shop-wear" data-wear="${id}">${worn ? "Take off" : "Wear"}</button>`
-      : `<span class="shop-price"><span class="coin-mini" aria-hidden="true">${COIN_SVG}</span>${it.price}</span><button class="shop-buy" data-buy="${id}"${why ? " disabled" : ""}>Hold to buy</button>`;
-    return `<div class="shop-row${why ? " no" : ""}">
-      <span class="shop-glyph${swatch}" aria-hidden="true">${icon}</span>
-      <div class="shop-text"><b>${esc(name)}</b><small>${esc(effect)}</small>${why ? `<small class="why">${esc(why)}</small>` : ""}</div>
-      <div class="shop-act">${act}</div></div>`;
-  };
   const group = (title, rows) => `<p class="sechead">${title}</p><div class="shop-group">${rows.join("")}</div>`;
-  const frames = ["iron", "gold", "monarch"].map(k => row(`frame-${k}`, `<i class="sigil" style="--sg:${SIGIL_RGB[k]};width:22px;height:25px;margin:0"></i>`, F[k].name,
-    `Forged after a ${F[k].streak}-day streak. Shows by your name in every Guild, and cracks for all to see while your streak is under ${F[k].streak}.`, ""));
   const pl = Gates.pledgeState(), opts = Gates.pledgeOptions();
   const pledge = pl
     ? [`<div class="shop-row"><span class="shop-glyph" aria-hidden="true">${SHOP_ICON.title}</span><div class="shop-text"><b>Pledged: clear ${pl.target} days</b>
@@ -4631,19 +4620,72 @@ function shopHtml(){
         <div class="shop-text"><b>${o.target === o.days ? `Every day left (${o.target})` : `${o.target} of the ${o.days} days left`}</b><small>Stake ${o.stake} gold on clearing your Daily Quest. Keep it: ${o.stake * 2} back. Your Guild sees the pledge and your progress.</small></div>
         <div class="shop-act"><span class="shop-price"><span class="coin-mini" aria-hidden="true">${COIN_SVG}</span>${o.stake}</span><button class="shop-buy" data-pledge="${o.target}"${s.gold < o.stake ? " disabled" : ""}>Hold to pledge</button></div></div>`)
       : [`<p class="shop-none">Too late in the week to pledge. A new week starts on Monday.</p>`];
-  const titles = Gates.titlesEarned().map(t => row(`title:${t}`, SHOP_ICON.title, t, "A title under your name."));
   return `<div class="shop-gold"><span class="sg-ic sg-gold" aria-hidden="true">${COIN_SVG}</span><b${rolled ? ' class="roll"' : ""}>${s.gold}</b><span>gold</span></div>
-    ${group("For Gates", [row("key", shopPic("key", SHOP_ICON.key), "Dungeon Key", `One extra Gate today, past the daily cap. One a day. You have ${s.inv.key}.`),
-        row("rune", shopPic("rune", SHOP_ICON.rune), "Rune Stone", `Swap one Gate trial for another Daily Quest before you start. You have ${s.inv.rune}.`)])}
-    ${group("Your card", [...frames, ...(titles.length ? titles : [`<p class="shop-none">Titles come from the bosses you defeat.</p>`])])}
+    <p class="sechead">For Gates</p><div id="shopWarpGates" class="shopwarp"></div>
+    <p class="sechead">Your card</p><div id="shopWarpCard" class="shopwarp"></div>
+    ${Gates.titlesEarned().length ? "" : '<p class="shop-none">Titles come from the bosses you defeat.</p>'}
     ${group("This week's pledge", pledge)}
     <p class="secfoot">Gold buys keys, rune stones, looks and titles. It never buys XP, levels, shadows, boss damage or penalty relief.</p>`;
+}
+/* The Shop's items as cards, in the Hunter's card style: the same Warp Carousel as the Inventory. A tap opens the item's
+   sheet, where the buy or wear button is. */
+const SHOP_GATE_IDS = ["key", "rune"];
+const shopCardIds = () => ["frame-iron", "frame-gold", "frame-monarch", ...Gates.titlesEarned().map(t => `title:${t}`)];
+const shopOwned = (it, s) => it.kind !== "key" && it.kind !== "rune" && s.owned.includes(it.id);
+function shopEffect(id){
+  const s = Gates.state, F = Gates.SHOP.FRAMES;
+  if (id === "key") return `One extra Gate today, past the daily cap. One a day. You have ${s.inv.key}.`;
+  if (id === "rune") return `Swap one Gate trial for another Daily Quest before you start. You have ${s.inv.rune}.`;
+  const f = /^frame-(\w+)$/.exec(id);
+  if (f && F[f[1]]) return `Forged after a ${F[f[1]].streak}-day streak. Shows by your name in every Guild, and cracks for all to see while your streak is under ${F[f[1]].streak}.`;
+  return "A title under your name.";
+}
+function shopArt(id){
+  if (id === "key") return shopPic("key", SHOP_ICON.key);
+  if (id === "rune") return shopPic("rune", SHOP_ICON.rune);
+  const f = /^frame-(\w+)$/.exec(id);
+  if (f) return `<i class="sigil" style="--sg:${SIGIL_RGB[f[1]]};width:44px;height:52px;margin:0"></i>`;
+  return SHOP_ICON.title;
+}
+async function shopWarpCards(ids){
+  await cardFontsReady();
+  const s = Gates.state;
+  return Promise.all(ids.map(async id => {
+    const it = Gates.catalog(id), owned = shopOwned(it, s), worn = !!it.slot && s.equipped[it.slot] === id, why = owned ? "" : shopWhy(id);
+    return { title: it.name, tag: owned ? (worn ? "On" : "Owned") : `${it.price} gold`, footer: shopEffect(id).slice(0, 72),
+      image: await itemArtFor(id), info: { kind: "shop", id, name: it.name }, frame: "gate", locked: !owned && !!why,
+      mesh: GATE_MESH, glow: `rgb(${GCOL.gold})` };
+  }));
+}
+function mountShopWarp(elId, ids){
+  shopWarpCards(ids).then(cards => {
+    const el = document.getElementById(elId);
+    if (!onShop() || !el || typeof WarpCarousel === "undefined") return;
+    carouselHandle.push(WarpCarousel.mount(el, { cards, onTap: i => openInfo(cards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, spread: 0.85, halo: false }));
+  });
+}
+/** A shop item's sheet: what it is, its price, and the one action (buy, or wear once it's yours). */
+function shopInfoHtml(id){
+  const it = Gates.catalog(id); if (!it) return "";
+  const s = Gates.state, owned = shopOwned(it, s), worn = !!it.slot && s.equipped[it.slot] === id, why = owned ? "" : shopWhy(id);
+  const [status, tone] = worn ? ["On", "accent"] : owned ? ["Owned", "ok"] : why ? [why, ""] : [`${it.price} gold`, "accent"];
+  const act = owned
+    ? `<button type="button" class="item-use" data-wear="${id}">${worn ? "Take off" : "Wear"}</button>`
+    : `<button type="button" class="item-use" data-shopbuy="${id}"${why ? " disabled" : ""}>Hold to buy</button>`;
+  const kind = it.kind === "frame" ? "Card frame" : it.kind === "title" ? "Title" : "Item";
+  return infoSheet({
+    art: `<div class="ic-frame">${shopArt(id)}</div>`, kind, status, tone, lede: shopEffect(id),
+    tiles: [icTile("Price", `${it.price} gold`, true), icTile("Your gold", String(s.gold))],
+    note: why ? ["Why not", why] : null,
+  }) + `<div class="ic-act">${act}</div>`;
 }
 function bindShop(){
   body.querySelectorAll("[data-buy]").forEach(b => holdButton(b, "Hold to buy", 800, () => buyShop(b.dataset.buy)));
   body.querySelectorAll("[data-pledge]").forEach(b => holdButton(b, "Hold to pledge", 800, () => {
     const r = Gates.makePledge(+b.dataset.pledge); fx(r.ok ? "check" : "glitch"); publishCard(); rerender(); }));
   body.querySelectorAll("[data-wear]").forEach(b => b.onclick = () => wearShop(b.dataset.wear));
+  mountShopWarp("shopWarpGates", SHOP_GATE_IDS);
+  mountShopWarp("shopWarpCard", shopCardIds());
 }
 function buyShop(id){
   const it = Gates.catalog(id), r = Gates.buy(id);
@@ -4716,6 +4758,8 @@ function itemInfoHtml(id){
 function bindItemInfo(){
   body.querySelectorAll("[data-use]").forEach(b => holdButton(b, ITEM_USE[b.dataset.use] || "Hold to use", 800, () => useItemUI(b.dataset.use)));
   body.querySelectorAll("[data-equip]").forEach(b => b.onclick = () => equipItemUI(b.dataset.equip));
+  body.querySelectorAll("[data-shopbuy]").forEach(b => holdButton(b, "Hold to buy", 800, () => { buyShop(b.dataset.shopbuy); close(() => show("shop")); }));
+  body.querySelectorAll("[data-wear]").forEach(b => b.onclick = () => { wearShop(b.dataset.wear); close(() => show("shop")); });
 }
 /** What the Engine must say for an item to apply today: the Healing Potion covers yesterday if it was missed, and the
  *  Elixir (a sick day) applies only before anything is logged today. */
@@ -5240,6 +5284,7 @@ const icTile = (label, value, wide = false) => `<div class="ic-tile${wide ? " wi
 function infoHtml(){
   const it = infoItem; if (!it) return "";
   if (it.kind === "item") return itemInfoHtml(it.id);
+  if (it.kind === "shop") return shopInfoHtml(it.id);
   if (it.kind === "stat"){
     const fp = Engine.state.player.freePoints, feeder = statFeederName(it.stat);
     return infoSheet({
