@@ -139,12 +139,13 @@ const Engine = (() => {
     applyPending(today);
     return S.trackables.filter(t => isLive(t, today) && isDue(t, today)).slice(0, RULES.maxDaily);
   }
-  function pot() { return RULES.pot[S.player.condition] || RULES.pot.full; }
+  /** The day's XP pot. A day keeps the Condition it was played at (docs/15 T08: the Elixir of Life sets a reduced day). */
+  function pot(today = dayKey()) { return RULES.pot[S.days[today]?.condition || S.player.condition] || RULES.pot.full; }
 
   /** XP split for a list of trackables, optionally including a candidate not yet saved. */
   function split(list, today = dayKey()) {
     const W = list.reduce((a, t) => a + weight(t, today), 0) || 1;
-    return list.map(t => ({ id: t.id, name: t.name, trial: isTrial(t, today), xp: Math.round(pot() * weight(t, today) / W) }));
+    return list.map(t => ({ id: t.id, name: t.name, trial: isTrial(t, today), xp: Math.round(pot(today) * weight(t, today) / W) }));
   }
   /** Before/after preview for the Forge screen: how adding `candidate` re-splits today's pot. */
   /** `replaceId`: the quest being edited, which the candidate replaces rather than joins. */
@@ -175,7 +176,7 @@ const Engine = (() => {
     const before = levelInfo();
     D.values[id] = value;
     const c = credit(t, value);
-    const target = Math.round(pot() * weight(t, today) / W * c);
+    const target = Math.round(pot(today) * weight(t, today) / W * c);
     const delta = target - (D.awarded[id] || 0);   // the open day's XP follows its progress (INV-01)
     if (delta) {
       D.awarded[id] = (D.awarded[id] || 0) + delta;
@@ -353,6 +354,23 @@ const Engine = (() => {
     const reach = m.type === "atMost" ? Math.ceil(base * 0.5) : Math.floor(base * mult + 1e-9);
     return { base, now: sumOf(m), reach, atMost: m.type === "atMost" };
   }
+  /** Elixir of Life (docs/15 T08): a sick day is played at the reduced Condition pot. Only before anything is logged that
+   *  day, so no XP already earned is taken back. Returns false when it can't apply. */
+  function setCondition(cond, today = dayKey()) {
+    S = load();
+    if (!RULES.pot[cond]) return false;
+    const D = day(today);
+    if (Object.keys(D.values).length) return false;
+    D.condition = cond; save(); return true;
+  }
+  /** Healing Potion (docs/15 T08): a missed day counts as kept for the streak only. No XP, no quest is credited, and
+   *  the day stays a miss for the weekly review. Returns false if the day was cleared or already shielded. */
+  function shieldStreak(today) {
+    S = load();
+    const D = day(today);
+    if (D.cleared || D.shield) return false;
+    D.shield = true; save(); return true;
+  }
   /** The Lantern was lit on this day: the day is left out of the review. */
   function markLantern(today = dayKey()) { S = load(); day(today).lantern = true; save(); }
 
@@ -457,6 +475,7 @@ const Engine = (() => {
     /** Has today's Daily Quest been cleared? */
     clearedToday: () => !!day().cleared,
     levelInfo, displayStat, credit, progressText, todaysObjectives, split, impactPreview,
+    setCondition, shieldStreak,
     isDue: (spec, d = new Date()) => isDue({ lifecycle: "active", createdDay: dayKey(), ...spec }, d),
     log, awardBonus, create, update, archive, retire, restore, isLive, setTarget, allocate, deallocate, reset, dayKey, isTrial, suggestStat, value: id => day().values[id],
     weeklyReview, acceptRaises, recentScale, growthOf, setGrowOn, growOn, markLantern, GROWABLE,

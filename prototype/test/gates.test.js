@@ -572,7 +572,7 @@ test("equipping: only what you own goes on its slot, and taking it off leaves th
   assert.equal(Gates.equip("frame", "portal-rose"), false, "wrong slot");
   assert.equal(Gates.equip("frame", "frame-iron"), true);
   assert.equal(Gates.equip("portal", "portal-rose"), true);
-  assert.deepEqual(plain(Gates.state.equipped), { frame: "frame-iron", title: null, portal: "portal-rose" });
+  assert.deepEqual(plain(Gates.state.equipped), { frame: "frame-iron", title: null, portal: "portal-rose", weapon: null });
   assert.equal(Gates.equip("frame", null), true);
   assert.equal(Gates.state.equipped.frame, null);
 });
@@ -580,9 +580,9 @@ test("equipping: only what you own goes on its slot, and taking it off leaves th
 test("an old save with no shop fields loads with an empty bag, no cosmetics and nothing worn", () => {
   const Gates = load({ clears: 2, gold: 75, defeated: [] });
   assert.equal(Gates.state.gold, 75, "the gold stays");
-  assert.deepEqual(plain(Gates.state.inv), { key: 0, rune: 0 });
+  assert.deepEqual(plain(Gates.state.inv), Object.fromEntries(Gates.ITEMS.map(i => [i.id, 0])), "every item starts at zero");
   assert.deepEqual(plain(Gates.state.owned), []);
-  assert.deepEqual(plain(Gates.state.equipped), { frame: null, title: null, portal: null });
+  assert.deepEqual(plain(Gates.state.equipped), { frame: null, title: null, portal: null, weapon: null });
   assert.equal(Gates.buy("key", 1, noon2).ok, true, "and the shop works from it");
 });
 
@@ -595,4 +595,241 @@ test("the Shop never sells progress: no XP, level, shadow, boss or penalty item 
   assert.equal(Gates.catalog("boss:raikan"), null);
   assert.equal(Gates.catalog("penalty"), null);
   assert.deepEqual(plain(Gates.buy("xp")), { ok: false, reason: "unknown" });
+});
+
+/* ---------- items (docs/15 T08) ---------- */
+
+// engine.js alone in a sandbox, for the streak shield, the sick day and the pot by day.
+function loadEngine() {
+  const store = new Map();
+  const ctx = {
+    console, Date, Math, JSON, Object, Array, Number, String, Set, Map, Error, Promise,
+    localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
+    window: {},
+  };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(SYSTEM, "engine.js"), "utf8"), ctx);
+  return vm.runInContext("Engine", ctx);
+}
+
+// A Gate that clears on its one trial: a count of 1, tripled to 3 and logged in full. Returns the loot of the clear.
+const QUEST = { id: "q-push", name: "Push-ups", type: "count", target: 1, unit: "reps", effortMinutes: 10 };
+function clearOne(Gates, rank = "E") {
+  Gates.enter("instant", rank, 1, [QUEST]);
+  const res = Gates.logTrial(0, 3);
+  return res && res.loot;
+}
+// A stand-in for the Engine's hooks, recording each call. `awards` is the XP a Gate hands over.
+const engineStub = (level = 5) => ({ level, awards: [] });
+// A rng that plays back the numbers given, in order.
+const seq = (...nums) => { let i = 0; return () => nums[i++]; };
+
+test("the Healing Potion: five clears in a row give one; a retreat starts the count again", () => {
+  const eng = engineStub();
+  const Gates = load(undefined, eng);
+  for (let i = 0; i < 4; i++) assert.equal(clearOne(Gates).items.length, 0, `clear ${i + 1} gives nothing yet`);
+  const fifth = clearOne(Gates);
+  assert.equal(fifth.items.length, 1);
+  assert.equal(fifth.items[0].id, "potion-heal");
+  assert.equal(Gates.state.inv["potion-heal"], 1);
+  for (let i = 0; i < 4; i++) clearOne(Gates);
+  Gates.enter("instant", "E", 1, [QUEST]); Gates.retreat();
+  assert.equal(Gates.state.run, 0, "a retreat starts the count again");
+  for (let i = 0; i < 4; i++) assert.equal(clearOne(Gates).items.length, 0, "four clears after a retreat are not five");
+  assert.equal(Gates.state.inv["potion-heal"], 1, "still one potion: no drop after the retreat");
+});
+
+test("items never give XP: five clears pay the Gate XP each, and the potion adds none", () => {
+  const eng = engineStub();
+  const Gates = load(undefined, eng);
+  for (let i = 0; i < 5; i++) clearOne(Gates);
+  assert.equal(eng.awards.length, 5, "one XP award per cleared Gate, as before");
+  assert.ok(eng.awards.every(a => a.xp === 10 && a.src === "gate"), "each is the E-rank Gate XP and nothing else");
+});
+
+test("a boss defeat drops a Rune Stone; Cerberus gives two Dungeon Keys", () => {
+  const Gates = load(undefined, engineStub());
+  Gates.state.damage.raikan = 75;                          // Raikan is wounded to his cap: Cerberus is the next boss
+  Gates.state.damage.cerberus = 149;                       // one point to defeat him
+  const loot = clearOne(Gates);
+  assert.equal(loot.defeated, true);
+  assert.equal(Gates.state.inv.rune, 1, "a Rune Stone for the boss");
+  assert.equal(Gates.state.inv.key, 2, "two Dungeon Keys for Cerberus");
+  assert.deepEqual(plain(loot.items.map(i => i.id)).sort(), ["key", "rune"]);
+});
+
+test("defeating Igris gives the Knight Killer; a second one is paid in gold, not kept", () => {
+  const Gates = load(undefined, engineStub());
+  assert.equal(Gates.claim("igris"), true);
+  assert.equal(Gates.state.inv["knight-killer"], 1);
+  assert.equal(Gates.state.inv.rune, 1, "and the Rune Stone for the boss");
+  const gold = Gates.state.gold;
+  const g = Gates.grant("knight-killer");
+  assert.deepEqual(plain(g), { id: "knight-killer", name: "Knight Killer", n: 0, gold: 40 }, "one weapon at a time: the spare is gold");
+  assert.equal(Gates.state.gold, gold + 40);
+  assert.equal(Gates.state.inv["knight-killer"], 1);
+});
+
+test("Kasaka's Venom Fang comes from Kasaka, and the Orb of Avarice from Vulcan", () => {
+  const Gates = load(undefined, engineStub());
+  Gates.claim("rasaka");
+  Gates.claim("vulcan");
+  assert.equal(Gates.state.inv["venom-fang"], 1);
+  assert.equal(Gates.state.inv["orb-avarice"], 1);
+});
+
+test("the worn Knight Killer adds 10% Gate damage; the Venom Fang adds 25% Mana", () => {
+  const Gates = load(undefined, engineStub());
+  Gates.state.damage.raikan = 75;                          // Cerberus is the boss: 15 minutes of E-rank damage
+  assert.equal(clearOne(Gates).damage, 15, "without a weapon: 15 damage");
+  Gates.claim("igris");
+  assert.equal(Gates.equipWeapon("knight-killer"), true);
+  assert.equal(clearOne(Gates).damage, 17, "10% more: 16.5, rounded to 17");
+  Gates.equipWeapon(null);
+  Gates.claim("rasaka");
+  Gates.equipWeapon("venom-fang");
+  assert.equal(clearOne(Gates).mana, 4, "E-rank Mana 3 with 25% more: 3.75, rounded to 4");
+});
+
+test("a weapon can be worn only if it is in the bag, and one at a time", () => {
+  const Gates = load(undefined, engineStub());
+  assert.equal(Gates.equipWeapon("knight-killer"), false, "not owned");
+  assert.equal(Gates.equipWeapon("key"), false, "not a weapon");
+  Gates.claim("igris"); Gates.claim("rasaka");
+  assert.equal(Gates.equipWeapon("knight-killer"), true);
+  assert.equal(Gates.equipWeapon("venom-fang"), true, "the second replaces the first");
+  assert.equal(Gates.state.equipped.weapon, "venom-fang");
+  assert.equal(Gates.equipWeapon(null), true);
+  assert.equal(Gates.state.equipped.weapon, null);
+});
+
+test("a 30-day streak gives an Elixir, once a day; every 7th cleared day gives a Random Box", () => {
+  const Gates = load(undefined, engineStub());
+  assert.deepEqual(plain(Gates.onDailyClear("2026-11-01", 29, 6)), [], "no reward at 29 days, the 6th day");
+  assert.deepEqual(plain(Gates.onDailyClear("2026-11-02", 30, 7)).map(x => x.id), ["box", "elixir"], "both on a day that is both");
+  assert.deepEqual(plain(Gates.onDailyClear("2026-11-02", 30, 7)), [], "once per game day, even if called again");
+  assert.deepEqual(plain(Gates.onDailyClear("2026-11-03", 31, 8)), [], "no reward on other days");
+  assert.equal(Gates.state.inv.box, 1);
+  assert.equal(Gates.state.inv.elixir, 1);
+});
+
+test("a Random Box: gold 40 to 120, a Rune Stone, or a Healing Potion, by the roll", () => {
+  const Gates = load(undefined, engineStub());
+  Gates.grant("box"); Gates.grant("box"); Gates.grant("box");
+  const g0 = Gates.state.gold;
+  const gold = Gates.useItem("box", { rng: seq(0.1, 0.5) });
+  assert.deepEqual(plain(gold), { ok: true, box: { got: "gold", gold: 80 } }, "40 + half of 81, rounded down");
+  assert.equal(Gates.state.gold, g0 + 80);
+  assert.equal(Gates.useItem("box", { rng: seq(0.8) }).box.got, "rune");
+  assert.equal(Gates.state.inv.rune, 1);
+  assert.equal(Gates.useItem("box", { rng: seq(0.95) }).box.got, "potion-heal");
+  assert.equal(Gates.state.inv["potion-heal"], 1);
+  assert.equal(Gates.state.inv.box, 0, "all three opened");
+  assert.deepEqual(plain(Gates.useItem("box", {})), { ok: false, reason: "none" });
+});
+
+test("a Random Box rolls gold at the lowest and highest: 40 and 120", () => {
+  const Gates = load(undefined, engineStub());
+  Gates.grant("box"); Gates.grant("box");
+  const g0 = Gates.state.gold;
+  Gates.useItem("box", { rng: seq(0, 0) });
+  assert.equal(Gates.state.gold, g0 + 40);
+  Gates.useItem("box", { rng: seq(0.59, 0.999999) });
+  assert.equal(Gates.state.gold, g0 + 40 + 120);
+});
+
+test("hold limits: a potion holds two, a rune five; a drop past the limit pays 40 gold", () => {
+  const Gates = load(undefined, engineStub());
+  Gates.grant("potion-heal"); Gates.grant("potion-heal");
+  const spill = Gates.grant("potion-heal");
+  assert.deepEqual(plain(spill), { id: "potion-heal", name: "Healing Potion", n: 0, gold: 40 });
+  assert.equal(Gates.state.inv["potion-heal"], 2);
+  Gates.state.inv.rune = 5;
+  assert.deepEqual(plain(Gates.buy("rune")), { ok: false, reason: "limit" }, "the Shop respects the rune hold too");
+  assert.equal(Gates.grant("rune").gold, 40);
+  assert.equal(Gates.state.inv.rune, 5);
+});
+
+test("the Healing Potion covers a missed day: the streak keeps it, nothing else changes, and the limits hold", () => {
+  const eng = engineStub();
+  const Gates = load(undefined, eng);
+  Gates.grant("potion-heal"); Gates.grant("potion-heal");
+  const shielded = [];
+  const engine = { shield: d => { shielded.push(d); return true; }, sick: () => true };
+  assert.deepEqual(plain(Gates.useItem("potion-heal", { today: "2026-11-28", missedDay: null, engine })), { ok: false, reason: "no-miss" }, "nothing to cover");
+  assert.deepEqual(plain(Gates.useItem("potion-heal", { today: "2026-11-28", missedDay: "2026-11-27", engine })), { ok: true, shield: "2026-11-27" });
+  assert.deepEqual(shielded, ["2026-11-27"], "the Engine shields the missed day");
+  assert.equal(Gates.state.inv["potion-heal"], 1, "one used");
+  assert.deepEqual(eng.awards, [], "no XP");
+  assert.deepEqual(plain(Gates.useItem("potion-heal", { today: "2026-11-28", missedDay: "2026-11-26", engine })), { ok: false, reason: "limit" }, "one use per 14 days");
+  assert.equal(Gates.state.inv["potion-heal"], 1, "a refused use spends nothing");
+});
+
+test("the Healing Potion is refused when the Engine says no, and nothing is spent", () => {
+  const Gates = load(undefined, engineStub());
+  Gates.grant("potion-heal");
+  const engine = { shield: () => false, sick: () => false };
+  assert.deepEqual(plain(Gates.useItem("potion-heal", { today: "2026-11-28", missedDay: "2026-11-27", engine })), { ok: false, reason: "refused" });
+  assert.equal(Gates.state.inv["potion-heal"], 1);
+});
+
+test("the Elixir is a sick day: refused once today has progress, once per 30 days", () => {
+  const Gates = load(undefined, engineStub());
+  Gates.grant("elixir");
+  assert.deepEqual(plain(Gates.useItem("elixir", { today: "2026-11-28", engine: { sick: () => false } })), { ok: false, reason: "refused" });
+  assert.equal(Gates.state.inv.elixir, 1, "refused: nothing spent");
+  const engine = { sick: () => true, shield: () => true };
+  assert.deepEqual(plain(Gates.useItem("elixir", { today: "2026-11-28", engine })), { ok: true, reduced: "2026-11-28" });
+  Gates.grant("elixir");
+  assert.deepEqual(plain(Gates.useItem("elixir", { today: "2026-12-10", engine })), { ok: false, reason: "limit" }, "still inside 30 days");
+  assert.equal(Gates.state.inv.elixir, 1, "refused: the Elixir stays in the bag");
+  assert.equal(Gates.useItem("elixir", { today: "2026-12-28", engine }).ok, true, "after 30 days");
+});
+
+test("the Orb of Avarice: the next three cleared Gates give double gold, and no more", () => {
+  const Gates = load(undefined, engineStub());
+  Gates.claim("vulcan");
+  assert.equal(Gates.useItem("orb-avarice", { today: "2026-11-28" }).ok, true);
+  assert.equal(Gates.state.inv["orb-avarice"], 0);
+  const golds = [1, 2, 3, 4].map(() => clearOne(Gates).gold);
+  assert.deepEqual(golds, [18, 18, 18, 9], "E-rank gold 9, doubled for three clears, then 9");
+  assert.equal(Gates.state.boost, null);
+});
+
+test("the Orb is one use per 30 days; while its double gold is still owed, a later use is refused", () => {
+  const Gates = load(undefined, engineStub());
+  Gates.grant("orb-avarice");
+  Gates.useItem("orb-avarice", { today: "2026-11-28" });
+  Gates.grant("orb-avarice");
+  assert.deepEqual(plain(Gates.useItem("orb-avarice", { today: "2026-11-29" })), { ok: false, reason: "limit" }, "used this month");
+  assert.equal(Gates.state.inv["orb-avarice"], 1, "the second orb is still in the bag");
+  assert.deepEqual(plain(Gates.useItem("orb-avarice", { today: "2026-12-28" })), { ok: false, reason: "active" }, "after 30 days, but no Gate has cleared yet");
+});
+
+test("the Engine's hooks: a shield keeps the day a miss and gives no XP; a sick day plays at the reduced pot", () => {
+  const E = loadEngine();
+  E.create({ name: "Read", createdDay: "2026-11-01", statMap: { INT: 1 }, measurement: { type: "boolean" } });
+  const id = E.state.trackables[0].id;
+  E.log(id, true, "2026-11-26");
+  assert.equal(E.state.days["2026-11-26"].cleared, true);
+  assert.equal(E.shieldStreak("2026-11-26"), false, "a cleared day can't be shielded");
+  const xp0 = E.state.player.xpTotal;
+  assert.equal(E.shieldStreak("2026-11-27"), true);
+  assert.equal(E.state.player.xpTotal, xp0, "the shield gives no XP");
+  assert.equal(E.state.days["2026-11-27"].cleared, false, "still a miss");
+  assert.equal(E.shieldStreak("2026-11-27"), false, "once");
+  // The sick day: a single boolean quest is 100 of pot, plus the 50 clear bonus when it is the day's last quest.
+  assert.equal(E.setCondition("reduced", "2026-11-28"), true);
+  const xp1 = E.state.player.xpTotal;
+  E.log(id, true, "2026-11-28");
+  assert.equal(E.state.player.xpTotal - xp1, 75 + 50, "the reduced pot, and the clear bonus");
+  assert.equal(E.setCondition("full", "2026-11-28"), false, "after logging, the sick day can't change");
+});
+
+test("the Elixir's sick day can't take back XP already earned", () => {
+  const E = loadEngine();
+  E.create({ name: "Read", createdDay: "2026-11-01", statMap: { INT: 1 }, measurement: { type: "boolean" } });
+  E.log(E.state.trackables[0].id, true, "2026-11-20");
+  assert.equal(E.setCondition("reduced", "2026-11-20"), false, "a day with progress keeps its pot");
+  assert.equal(E.state.days["2026-11-20"].condition, "full");
 });

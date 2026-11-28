@@ -23,6 +23,42 @@ const Gates = (() => {
      A retreat pays the share of this table that its trials finished. */
   const RANK_MANA = { E: 3, D: 5, C: 8, B: 10, A: 15, S: 20 };
 
+  /* Items (docs/15 T08): hard to earn, and each does something real for your habits. An item never gives XP, levels,
+     shadows or boss kills, and never cancels a Penalty Quest. hold: how many you can keep; uses: { days, max } per window. */
+  const ITEMS = [
+    { id: "potion-heal", name: "Healing Potion", kind: "potion", glyph: "flask", hold: 2, uses: { days: 14, max: 1 },
+      earn: "Clear 5 Gates in a row with every trial done. A retreat starts the count again.",
+      does: "Shields your streak for one missed day. Use it the morning after a miss: that day counts as kept for the streak only. No XP, and the Penalty Quest is still due.",
+      limits: "Hold 2 · one use per 14 days" },
+    { id: "elixir", name: "Elixir of Life", kind: "potion", glyph: "elixir", hold: 1, uses: { days: 30, max: 1 },
+      earn: "A 30-day streak. Every 30 days of streak after that gives another.",
+      does: "A sick day: today's Daily Quest is played at the reduced Condition pot, with no penalty. Use it before you log anything today.",
+      limits: "Hold 1 · one use per 30 days" },
+    { id: "box", name: "Random Box", kind: "box", glyph: "box", hold: 5, uses: null,
+      earn: "Every 7th cleared Daily Quest day.",
+      does: "Opens into 40–120 gold (60%), a Rune Stone (30%) or a Healing Potion (10%). A full hold pays gold instead.",
+      limits: "Hold 5 · open any time" },
+    { id: "rune", name: "Rune Stone", kind: "tool", glyph: "rune", hold: 5, uses: null,
+      earn: "Any boss defeat drops one. The Shop sells them too.",
+      does: "Swap one Gate trial for another Daily Quest before you enter the Gate.",
+      limits: "Hold 5 · one swap per Gate" },
+    { id: "key", name: "Dungeon Key", kind: "tool", glyph: "key", hold: Infinity, uses: null,
+      earn: "Defeating Cerberus gives two. The Shop sells them too.",
+      does: "One extra Gate today, past the daily cap. One a day.",
+      limits: "One a day" },
+    { id: "knight-killer", name: "Knight Killer", kind: "weapon", glyph: "dagger", hold: 1, uses: null,
+      earn: "Defeat Igris.",
+      does: "Equipped: +10% Gate damage.",
+      limits: "One weapon worn at a time" },
+    { id: "venom-fang", name: "Kasaka's Venom Fang", kind: "weapon", glyph: "fang", hold: 1, uses: null,
+      earn: "Defeat Kasaka, the impulse-spending boss.",
+      does: "Equipped: +25% Mana from Gates.",
+      limits: "One weapon worn at a time" },
+    { id: "orb-avarice", name: "Orb of Avarice", kind: "relic", glyph: "orb", hold: 1, uses: { days: 30, max: 1 },
+      earn: "Defeat Vulcan, the endless-feed boss.",
+      does: "Used: the next 3 cleared Gates give double gold.",
+      limits: "Hold 1 · one use per 30 days" },
+  ];
   const TYPES = {
     instant: { name: "Instant Dungeon", canon: "Dungeon Key · ch 12", retreat: true, lootX: 1,
                what: "A focus session, any time. Drain apps sealed. Retreat keeps what you earned." },
@@ -171,7 +207,8 @@ const Gates = (() => {
   const KEY = "cheyme.gates.v1";
   const blank = () => ({ active: null, damage: {}, dayDamage: {}, defeated: [], cards: [], clears: 0, retreats: 0, mana: 32, gold: 0,
                          passes: {}, pass: null, log: [], hours: { ...DEFAULT_HOURS }, hoursNext: null, entered: {}, keys: {},
-                         inv: { key: 0, rune: 0 }, owned: [], equipped: { frame: null, title: null, portal: null }, keyBuys: {}, swap: null });
+                         inv: Object.fromEntries(ITEMS.map(i => [i.id, 0])), owned: [], equipped: { frame: null, title: null, portal: null, weapon: null },
+                         keyBuys: {}, swap: null, run: 0, itemLog: [], boost: null, dayDrops: {} });
   /* ---------- levels: ranks, bosses and shadows come with the player's level (docs/15 T06) ---------- */
   /** The player's level, from the Engine when one is loaded. With no Engine (the node tests) every level is open. */
   const playerLevel = () => (typeof Engine !== "undefined" && Engine.levelInfo ? Engine.levelInfo().level : Infinity);
@@ -198,11 +235,16 @@ const Gates = (() => {
       // A save from before levels: every shadow whose condition is already met stays earned (nothing is taken back).
       if (!Array.isArray(saved?.cards)) s.cards = CAST.filter(c => c.kind === "shadow" && cardMet(c, s)).map(c => c.id);
       // A save from before the Shop (docs/15 T07) has no stock, no cosmetics and no look: they start empty.
-      s.inv = { key: Math.max(0, +s.inv?.key || 0), rune: Math.max(0, +s.inv?.rune || 0) };
+      // Items (docs/15 T08) have counts in the same bag; a save from before them gets zero of each.
+      s.inv = Object.fromEntries(ITEMS.map(i => [i.id, Math.max(0, +saved?.inv?.[i.id] || 0)]));
       s.owned = Array.isArray(saved?.owned) ? saved.owned : [];
-      s.equipped = { frame: null, title: null, portal: null, ...(s.equipped || {}) };
+      s.equipped = { frame: null, title: null, portal: null, weapon: null, ...(s.equipped || {}) };
       s.keyBuys = s.keyBuys || {};
       s.swap = s.swap || null;
+      s.run = Math.max(0, +s.run || 0);
+      s.itemLog = Array.isArray(saved?.itemLog) ? saved.itemLog : [];
+      s.boost = s.boost && s.boost.left > 0 ? s.boost : null;
+      s.dayDrops = s.dayDrops || {};
       if (s.active) s.active = revive(s.active, s);
       return s; } catch { return blank(); }
   }
@@ -277,21 +319,29 @@ const Gates = (() => {
     // Boss damage is what the trials earned: the rank's minutes times the share done, at half strength for a focus-only Gate.
     const completion = a.trials.reduce((s, t) => s + trialFrac(t, a), 0) / a.trials.length;
     const focusOnly = a.trials.every(t => t.kind === "focus");
-    const b = cast(a.boss);
+    const b = cast(a.boss), wb = WEAPON_BONUS[st.equipped.weapon] || { dmg: 1, mana: 1 };   // a worn weapon (docs/15 T08)
     // Damage: what the trials earned, capped by the boss's wound cap and by today's share for this boss (docs/15 T06).
     const today_ = dayOf(new Date(a.start)), dd = (st.dayDamage[today_] ||= {}), usedToday = dd[a.boss] || 0;   // the day it was entered
-    const want = Math.round(RANKS[a.rank].min * completion * x * (focusOnly ? 0.5 : 1));
+    const want = Math.round(RANKS[a.rank].min * completion * x * (focusOnly ? 0.5 : 1) * wb.dmg);
     const dealt = a.bossOpen === false ? 0 : Math.max(0, Math.min(want, woundCap(b) - (st.damage[a.boss] || 0), dayCap(b) - usedToday));
     st.damage[a.boss] = (st.damage[a.boss] || 0) + dealt; dd[a.boss] = usedToday + dealt;
     for (const k of Object.keys(st.dayDamage)) if (k < addDays(today_, -7)) delete st.dayDamage[k];
     const trials = a.trials.map(t => ({ ...t, value: trialValue(t, a), done: trialFrac(t, a) >= 1 }));
     // Mana: the rank's table for a clear; a retreat keeps the share its trials finished.
-    const mana = Math.round(RANK_MANA[a.rank] * x * (cleared ? 1 : completion));
+    const mana = Math.round(RANK_MANA[a.rank] * x * (cleared ? 1 : completion) * wb.mana);
     // XP: a cleared Gate only, by rank (docs/15 T06). Goes into the level like the Daily clear bonus does.
     const xp = cleared ? GATE_XP * (Object.keys(RANKS).indexOf(a.rank) + 1) : 0;
-    const loot = { cleared, mins, mana, xp, gold: cleared ? Math.round(a.min * 0.6 * x) : 0, damage: (st.damage[a.boss] || 0) - a.dmg0, boss: a.boss, rank: a.rank, drop: null, trials };
-    if (cleared && b.hp && bossHp(b) <= 0 && !st.defeated.includes(b.id)){ st.defeated.push(b.id); loot.drop = b.drop; loot.defeated = true; }
-    st.mana += loot.mana; st.gold += loot.gold;
+    let gold = cleared ? Math.round(a.min * 0.6 * x) : 0;
+    if (cleared && st.boost){ gold *= 2; if (--st.boost.left <= 0) st.boost = null; }   // the Orb of Avarice: the next 3 clears
+    const loot = { cleared, mins, mana, xp, gold, damage: (st.damage[a.boss] || 0) - a.dmg0, boss: a.boss, rank: a.rank, drop: null, trials, items: [],
+                   weapon: WEAPON_NAME[st.equipped.weapon] || null };
+    if (cleared && b.hp && bossHp(b) <= 0 && !st.defeated.includes(b.id)){ st.defeated.push(b.id); loot.drop = b.drop; loot.defeated = true; loot.items.push(...bossItems(b.id)); }
+    if (cleared){   // the Healing Potion: five clears in a row, every trial done
+      st.run = (st.run || 0) + 1;
+      if (st.run >= 5){ st.run = 0; loot.items.push(grant("potion-heal")); }
+    } else st.run = 0;
+    loot.items = loot.items.filter(Boolean);
+    st.mana += loot.mana; st.gold += loot.gold;   // gold from a drop was already added by grant()
     cleared ? st.clears++ : st.retreats++;
     st.log.unshift({ day: today_, type: a.type, rank: a.rank, mins, cleared }); st.log.length = Math.min(st.log.length, 100);
     st.active = null; save();
@@ -401,6 +451,7 @@ const Gates = (() => {
   function refusal(id, level = playerLevel(), when = new Date()){
     const it = catalog(id); if (!it) return "unknown";
     if (it.kind === "key" ? st.keyBuys[dayOf(when)] : (it.kind !== "rune" && st.owned.includes(id))) return "limit";
+    if (it.kind === "rune" && st.inv.rune >= holdOf("rune")) return "limit";
     if ((it.needs && !st.owned.includes("frame-" + it.needs)) || (it.level && level < it.level)) return "locked";
     if (it.kind === "title" && !titlesEarned().includes(it.name)) return "locked";
     if (st.gold < it.price) return "gold";
@@ -460,7 +511,85 @@ const Gates = (() => {
   /** Give the Rune Stone back for a swap that was never started (the player backed out of the brief). */
   function cancelSwap(){ if (!st.swap) return false; st.inv.rune++; st.swap = null; save(); return true; }
 
-  /* ---------- Gate Pass: an intention is the price of entry (docs/11 §5.1) ---------- */
+  /* ---------- items: earned, held, used (docs/15 T08). Gold pays only for a drop past its hold limit. ---------- */
+  const ITEM = id => ITEMS.find(i => i.id === id) || null;
+  const holdOf = id => ITEM(id)?.hold ?? 0;
+  const OVERFLOW_GOLD = 40;                                       // a drop past the hold limit, or a box's full-hold roll
+  const WEAPON_BONUS = { "knight-killer": { dmg: 1.1, mana: 1 }, "venom-fang": { dmg: 1, mana: 1.25 } };
+  const WEAPON_NAME = { "knight-killer": "Knight Killer +10% damage", "venom-fang": "Venom Fang +25% Mana" };
+  const BOSS_ITEMS = { cerberus: [["key", 2]], igris: [["knight-killer", 1]], rasaka: [["venom-fang", 1]], vulcan: [["orb-avarice", 1]] };
+  /** Put n of an item in the bag. Past its hold limit the spare pays OVERFLOW_GOLD each. Returns what happened. */
+  function grant(id, n = 1){
+    if (!ITEM(id)) return null;
+    const room = Math.max(0, holdOf(id) - (st.inv[id] || 0)), kept = Math.min(n, room), spill = (n - kept) * OVERFLOW_GOLD;
+    st.inv[id] = (st.inv[id] || 0) + kept; st.gold += spill;
+    return { id, name: ITEM(id).name, n: kept, gold: spill };
+  }
+  /** The drops a boss defeat gives: a Rune Stone for any boss, and the boss's own item. */
+  function bossItems(id){
+    return [grant("rune"), ...(BOSS_ITEMS[id] || []).map(([item, n]) => grant(item, n))].filter(Boolean);
+  }
+  /** The earn rules on a cleared Daily Quest day, once per day: every 7th cleared day a Random Box, and every 30-day
+   *  streak an Elixir. streak: the current streak (shields count as kept); total: the cleared days in all. */
+  function onDailyClear(day, streak = 0, total = 0){
+    if (st.dayDrops[day]) return [];
+    st.dayDrops[day] = true;
+    for (const k of Object.keys(st.dayDrops)) if (k < addDays(day, -60)) delete st.dayDrops[k];
+    const out = [];
+    if (total > 0 && total % 7 === 0) out.push(grant("box"));
+    if (streak > 0 && streak % 30 === 0) out.push(grant("elixir"));
+    save(); return out.filter(Boolean);
+  }
+  /** Uses of an item inside its window, counting back from `day`. */
+  function usesIn(id, day){
+    const u = ITEM(id)?.uses; if (!u) return 0;
+    const from = addDays(day, -(u.days - 1));
+    return st.itemLog.filter(x => x.id === id && x.day >= from).length;
+  }
+  /** A Random Box's roll: gold 40–120 (60%), a Rune Stone (30%), a Healing Potion (10%). rng returns [0, 1). */
+  function openBox(rng){
+    const r = rng();
+    if (r < 0.6){ const g = 40 + Math.floor(rng() * 81); st.gold += g; return { got: "gold", gold: g }; }
+    if (r < 0.9) return { got: "rune", item: grant("rune") };
+    return { got: "potion-heal", item: grant("potion-heal") };
+  }
+  /** Use an item from the bag. ctx: today (a day key), missedDay (the day a potion would cover), engine: { shield(day),
+   *  sick(day) } for the Engine's hooks, rng. Returns { ok, reason, ... }. Reasons: "unknown", "none" (not in the bag),
+   *  "limit" (its use limit), "kind" (not used like this: wear a weapon, spend a key or stone where they're used),
+   *  "active" (the Orb already works), "no-miss", "refused" (the Engine said no). Nothing is spent unless ok. */
+  function useItem(id, ctx = {}, when = new Date()){
+    const item = ITEM(id); if (!item) return { ok: false, reason: "unknown" };
+    if (!(st.inv[id] > 0)) return { ok: false, reason: "none" };
+    const day = ctx.today || dayOf(when);
+    if (item.uses && usesIn(id, day) >= item.uses.max) return { ok: false, reason: "limit" };
+    let out;
+    switch (id){
+      case "potion-heal":
+        if (!ctx.missedDay) return { ok: false, reason: "no-miss" };
+        if (!ctx.engine?.shield?.(ctx.missedDay)) return { ok: false, reason: "refused" };
+        out = { shield: ctx.missedDay }; break;
+      case "elixir":
+        if (!ctx.engine?.sick?.(day)) return { ok: false, reason: "refused" };
+        out = { reduced: day }; break;
+      case "box":
+        st.inv[id]--; out = { box: openBox(ctx.rng || Math.random) }; break;
+      case "orb-avarice":
+        if (st.boost) return { ok: false, reason: "active" };
+        st.boost = { id, left: 3 }; out = { boost: 3 }; break;
+      default: return { ok: false, reason: "kind" };
+    }
+    if (id !== "box") st.inv[id]--;
+    if (item.uses){ st.itemLog.push({ id, day }); st.itemLog = st.itemLog.slice(-200); }
+    save(); return { ok: true, ...out };
+  }
+  /** Wear a weapon from the bag, or take it off (id null). One at a time. */
+  function equipWeapon(id){
+    if (id === null){ st.equipped.weapon = null; save(); return true; }
+    if (!WEAPON_BONUS[id] || !(st.inv[id] > 0)) return false;
+    st.equipped.weapon = id; save(); return true;
+  }
+
+/* ---------- Gate Pass: an intention is the price of entry (docs/11 §5.1) ---------- */
   const passesToday = () => st.passes[today()] || 0;
   const holdMs = () => passesToday() >= 2 ? 6000 : 3000;
   function issuePass(app, intention, minutes){
@@ -476,7 +605,7 @@ const Gates = (() => {
     st.cards.push(c.id); save(); return true;
   }
   /** A boss defeated elsewhere (a Guild Raid): marks it defeated so its shadow becomes known. True if it was new. */
-  function claim(id){ if (st.defeated.includes(id)) return false; st.defeated.push(id); save(); return true; }
+  function claim(id){ if (st.defeated.includes(id)) return false; st.defeated.push(id); bossItems(id); save(); return true; }
   function reset(){ st = blank(); save(); }
   return { RANKS, RANK_MANA, RED, TYPES, CAST, DRAIN, guardFor, cast, get state(){ return st; }, claim, reload(){ st = load(); }, nextBoss, bossHp, woundCap,
            playerLevel, rankOpen, topRankOpen, bossOpen, bossAhead, shadowEarned, dayCap, dayLeft, DAY_CAP, GATE_XP,
@@ -486,5 +615,6 @@ const Gates = (() => {
            checkinState, checkIn, voidedMin, CHECKIN_EVERY, CHECKIN_GRACE,
            buy, refusal, unbuy, equip, useKey, useRune, cancelSwap, pendingSwap, eligibleSources, catalog, titlesEarned,
            SHOP: { FRAMES, PORTALS, KEY_PRICE, RUNE_PRICE, TITLE_PRICE, PORTAL_PRICE },
-           passesToday, holdMs, issuePass, endPass, reset, KEY };
+           passesToday, holdMs, issuePass, endPass, reset, KEY,
+           ITEMS, ITEM, holdOf, grant, onDailyClear, useItem, usesIn, equipWeapon, WEAPON_BONUS, WEAPON_NAME, OVERFLOW_GOLD, bossItems };
 })();

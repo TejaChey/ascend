@@ -226,6 +226,29 @@ body.paged #page{display:block}
 #pgBody .shop-buy:disabled{background:rgba(255,255,255,.06);color:var(--label3)}
 #pgBody .shop-buy i{position:absolute;inset:0 auto 0 0;width:0;background:rgba(var(--tint),.45);pointer-events:none}
 #pgBody .shop-buy span{position:relative}
+/* Inventory (docs/15 T08): tiles peek past the edge; a locked item is a silhouette. */
+#pgBody .inv-row{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 24px) / 3.5);gap:8px;padding:4px 16px 14px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+#pgBody .inv-tile{position:relative;scroll-snap-align:start;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 6px;border:0;border-radius:16px;background:rgba(255,255,255,.06);color:var(--label);font:600 12px/16px var(--sys);text-align:center;touch-action:manipulation}
+#pgBody .inv-tile b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#pgBody .inv-tile .n{position:absolute;top:6px;right:8px;color:var(--label2);font-variant-numeric:tabular-nums}
+#pgBody .inv-tile.locked{background:rgba(255,255,255,.03);color:var(--label3)}
+#pgBody .inv-tile.worn{box-shadow:inset 0 0 0 1px rgba(70,160,255,.65)}
+.itm-art{position:relative;width:44px;height:44px;display:grid;place-items:center;flex:none}
+.itm-art svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.itm-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:12px}
+.inv-tile .itm-art{color:rgb(160,212,255)}
+.inv-tile.locked .itm-art{color:var(--label3)}
+.inv-tile.locked .itm-art svg{fill:rgba(118,118,128,.42);stroke:var(--label3)}
+.inv-tile.locked .itm-art img{display:none}
+.ic-act{padding:8px 16px 0;display:grid}
+.item-use{position:relative;overflow:hidden;min-height:48px;padding:0 16px;border:0;border-radius:14px;background:rgba(70,160,255,.22);color:rgb(160,212,255);font:600 15px/20px var(--sys);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.item-use i{position:absolute;inset:0 auto 0 0;width:0;background:rgba(70,160,255,.45);pointer-events:none}
+.item-use span{position:relative}
+.drops{display:grid;gap:8px;margin:6px 0 10px}
+.drop{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;color:var(--label)}
+.drop span{display:grid;gap:2px;font:400 13px/18px var(--sys)}
+.drop small{color:var(--label2);font-size:12px;line-height:16px}
+.drop em{font-style:normal;color:var(--label3)}
 #pgBody .shop-wear{min-height:48px;min-width:88px;border:0;background:none;color:rgb(var(--tint));font:600 15px/20px var(--sys)}
 #pgBody .shop-on{font:600 12px/16px var(--sys);color:#30d158}
 #pgBody .shop-none{margin:0;padding:14px;font:400 14px/20px var(--sys);color:var(--label2)}
@@ -1689,7 +1712,7 @@ const V = {
   codex: { label: "Codex", title: "CODEX", accent: [70,160,255], noType: true,
     html: codexHtml, after: bindCodex, buttons: () => [["Hunter", () => show("hunter")]] },
   info: { hidden: true, title: () => (infoItem?.name || "Info").toUpperCase(), accent: [70,160,255], noType: true,
-    html: infoHtml, buttons: () => [["Hunter", () => show("hunter")]] },
+    html: infoHtml, after: bindItemInfo, buttons: () => [["Hunter", () => show("hunter")]] },
   drainset: { hidden: true, title: "DRAIN APPS", accent: [70,160,255], noType: true,
     html: drainHtml, after: bindDrain, buttons: () => [["Done", () => show("settings")]] },
   settings: { label: "Settings", title: "SETTINGS", accent: [70,160,255], noType: true,
@@ -2848,12 +2871,14 @@ const dayKeyAgo = n => Engine.dayKey(new Date(Date.now() - n * 864e5));
 const dayLevel = k => { const d = Engine.state.days[k]; return !d ? 0 : d.cleared ? 2 : Object.values(d.awarded || {}).some(x => x > 0) ? 1 : 0; };
 function streakStats(){
   const days = Engine.state.days, cleared = k => !!days[k]?.cleared;
-  let n = cleared(dayKeyAgo(0)) ? 0 : 1, current = 0;
-  while (cleared(dayKeyAgo(n))) { current++; n++; }
-  const keys = Object.keys(days).filter(cleared).sort();
+  // A shielded day (a Healing Potion, docs/15 T08) keeps the streak; it is not a clear, so the total doesn't count it.
+  const kept = k => cleared(k) || !!days[k]?.shield;
+  let n = kept(dayKeyAgo(0)) ? 0 : 1, current = 0;
+  while (kept(dayKeyAgo(n))) { current++; n++; }
+  const keys = Object.keys(days).filter(kept).sort();
   let best = 0, run = 0, prev = null;
   for (const k of keys) { run = prev && Date.parse(k) - Date.parse(prev) === 864e5 ? run + 1 : 1; best = Math.max(best, run); prev = k; }
-  return { current, best, total: keys.length };
+  return { current, best, total: Object.keys(days).filter(cleared).length };
 }
 /* One calendar month per page, weekday columns, oldest month on the left. The card opens on the current
    month and older months scroll sideways. Days after today are left open. */
@@ -3114,7 +3139,7 @@ function bindToday(){
 function hunterPageHtml(){
   const L = Engine.levelInfo();
   const hasTrophies = TROPHY_DEMO || (Gates.state.defeated || []).some(id => Gates.cast(id)?.drop);
-  return `<div class="hunter">${heroHtml(L)}${statsShellHtml()}<p class="sechead">Streak</p>${streakCardHtml()}${armyShellHtml()}${bossShellHtml()}${hasTrophies ? trophyShellHtml() : ""}
+  return `<div class="hunter">${heroHtml(L)}${statsShellHtml()}<p class="sechead">Streak</p>${streakCardHtml()}${armyShellHtml()}<p class="sechead">Inventory</p>${inventoryHtml()}${bossShellHtml()}${hasTrophies ? trophyShellHtml() : ""}
     <p class="sechead">More</p>
     <div class="group">
       <div class="lrow tap" data-go-codex><span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg></span>
@@ -3130,6 +3155,7 @@ function hunterPageHtml(){
    detached container. */
 function bindHunterPage(){
   bindHeroCard();
+  body.querySelectorAll("[data-item]").forEach(el => el.onclick = () => openItem(el.dataset.item));
   body.querySelectorAll(".hm-scroll").forEach(el => el.scrollLeft = el.scrollWidth);
   body.querySelector("[data-go-codex]")?.addEventListener("click", () => { fx("click"); show("codex"); });
   body.querySelector("[data-go-settings]")?.addEventListener("click", () => { fx("click"); show("settings"); });
@@ -3275,7 +3301,7 @@ function react(ev, quiet){
       else { pendingLevel.to = e.to; pendingLevel.points += e.points;
              for (const [s, n] of Object.entries(e.gains || {})) pendingLevel.gains[s] = (pendingLevel.gains[s] || 0) + n; }
     }
-    if (e.type === "daily-clear") next = "clear";
+    if (e.type === "daily-clear") { next = "clear"; dailyDrops(); }
     if (e.type === "level-down") pendingLevel = null;
   }
   if (!next && pendingLevel) next = "levelup";
@@ -3839,6 +3865,7 @@ const onShop = () => pageKey === "shop" && cur === "shop";
 function shopWhy(id){
   const r = Gates.refusal(id); if (!r) return "";
   const it = Gates.catalog(id), s = Gates.state;
+  if (it.kind === "rune" && r === "limit") return `You hold ${Gates.holdOf("rune")} already`;
   if (r === "gold") return `${it.price - s.gold} more gold to go`;
   if (r === "limit") return it.kind === "key" ? "Already bought today" : "Already yours";
   if (it.needs && !s.owned.includes("frame-" + it.needs)) return `Needs the ${Gates.SHOP.FRAMES[it.needs].name} frame first`;
@@ -3888,6 +3915,113 @@ function wearShop(id){
   Gates.equip(it.slot, on ? null : id); fx("click"); publishCard(); rerenderShop();
 }
 function rerenderShop(){ if (onShop()) rerender(); }
+/* ---------- items (docs/15 T08): tools and potions that mean something. Earned, held, used; never XP or progress. ---------- */
+const ITEM_GLYPH = {
+  flask: `<path d="M9.5 3h5M10.5 3v5.2L5.6 16.8A2.8 2.8 0 0 0 8 21h8a2.8 2.8 0 0 0 2.4-4.2l-4.9-8.6V3"/><path d="M12 11.5v4M10 13.5h4"/>`,
+  elixir: `<path d="M9.5 3h5M10.5 3v4.5l-4 7A4 4 0 0 0 9.9 21h4.2a4 4 0 0 0 3.4-6.5l-4-7V3"/><path d="M8 16h8"/>`,
+  box: `<path d="M3.5 8.5 12 4l8.5 4.5v7L12 20l-8.5-4.5z"/><path d="M3.5 8.5 12 13l8.5-4.5M12 13v7"/>`,
+  rune: `<path d="M12 3l7.5 9L12 21 4.5 12z"/><path d="M12 8v8M9.5 10.5h5"/>`,
+  key: `<circle cx="7.5" cy="12" r="3.5"/><path d="M11 12h9.5M17.5 12v3M20.5 12v2.5"/>`,
+  dagger: `<path d="M12 2.5l1.8 11h-3.6z"/><path d="M8.5 13.5h7M12 13.5V21"/>`,
+  fang: `<path d="M7 3.5c.8 5 2.6 9.5 5 16.5 2.4-7 4.2-11.5 5-16.5-3 1.1-7 1.1-10 0z"/>`,
+  orb: `<circle cx="12" cy="12" r="8.5"/><path d="M7.8 9.5c2.4-2.2 6-2.2 8.4 0M8.6 15c2.2 1.6 4.6 1.6 6.8 0"/>`,
+};
+const ITEM_KIND = { potion: "Potion", box: "Box", tool: "Tool", weapon: "Weapon", relic: "Relic" };
+const ITEM_USE = { "potion-heal": "Hold to use", elixir: "Hold to use", box: "Hold to open", "orb-avarice": "Hold to use" };
+/** An item's picture: its glyph always, and the wiki image over it once that loads (window.SKIN_ITEMS, from canon/). */
+function itemArt(id){
+  const it = Gates.ITEM(id), url = (window.SKIN_ITEMS || {})[id];
+  return `<span class="itm-art" aria-hidden="true"><svg viewBox="0 0 24 24">${ITEM_GLYPH[it?.glyph] || ""}</svg>${url ? `<img src="${esc(url)}" alt="" onerror="this.remove()">` : ""}</span>`;
+}
+/** The Inventory on the Hunter page: a row of tiles that peeks past the edge. Locked items are silhouettes. */
+function inventoryHtml(){
+  const s = Gates.state;
+  return `<div class="inv-row">${Gates.ITEMS.map(it => {
+    const n = s.inv[it.id] || 0, worn = s.equipped.weapon === it.id;
+    return `<button type="button" class="inv-tile${n ? "" : " locked"}${worn ? " worn" : ""}" data-item="${it.id}" aria-label="${esc(it.name)}${n ? `, ${n}` : ", not yet earned"}">
+      ${itemArt(it.id)}<b>${n ? esc(it.name) : "Locked"}</b>${n ? `<span class="n">${n}</span>` : ""}</button>`;
+  }).join("")}</div>`;
+}
+function openItem(id){ const it = Gates.ITEM(id); if (it) openInfo({ kind: "item", id, name: it.name }); }
+/** The item info sheet: art, kind, how you earn it, what it does, its limits, and the one action it has. */
+function itemInfoHtml(id){
+  const it = Gates.ITEM(id); if (!it) return "";
+  const s = Gates.state, n = s.inv[id] || 0, worn = s.equipped.weapon === id;
+  const [status, tone] = worn ? ["Worn", "accent"] : n ? [`${n} in the bag`, "ok"] : ["Not yet earned", ""];
+  let act = "", note = null;
+  if (n && it.kind === "weapon") act = `<button type="button" class="item-use" data-equip="${id}">${worn ? "Take off" : "Wear"}</button>`;
+  else if (n && ITEM_USE[id]) act = `<button type="button" class="item-use" data-use="${id}">${ITEM_USE[id]}</button>`;
+  else if (id === "rune") note = ["Use", "Swap one trial on a Gate brief, before you enter it."];
+  else if (id === "key") note = ["Use", "On a Gate brief, once today's Gates are used up."];
+  return infoSheet({
+    art: `<div class="ic-frame">${itemArt(id)}</div>`, kind: ITEM_KIND[it.kind] || "Item", status, tone, lede: it.does,
+    tiles: [icTile("How you earn it", it.earn, true), icTile("Limits", it.limits, true), icTile("In the bag", String(n))],
+    note,
+  }) + (act ? `<div class="ic-act">${act}</div>` : "");
+}
+function bindItemInfo(){
+  body.querySelectorAll("[data-use]").forEach(b => holdButton(b, ITEM_USE[b.dataset.use] || "Hold to use", 800, () => useItemUI(b.dataset.use)));
+  body.querySelectorAll("[data-equip]").forEach(b => b.onclick = () => equipItemUI(b.dataset.equip));
+}
+/** What the Engine must say for an item to apply today: the Healing Potion covers yesterday if it was missed, and the
+ *  Elixir (a sick day) applies only before anything is logged today. */
+function itemContext(){
+  const today = dayKeyAgo(0), y = dayKeyAgo(1), days = Engine.state.days;
+  const dailyStarted = Object.keys(days[today]?.values || {}).length > 0;
+  return {
+    today,
+    // A miss is a day with Daily Quests due that wasn't cleared; a day with nothing due isn't one.
+    missedDay: days[y]?.cleared || !Engine.todaysObjectives(y).length ? null : y,
+    engine: { shield: d => Engine.shieldStreak(d), sick: d => !dailyStarted && Engine.setCondition("reduced", d) },
+    rng: Math.random,
+  };
+}
+const ITEM_REFUSED = {
+  none: "It isn't in your bag.", limit: "Already used in its window.", active: "The Orb is still working.",
+  "no-miss": "No missed day to cover.", kind: "Use it from its own screen.",
+};
+function useItemUI(id){
+  const r = Gates.useItem(id, itemContext());
+  if (!r.ok){
+    fx("glitch");
+    dropNote(id === "elixir" && r.reason === "refused" ? "Use it before you log anything today." : ITEM_REFUSED[r.reason] || "Not now.");
+    return rerender();
+  }
+  fx("check"); publishCard();
+  if (r.shield) dropNote("Your streak is shielded for yesterday.");
+  else if (r.reduced) dropNote("A sick day: today's pot is reduced, with no penalty.");
+  else if (r.boost) dropNote("The next 3 cleared Gates give double gold.");
+  else if (r.box) dropNote(r.box.got === "gold" ? `Box: ${r.box.gold} gold` : `Box: ${r.box.item.n ? r.box.item.name : `${r.box.item.name} (full), so ${r.box.item.gold} gold`}`);
+  rerender();
+}
+function equipItemUI(id){
+  Gates.equipWeapon(Gates.state.equipped.weapon === id ? null : id); fx("click"); rerender();
+}
+/** A short note that doesn't ask for anything (no Undo). */
+function dropNote(msg){
+  document.querySelectorAll(".snack").forEach(el => el.remove()); clearTimeout(snackT);
+  const el = document.createElement("div"); el.className = "snack"; el.setAttribute("role", "status");
+  el.innerHTML = `<span>${esc(msg)}</span>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
+  snackT = setTimeout(() => { el.classList.remove("on"); setTimeout(() => el.remove(), 260); }, 4000);
+}
+/** A cleared Daily Quest day: the item rules run once for the day, and a drop is said out loud. */
+function dailyDrops(){
+  const s = streakStats(), got = Gates.onDailyClear(dayKeyAgo(0), s.current, s.total);
+  if (!got.length) return;
+  publishCard();
+  dropNote("Found: " + got.map(g => g.n ? g.name : `${g.name} (full), ${g.gold} gold`).join(" · "));
+}
+/** The drops on the Gate clear screen: the picture, the name and what it does. */
+function dropsHtml(L){
+  if (!L.items?.length) return "";
+  return `<p class="center dim">[Found]</p><div class="drops">${L.items.map(g => {
+    const it = Gates.ITEM(g.id);
+    return `<div class="drop">${itemArt(g.id)}<span><b>${esc(g.name)}${g.n ? "" : " <em>(full: gold instead)</em>"}</b><small>${esc(it?.does || "")}</small></span></div>`;
+  }).join("")}</div>`;
+}
+
 /** The Undo snackbar: says what was bought, and takes it back for 5 seconds. */
 function snack(msg, undo){
   document.querySelectorAll(".snack").forEach(el => el.remove()); clearTimeout(snackT);
@@ -4188,8 +4322,8 @@ function gclearHtml(){
   return (L.cleared ? `<p class="center">[Dungeon <em>cleared</em>.]</p>`
       : `<p class="center">[${L.timedOut ? "The time ran out before every trial was done." : "You retreated from the Gate."}]</p>`) +
     `<div style="margin:.5em 0">${row("TIME", L.mins + " min")}${row("DAMAGE · " + esc(b.name.toUpperCase()), `<span class="g">−${L.damage}</span>`)}
-      ${row("MANA", L.manaAsked > L.mana ? `<span class="g">+${L.mana}</span> of ${L.manaAsked} (today's extra Mana is full)` : `<span class="g">+${L.mana}</span>`)}${row("GOLD", L.gold ? `<span class="g">+${L.gold}</span>` : "0")}${L.xp ? row("XP", `<span class="g">+${L.xp}</span>`) : ""}</div>` +
-    trials +
+      ${row("MANA", L.manaAsked > L.mana ? `<span class="g">+${L.mana}</span> of ${L.manaAsked} (today's extra Mana is full)` : `<span class="g">+${L.mana}</span>`)}${row("GOLD", L.gold ? `<span class="g">+${L.gold}</span>` : "0")}${L.xp ? row("XP", `<span class="g">+${L.xp}</span>`) : ""}${L.weapon ? row("WEAPON", esc(L.weapon)) : ""}</div>` +
+    trials + dropsHtml(L) +
     (L.cleared ? "" : `<p class="center dim">[Kept: the damage your trials earned, and the Mana. Lost: the clear loot.]</p>`) +
     (L.defeated ? `<p class="center g">[${esc(b.name)} has been defeated.]</p><p class="center">[Acquired: <em>${esc(L.drop)}</em>]</p>` : "") +
     (L.cleared ? comms("choi", "clear") : "");
@@ -4348,6 +4482,7 @@ function infoSheet({ art, kind, status, tone, lede, bar = "", tiles = [], note =
 const icTile = (label, value, wide = false) => `<div class="ic-tile${wide ? " wide" : ""}"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
 function infoHtml(){
   const it = infoItem; if (!it) return "";
+  if (it.kind === "item") return itemInfoHtml(it.id);
   if (it.kind === "stat"){
     const fp = Engine.state.player.freePoints, feeder = statFeederName(it.stat);
     return infoSheet({
