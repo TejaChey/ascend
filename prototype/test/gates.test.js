@@ -460,31 +460,31 @@ const withGold = (gold, extra = {}) => ({ gold, ...extra });
 const noon2 = at(12);
 
 test("buying with too little gold says so, and changes neither the gold nor the inventory", () => {
-  const Gates = load(withGold(59));
+  const Gates = load(withGold(599));
   const before = plain(Gates.state);
   assert.deepEqual(plain(Gates.buy("key", 1, noon2)), { ok: false, reason: "gold" });
-  assert.equal(Gates.state.gold, 59);
+  assert.equal(Gates.state.gold, 599);
   assert.deepEqual(plain(Gates.state), before, "nothing else moved");
 });
 
 test("gold never goes below 0: a purchase of exactly your gold empties the purse", () => {
-  const Gates = load(withGold(60));
+  const Gates = load(withGold(600));
   assert.equal(Gates.buy("key", 1, noon2).ok, true);
   assert.equal(Gates.state.gold, 0);
   assert.equal(Gates.state.inv.key, 1);
 });
 
 test("one Dungeon Key per game day: a second on the same day is refused, the next day is fine", () => {
-  const Gates = load(withGold(500));
+  const Gates = load(withGold(5000));
   assert.equal(Gates.buy("key", 1, noon2).ok, true, "the first");
   assert.deepEqual(plain(Gates.buy("key", 1, at(15))), { ok: false, reason: "limit" }, "the second, same day");
-  assert.equal(Gates.state.gold, 440, "the refused one cost nothing");
+  assert.equal(Gates.state.gold, 4400, "the refused one cost nothing");
   assert.equal(Gates.buy("key", 1, at(12, 0, 29)).ok, true, "the next game day");
   assert.equal(Gates.state.inv.key, 2);
 });
 
 test("a Dungeon Key is used past the daily cap, once a day, and only from the bag", () => {
-  const Gates = load(withGold(200));
+  const Gates = load(withGold(600));
   assert.deepEqual(plain(Gates.useKey(noon2)), { ok: false, reason: "none" }, "no key in the bag");
   Gates.buy("key", 1, noon2);
   assert.deepEqual(plain(Gates.useKey(noon2)), { ok: false, reason: "not-needed" }, "the cap is not reached yet: keep the key");
@@ -496,7 +496,7 @@ test("a Dungeon Key is used past the daily cap, once a day, and only from the ba
 });
 
 test("a sigil can only be forged once your best streak reaches it, and is bought once", () => {
-  const Gates = load(withGold(5000));
+  const Gates = load(withGold(10000));
   let streak = { current: 9, best: 12 };
   Gates.setStreak(() => streak);
   assert.equal(Gates.buy("frame-iron", 1, noon2).ok, true, "Iron at a 7-day best");
@@ -543,35 +543,35 @@ test("a pledge stakes gold on every day left this week, or all but one", () => {
 
 
 test("a title plate needs a title you have earned from a boss drop, and is bought once", () => {
-  const Gates = load(withGold(1000));
+  const Gates = load(withGold(5000));
   assert.deepEqual(plain(Gates.buy("title:Wolf Slayer", 1, noon2)), { ok: false, reason: "locked" }, "not earned yet");
   Gates.claim("raikan");
   assert.deepEqual(plain(Gates.titlesEarned()), ["Wolf Slayer"]);
-  assert.equal(Gates.buy("title:Wolf Slayer", 1, noon2).price, 200);
+  assert.equal(Gates.buy("title:Wolf Slayer", 1, noon2).price, 2000);
   assert.equal(Gates.buy("title:Wolf Slayer", 1, noon2).reason, "limit");
 });
 
 test("the Undo snackbar refunds a purchase exactly: gold and inventory are as they were", () => {
-  const Gates = load(withGold(500));
+  const Gates = load(withGold(5000));
   Gates.buy("frame-iron", 1, noon2);
   const before = plain(Gates.state);
   assert.equal(Gates.buy("key", 1, noon2).ok, true);
-  assert.deepEqual(plain(Gates.unbuy("key", noon2)), { ok: true, price: 60 });
-  assert.deepEqual(plain(Gates.state), before, "the key, its day and the 60 gold are all back");
+  assert.deepEqual(plain(Gates.unbuy("key", noon2)), { ok: true, price: 600 });
+  assert.deepEqual(plain(Gates.state), before, "the key, its day and the 600 gold are all back");
   assert.equal(Gates.buy("key", 1, noon2).ok, true, "and the day's key can be bought again");
 });
 
 test("a purchase that has been used can't be undone", () => {
-  const Gates = load(withGold(200));
+  const Gates = load(withGold(800));
   Gates.buy("key", 1, noon2);
   for (let i = 0; i < 3; i++) Gates.tryEnter("instant", "E", 1, [], noon2);
   Gates.useKey(noon2);
   assert.deepEqual(plain(Gates.unbuy("key", noon2)), { ok: false, reason: "used" }, "the key was used, so it stays spent");
-  assert.equal(Gates.state.gold, 140);
+  assert.equal(Gates.state.gold, 200);
 });
 
 test("a Rune Stone swaps one trial for another Daily Quest, once per Gate, and is spent when the Gate starts", () => {
-  const Gates = load(withGold(100));
+  const Gates = load(withGold(300));
   Gates.buy("rune", 1, noon2);
   const sources = [pushups, reading, stretch];          // C rank: 2 trials, the two best by effort are reading (4) and push-ups (3)
   const plan = Gates.buildTrials("C", sources);
@@ -587,7 +587,7 @@ test("a Rune Stone swaps one trial for another Daily Quest, once per Gate, and i
 });
 
 test("a Rune Stone swap that is cancelled gives the stone back; a swap needs a quest that isn't already a trial", () => {
-  const Gates = load(withGold(100));
+  const Gates = load(withGold(300));
   Gates.buy("rune", 1, noon2);
   const sources = [pushups, reading, stretch];
   assert.deepEqual(plain(Gates.useRune(0, "pu", sources, "C")), { ok: false, reason: "invalid" }, "already a trial");
@@ -602,7 +602,7 @@ test("a Rune Stone swap that is cancelled gives the stone back; a swap needs a q
 });
 
 test("equipping: only what you own goes on its slot, and taking it off leaves the rest", () => {
-  const Gates = load(withGold(1000));
+  const Gates = load(withGold(2000));
   Gates.buy("frame-iron", 1, noon2);
   assert.equal(Gates.equip("frame", "frame-gold"), false, "not owned");
   assert.equal(Gates.equip("frame", "frame-iron"), true);
@@ -617,7 +617,7 @@ test("an old save with no shop fields loads with an empty bag, no cosmetics and 
   assert.deepEqual(plain(Gates.state.inv), Object.fromEntries(Gates.ITEMS.map(i => [i.id, 0])), "every item starts at zero");
   assert.deepEqual(plain(Gates.state.owned), []);
   assert.deepEqual(plain(Gates.state.equipped), { frame: null, title: null, portal: null, weapon: null });
-  assert.equal(Gates.buy("key", 1, noon2).ok, true, "and the shop works from it");
+  assert.deepEqual(plain(Gates.buy("key", 1, noon2)), { ok: false, reason: "gold" }, "and the shop works from it: 75 is not enough for a 600-gold key");
 });
 
 test("the Shop never sells progress: no XP, level, shadow, boss or penalty item exists", () => {

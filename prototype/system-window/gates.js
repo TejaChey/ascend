@@ -464,11 +464,11 @@ const Gates = (() => {
   }
 
   /* ---------- the Shop: gold buys convenience and looks, never progress (docs/15 T07) ---------- */
-  const KEY_PRICE = 60, RUNE_PRICE = 25, TITLE_PRICE = 200, PORTAL_PRICE = 100;
+  const KEY_PRICE = 600, RUNE_PRICE = 250, TITLE_PRICE = 2000, PORTAL_PRICE = 1000;   // expensive on purpose: gold is slow
   /* Sigils: the mark by your name in every Guild. You can only forge one once your best streak has reached it, and it
      shows cracked to everyone while your current streak is below it, until you build the streak back. */
-  const FRAMES = { iron: { name: "Iron Sigil", price: 150, streak: 7 }, gold: { name: "Gold Sigil", price: 400, streak: 30 },
-                   monarch: { name: "Monarch Sigil", price: 1200, streak: 100 } };
+  const FRAMES = { iron: { name: "Iron Sigil", price: 1500, streak: 7 }, gold: { name: "Gold Sigil", price: 4000, streak: 30 },
+                   monarch: { name: "Monarch Sigil", price: 12000, streak: 100 } };
   let streakOf = () => ({ current: Infinity, best: Infinity });   // the page passes the real streak (setStreak); tests see all open
   const setStreak = fn => { if (typeof fn === "function") streakOf = fn; };
   /** Is a worn sigil whole? Only while your current streak is at its length. */

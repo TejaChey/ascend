@@ -4641,8 +4641,7 @@ function shopEffect(id){
   return "A title under your name.";
 }
 function shopArt(id){
-  if (id === "key") return shopPic("key", SHOP_ICON.key);
-  if (id === "rune") return shopPic("rune", SHOP_ICON.rune);
+  if (id === "key" || id === "rune") return itemArt(id);   // the same picture frame as the items in the Inventory
   const f = /^frame-(\w+)$/.exec(id);
   if (f) return `<i class="sigil" style="--sg:${SIGIL_RGB[f[1]]};width:44px;height:52px;margin:0"></i>`;
   return SHOP_ICON.title;
