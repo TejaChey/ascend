@@ -739,20 +739,46 @@ body.app #page .bg{animation:none}
    corner brackets; the System speaks in brackets; the XP gauge is segmented like a status bar. The entrance plays once per
    visit to the page (heroPlayed); the card is still otherwise. --hp is the guild's colour (blue without one). */
 #pgBody .hunter-card{position:relative;border-radius:20px;padding:20px 16px 22px;margin:0;z-index:1;
-  background:#0c121d;border:1px solid rgba(255,255,255,.08);animation:gaEnter .6s var(--ease) backwards}
+  background:#04101f;border:1px solid rgba(100,210,255,.5);animation:gaEnter .6s var(--ease) backwards}
+/* The PLAYER status window (docs/15 T15): navy glass, a cyan hairline and corner brackets at 6px in. */
+#pgBody .hunter-card::before{content:"";position:absolute;inset:6px;pointer-events:none;
+  background:
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left top/16px 1.5px no-repeat,
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left top/1.5px 16px no-repeat,
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right top/16px 1.5px no-repeat,
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right top/1.5px 16px no-repeat,
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left bottom/16px 1.5px no-repeat,
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left bottom/1.5px 16px no-repeat,
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right bottom/16px 1.5px no-repeat,
+    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right bottom/1.5px 16px no-repeat}
+/* The header row: the (!) box and the bordered PLAYER box, as the System's notification header (T12). */
+#pgBody .hp-bar{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+#pgBody .hp-ico{flex:none;width:36px;height:36px;display:grid;place-items:center;border:1.5px solid rgba(155,231,255,.9);
+  font:600 18px/1 var(--display);color:#dff6ff;box-shadow:0 0 12px rgba(80,210,255,.7),inset 0 0 10px rgba(80,210,255,.25)}
+#pgBody .hp-box{padding:6px 14px;font:600 15px/20px var(--display);letter-spacing:.12em;text-transform:uppercase;color:#dff6ff;
+  border:1px solid rgba(155,231,255,.6);box-shadow:0 0 6px rgba(80,210,255,.35),inset 0 0 12px rgba(80,210,255,.12);
+  text-shadow:0 0 6px rgba(120,230,255,.95),0 0 14px rgba(40,190,255,.6)}
+/* Monarch's slow light sweep: a band of light that crosses the card, transform only, off under reduced motion. */
+#pgBody .hp-sweep{display:none;position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+#pgBody .hunter-card[data-frame="monarch"] .hp-sweep{display:block}
+#pgBody .hp-sweep::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;
+  background:linear-gradient(90deg,rgba(199,167,255,0),rgba(199,167,255,.16),rgba(199,167,255,0));
+  transform:translateX(-120%);animation:hpSweep 7s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes hpSweep{to{transform:translateX(320%)}}
+@media (prefers-reduced-motion:reduce){#pgBody .hp-sweep::after{animation:none;transform:none;opacity:0}}
 #pgBody .hp-stage{position:relative;margin:0 0 24px}
 #pgBody .hp-head{display:flex;align-items:center;gap:16px}
 #pgBody .hp-crest{position:relative;flex:none;width:96px;height:96px;display:grid;place-items:center}
 #pgBody .hp-crest::before,#pgBody .hp-crest::after{content:"";position:absolute;width:14px;height:14px;border:0 solid rgb(var(--hp));pointer-events:none}
 #pgBody .hp-crest::before{top:0;left:0;border-top-width:2px;border-left-width:2px}
 #pgBody .hp-crest::after{right:0;bottom:0;border-right-width:2px;border-bottom-width:2px}
-#pgBody .hp-crest .form.big{position:relative;width:84px;height:84px;border-radius:50%;box-shadow:none}
+#pgBody .hp-crest .form.big{position:relative;width:84px;height:84px;border-radius:12px;box-shadow:0 0 0 1px rgba(100,210,255,.6)}
 #pgBody .hp-lv{position:absolute;right:-10px;top:-8px;z-index:2;width:40px;height:44px;display:grid;place-items:center;
   background:rgb(var(--hp));clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 #pgBody .hp-lv b{font:500 17px/1 var(--display);color:#06101f;font-variant-numeric:tabular-nums}
 #pgBody .hp-id{flex:1;min-width:0}
 #pgBody .hp-plate{font:400 14px/20px var(--digits);color:var(--label2);font-variant-numeric:tabular-nums}
-#pgBody .hp-name{margin:2px 0 4px;font:500 26px/30px var(--display);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgBody .hp-name{margin:2px 0 4px;font:600 24px/30px var(--display);text-transform:uppercase;letter-spacing:.04em;color:#f1e9da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pgBody .hp-title{font:400 15px/20px var(--text);color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pgBody .hp-sys{margin:16px 0 0;font:400 14px/22px var(--text);color:var(--label2)}
 #pgBody .hp-xp{margin-top:16px}
@@ -785,6 +811,8 @@ body.app #page .bg{animation:none}
 #pgBody .hp-ic svg{display:block;width:18px;height:18px;fill:none;stroke:var(--label2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 #pgBody .hp-stat b{font:500 22px/26px var(--display);color:var(--label);font-variant-numeric:tabular-nums}
 #pgBody .hp-stat small{font:400 12px/16px var(--text);color:var(--label2)}
+/* At 360 px the portrait window sits above the details, not beside them (docs/15 T15). */
+@media (max-width:380px){#pgBody .hp-head{flex-direction:column;align-items:flex-start;gap:14px}}
 
 /* The entrance, only while the card has .hp-play. Each one starts from its hidden state and settles into the base style,
    so nothing stays animated: the :active press and the rest of the card work as normal after it has played. */
@@ -2617,7 +2645,7 @@ function bindHeroCard(){
 let heroPlayed = false;   // true once the entrance has played for this visit to the Hunter page
 function heroHtml(L){
   const i = formIndex(L.level), f = FORMS[i], next = FORMS[i + 1];
-  const tint = GCOL.blue;   // the card keeps the app's blue; the guild's colour lives in its crest
+  const tint = GCOL.cyan;   // the System's cyan (docs/15 T15): the brackets, the gauge and the level badge; the guild's colour lives in its crest
   const pct = L.need ? Math.min(100, L.into / L.need * 100) : 100;
   const defeated = Gates.state.defeated || [];
   const shadows = Gates.CAST.filter(c => c.kind === "shadow" && (SHADOW_DEMO || known(c))).length;
@@ -2631,6 +2659,8 @@ function heroHtml(L){
   const segs = Array.from({ length: 20 }, (_, k) => `<i style="--k:${k};--f:${Math.max(0, Math.min(1, pct / 5 - k)).toFixed(3)}"><b></b></i>`).join("");
   return `<div class="hp-stage" style="--hp:${tint}">
   <section class="hunter-card${play ? " hp-play" : ""}"${wornFrame() ? ` data-frame="${wornFrame()}"` : ""}>
+      <i class="hp-sweep" aria-hidden="true"></i>
+      <div class="hp-bar"><span class="hp-ico" aria-hidden="true">!</span><span class="hp-box">PLAYER</span></div>
       <div class="hp-head">
         <div class="hp-crest">
           ${formPic(i, "big hp-form")}
@@ -3080,24 +3110,33 @@ function loadArt(c){
 // The browser build has no phone bridges, so it is the only place previews run.
 const BROWSER_PREVIEW = !window.System;
 const SHADOW_DEMO = BROWSER_PREVIEW;
-const SHADOW_MESH = {
-  boss: ["#140a28", "#241240", "#3c1d66", "#6a3bc9", "#b98bff", "#0a0518"],
-  mid: ["#06161c", "#0b2a33", "#134a57", "#1f7a8a", "#7fd1df", "#031016"],
-  low: ["#15171f", "#1b1e28", "#20232d", "#262933", "#2d303a", "#0e0f14"],
-};
 const SHADOW_GLOW = { boss: `rgb(${HC_SHADOW_RGB})`, mid: `rgb(${GCOL.cyan})`, low: "rgb(120,120,128)" };
+/* Card faces (docs/15 T15): black ground, the smoke at the bottom in the frame's colour. */
+const ARMY_MESH = ["#07050d", "#0a0616", "#120a26", "#1f1040", "#4a2a98", "#9a6bff"];
+const ARMY_LOCKED_MESH = ["#08080c", "#0b0b11", "#10101a", "#14141f", "#1c1c2c", "#24243a"];
+// The crimson gate ground (bosses) and the gold one (trophies).
+const GATE_MESH = ["#08030a", "#12050a", "#220709", "#3d0a10", "#6e1019", "#b3142f"];
+const TROPHY_MESH = ["#0a0802", "#16120a", "#2a2010", "#4a3812", "#7a5c1c", "#c99a34"];
+/* The card faces wait for the bundled Cinzel and Jost before a carousel paints its text (the canvas can't use them
+   until they load). A slow load gives up after 1.5 s and paints with the fallback face. */
+const cardFontsReady = () => Promise.race([
+  Promise.all([document.fonts?.load?.('700 20px "Cinzel"'), document.fonts?.load?.('300 20px "Jost"')]).catch(() => {}),
+  new Promise(r => setTimeout(r, 1500)),
+]);
 async function armyWarpCards(){
+  await cardFontsReady();
   const sh = Gates.CAST.filter(c => c.kind === "shadow" && (SHADOW_DEMO || known(c)));
   const locked = Math.max(0, 4 - sh.length);
   const real = await Promise.all(sh.map(async c => ({
     title: c.name, footer: c.tier === "boss" ? c.represents : c.tier === "mid" ? "Mid-tier" : "Low-tier", image: await loadArt(c), info: { kind: "shadow", id: c.id, name: c.name },
-    mesh: SHADOW_MESH[c.tier || "boss"], glow: SHADOW_GLOW[c.tier || "boss"],
+    frame: "shadow", tier: c.tier === "boss" ? "III" : c.tier === "mid" ? "II" : "I",
+    mesh: ARMY_MESH, glow: SHADOW_GLOW[c.tier || "boss"],
   })));
   // The next shadows still sealed, by level: each locked card says its level and what unlocks it (docs/15 T06).
   const next = Gates.CAST.filter(c => c.kind === "shadow" && !known(c)).sort((a, b) => (a.level || 0) - (b.level || 0));
   const lockedCards = Array.from({ length: locked }).map((_, i) => ({
-    title: "Locked", footer: next[i] ? `Level ${next[i].level || 1} · ${next[i].unlock}` : "Defeat a boss to extract it",
-    mesh: ["#15171f", "#1b1e28", "#20232d", "#262933", "#2d303a", "#0e0f14"], glow: "rgb(120,120,128)",
+    title: "Locked", tag: next[i] ? `Level ${next[i].level || 1}` : "", footer: next[i] ? next[i].unlock : "Defeat a boss to extract it",
+    frame: "shadow", locked: true, mesh: ARMY_LOCKED_MESH, glow: "rgb(120,120,128)",
   }));
   return [...real, ...lockedCards];
 }
@@ -3108,16 +3147,12 @@ function armyShellHtml(){
 /* Stats as a Warp Carousel strip (the ask: "all in cards you can scroll horizontally"): one card per
    stat, its own mesh colour, a numeral and an under-numeral graphic. +/- sit on the card itself and
    spend/refund a free point (Engine.allocate/deallocate) instead of a hidden tap gesture. */
-const STAT_RGB = { STR: GCOL.red, VIT: GCOL.green, AGI: GCOL.cyan, INT: GCOL.violet, SEN: GCOL.gold };
-const STAT_MESH = {
-  STR: ["#3a0a05", "#6e1708", "#b8320a", "#ff5a1f", "#ffb23a", "#2a0502"],
-  VIT: ["#04210f", "#0a3d1d", "#136b33", "#28a855", "#8fe6a8", "#02140a"],
-  AGI: ["#021826", "#033246", "#0a5872", "#19a6c9", "#9fe9fb", "#010d14"],
-  INT: ["#1a0b2e", "#301253", "#5a1f91", "#9450e0", "#dcb8ff", "#0f0518"],
-  SEN: ["#2a1d02", "#4d3604", "#7a580a", "#c99a1c", "#ffe08a", "#160e01"],
-};
-const STAT_NUMERAL = { STR: ["#ff7a45", "#ffd3a0"], VIT: ["#36d873", "#c8ffd9"], AGI: ["#3fd0ff", "#d8f8ff"],
-  INT: ["#b57bff", "#ecd9ff"], SEN: ["#ffcf5c", "#fff3d0"] };
+/* Stat colours (docs/15 T15): the numeral, the glow and the corner bleed. The glass itself is the same navy for all five. */
+const STAT_RGB = { STR: "232,23,60", VIT: "48,209,88", AGI: "100,210,255", INT: "154,107,255", SEN: "255,196,70" };
+const NAVY_MESH = ["#04101f", "#06182d", "#071f38", "#082544", "#05162a", "#020a16"];
+const STAT_MESH = { STR: NAVY_MESH, VIT: NAVY_MESH, AGI: NAVY_MESH, INT: NAVY_MESH, SEN: NAVY_MESH };
+const STAT_NUMERAL = { STR: ["#e8173c", "#ff8aa0"], VIT: ["#30d158", "#b7f5cb"], AGI: ["#64d2ff", "#d6f4ff"],
+  INT: ["#9a6bff", "#dccbff"], SEN: ["#ffc446", "#fff0c4"] };
 /** The growth from clearing quests is already automatic (Engine.award() spends each task's own
  * statMap weights into its stats the moment it's logged — see engine.js log()/award()); the only
  * manual part is the free-point bonus from levelling up, which this card's +/- spends. The footer
@@ -3132,7 +3167,7 @@ function statWarpCard(s){
   const v = Engine.displayStat(s);
   const feeder = statFeederName(s);
   return {
-    title: cap(Engine.STAT_NAMES[s]), value: String(v), unit: "", info: { kind: "stat", stat: s, name: cap(Engine.STAT_NAMES[s]) },
+    title: cap(Engine.STAT_NAMES[s]), tag: s, frame: "system", value: String(v), unit: "", info: { kind: "stat", stat: s, name: cap(Engine.STAT_NAMES[s]) },
     footer: feeder ? `Fed by ${feeder}`.slice(0, 26) : "Add a quest to grow it",
     mesh: STAT_MESH[s], numeral: STAT_NUMERAL[s], accent: STAT_NUMERAL[s][0],
     glow: `rgb(${STAT_RGB[s]})`,
@@ -3147,19 +3182,21 @@ function statsShellHtml(){
 /* Bosses as a Warp Carousel strip: the ladder in story order, defeated bosses and the one now up
    (known() already admits exactly those). Each card shows the boss's own portrait and either its
    defeat or the HP still left to take. */
-const BOSS_MESH = ["#02081c", "#06194a", "#0c3180", "#1f6ae0", "#8cc2ff", "#01040d"];
 // Browser preview only: the whole boss ladder. Phones show the defeated ones and the next up.
 const BOSS_DEMO = BROWSER_PREVIEW;
 async function bossWarpCards(){
+  await cardFontsReady();
   const ladder = Gates.CAST.filter(c => c.kind === "boss" && c.order && (BOSS_DEMO || known(c))).sort((a, b) => a.order - b.order);
   const cards = await Promise.all(ladder.map(async c => {
     const dead = Gates.state.defeated.includes(c.id);
+    // The HP line along the bottom edge: full while the boss stands, empty once it's defeated.
+    const hp = dead ? 0 : c.hp ? Gates.bossHp(c) / c.hp : 1;
     return { title: c.name, footer: dead ? "Defeated" : `${Gates.bossHp(c)} / ${c.hp} HP left`, image: await loadArt(c), info: { kind: "boss", id: c.id, name: c.name },
-      mesh: BOSS_MESH, glow: `rgb(${GCOL.blue})` };
+      frame: "gate", hp, mesh: GATE_MESH, glow: `rgb(${GCOL.blue})` };
   }));
   // The next boss your level hasn't reached: a locked card with its level and what it takes (docs/15 T06).
   const ahead = Gates.bossAhead();
-  if (ahead && !known(ahead)) cards.push({ title: "Locked", footer: `Level ${ahead.level} · ${ahead.metric}`, mesh: BOSS_MESH, glow: `rgb(${GCOL.blue})` });
+  if (ahead && !known(ahead)) cards.push({ title: "Locked", tag: `Level ${ahead.level}`, footer: ahead.metric, frame: "gate", locked: true, mesh: GATE_MESH, glow: `rgb(${GCOL.blue})` });
   return cards;
 }
 function bossShellHtml(){
@@ -3172,11 +3209,12 @@ function bossShellHtml(){
 // Browser preview only: every boss reward and the Trophies strip. Phones show the real kills.
 const TROPHY_DEMO = BROWSER_PREVIEW;
 async function trophyWarpCards(){
+  await cardFontsReady();
   const ids = TROPHY_DEMO ? Gates.CAST.filter(c => c.kind === "boss").map(c => c.id) : (Gates.state.defeated || []);
   const drops = ids.map(id => ({ c: Gates.cast(id), drop: Gates.cast(id)?.drop })).filter(x => x.c && x.drop);
   return Promise.all(drops.map(async ({ c, drop }) => ({
     title: drop.split(" · ")[0].replace(/ \(.*\)$/, ""), footer: `From ${c.name}`, image: await loadArt(c), info: { kind: "boss", id: c.id, name: c.name },
-    mesh: ["#3a0508", "#59090d", "#7a1013", "#b8201c", "#ff6a4c", "#1c0304"], glow: `rgb(${HC_TROPHY_RGB})`,
+    frame: "trophy", mesh: TROPHY_MESH, glow: `rgb(${HC_TROPHY_RGB})`,
   })));
 }
 function trophyShellHtml(){
@@ -3720,7 +3758,8 @@ function bindHunterPage(){
     if (el && typeof WarpCarousel !== "undefined") carouselHandle.push(WarpCarousel.mount(el, opts));
   };
   const statCards = statWarpCards();
-  setTimeout(() => mountIfCurrent("statsWarp", {
+  // The stat card waits for the card faces too (cardFontsReady), as the Army, Boss and Trophy strips do.
+  cardFontsReady().then(() => setTimeout(() => mountIfCurrent("statsWarp", {
     cards: statCards, onTap: i => openInfo(statCards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, ambient: false, halo: false, spread: 0.85, adjustable: true,
     // Repaint just the one card that changed (setCardData) instead of rerender()'s full page
     // teardown/remount — that kept recreating all three WebGL contexts and resetting drag position
@@ -3732,7 +3771,7 @@ function bindHunterPage(){
       carouselHandle[0]?.setCardData(i, statWarpCard(s));
       const head = document.getElementById("statsHead"); if (head) head.textContent = statsHeadText();
     },
-  }), 40);
+  }), 40));
   // Each carousel creates its own WebGL context, which is the slow part of entering this page. They mount one after
   // another, a frame apart, so no single frame has to build all of them (the frame that did was over 100 ms).
   // A carousel mounts once it scrolls near the screen, so entering the page only builds the one you can see.

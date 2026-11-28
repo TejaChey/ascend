@@ -267,6 +267,152 @@ function sizeForCap(ctx, weight, family, cap, sample = "0"){
   return (cap / asc) * 100;
 }
 
+/* Hunter card faces (docs/15 T15). A card's `frame` picks its ornaments: "system" (navy glass, cyan corner brackets,
+   a header box), "shadow" (violet), "gate" (crimson), "trophy" (gold). Titles are Cinzel caps once the face has loaded
+   (index.html waits for it before a carousel mounts), Jost otherwise. Cards are drawn in card units (256 x 320). */
+const JOST = '"Jost", "Helvetica Neue", Arial, sans-serif';
+const CINZEL = '"Cinzel", "Jost", serif';
+const FRAME_RGB = { system: "100,210,255", shadow: "154,107,255", gate: "232,23,60", trophy: "255,196,70" };
+const BONE = [241, 233, 218];
+
+function titleFace(){
+  try {
+    return typeof document !== "undefined" && document.fonts && !document.fonts.check('700 20px "Cinzel"') ? JOST : CINZEL;
+  } catch { return JOST; }
+}
+
+/* The stat's colour bleeding in from the bottom-right corner, dark (25%), over the navy glass. */
+function paintGlass(ctx, w, h, card){
+  const c = parseColor(card.glow || "#64d2ff");
+  const g = ctx.createRadialGradient(w, h, 0, w, h, w * 0.95);
+  g.addColorStop(0, rgba(c, 0.25));
+  g.addColorStop(1, rgba(c, 0));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+}
+
+/* L-shaped corner brackets on a rectangle. */
+function brackets(ctx, x0, y0, x1, y1, len){
+  ctx.beginPath();
+  ctx.moveTo(x0, y0 + len); ctx.lineTo(x0, y0); ctx.lineTo(x0 + len, y0);
+  ctx.moveTo(x1 - len, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + len);
+  ctx.moveTo(x1, y1 - len); ctx.lineTo(x1, y1); ctx.lineTo(x1 - len, y1);
+  ctx.moveTo(x0 + len, y1); ctx.lineTo(x0, y1); ctx.lineTo(x0, y1 - len);
+  ctx.stroke();
+}
+
+/* The header box: the stat's abbreviation, or "Level N" on a locked card. */
+function headerBox(ctx, card, x, rgb){
+  if (!card.tag) return;
+  const text = String(card.tag).toUpperCase();
+  ctx.font = fontStr(600, 11, CINZEL);
+  const bw = ctx.measureText(text).width + 20;
+  ctx.fillStyle = `rgba(${rgb}, 0.1)`;
+  ctx.fillRect(x, 18, bw, 22);
+  ctx.strokeStyle = `rgba(${rgb}, 0.8)`;
+  ctx.lineWidth = 0.8;
+  ctx.strokeRect(x + 0.5, 18.5, bw - 1, 21);
+  ctx.fillStyle = rgba(BONE, 0.96);
+  ctx.textAlign = "center";
+  ctx.fillText(text, x + bw / 2, 33);
+  ctx.textAlign = "left";
+}
+
+function systemFrame(ctx, card){
+  ctx.strokeStyle = `rgba(${FRAME_RGB.system}, 0.5)`;
+  ctx.lineWidth = 0.8;
+  ctx.strokeRect(6.5, 6.5, 243, 307);
+  ctx.strokeStyle = `rgba(${FRAME_RGB.system}, 0.95)`;
+  ctx.lineWidth = 1.6;
+  brackets(ctx, 3, 3, 253, 317, 16);
+  headerBox(ctx, card, 17, FRAME_RGB.system);
+}
+
+/* The Gate frame: a double border, arcs in the inner corners, a shield with the tier (army) or a diamond,
+   and an HP line along the bottom edge for bosses (card.hp, 0 to 1). */
+function gateFrame(ctx, card, rgb){
+  ctx.strokeStyle = `rgba(${rgb}, 1)`;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.roundRect(5, 5, 246, 310, 14); ctx.stroke();
+  ctx.strokeStyle = `rgba(${rgb}, 0.45)`;
+  ctx.lineWidth = 0.7;
+  ctx.beginPath(); ctx.roundRect(10.5, 10.5, 235, 299, 10); ctx.stroke();
+  ctx.strokeStyle = `rgba(${rgb}, 1)`;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(20, 20, 9, Math.PI, Math.PI * 1.5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(236, 20, 9, Math.PI * 1.5, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(236, 300, 9, 0, Math.PI * 0.5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(20, 300, 9, Math.PI * 0.5, Math.PI); ctx.stroke();
+  if (card.tier) {
+    ctx.beginPath();
+    ctx.moveTo(115, 4); ctx.lineTo(141, 4); ctx.lineTo(141, 18);
+    ctx.quadraticCurveTo(141, 30, 128, 37); ctx.quadraticCurveTo(115, 30, 115, 18);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(8, 6, 16, 0.92)";
+    ctx.fill();
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = rgba(BONE, 0.96);
+    ctx.font = fontStr(700, 11, CINZEL);
+    ctx.textAlign = "center";
+    ctx.fillText(card.tier, 128, 23);
+    ctx.textAlign = "left";
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(128, 7); ctx.lineTo(135, 14); ctx.lineTo(128, 21); ctx.lineTo(121, 14);
+    ctx.closePath();
+    ctx.fillStyle = `rgba(${rgb}, 1)`;
+    ctx.fill();
+  }
+  if (typeof card.hp === "number") {
+    const hp = Math.max(0, Math.min(1, card.hp));
+    ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+    ctx.fillRect(22, 303, 212, 2.5);
+    ctx.fillStyle = `rgba(${rgb}, 1)`;
+    ctx.fillRect(22, 303, 212 * hp, 2.5);
+  }
+  headerBox(ctx, card, 34, rgb);
+}
+
+/* A locked card's art: a plain silhouette, drawn under the frame at 35%. */
+function silhouette(ctx){
+  ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+  ctx.beginPath(); ctx.arc(128, 128, 24, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(128, 206, 58, 52, 0, Math.PI, Math.PI * 2); ctx.fill();
+}
+
+/* Draws the frame for a card. Expects the card-unit transform (k) to be set. */
+function drawFrame(ctx, card){
+  const f = card.frame;
+  if (!f) return;
+  ctx.save();
+  if (card.locked) {
+    ctx.globalAlpha = 0.35;
+    if (!card.image) silhouette(ctx);
+  }
+  if (f === "system") systemFrame(ctx, card);
+  else gateFrame(ctx, card, FRAME_RGB[f] || FRAME_RGB.gate);
+  ctx.restore();
+}
+
+/* The footer, wrapped onto up to two lines so a long drop or "represents" string isn't cut off. */
+function drawFooter(ctx, text, y){
+  if (!text) return;
+  const fp = sizeForCap(ctx, 300, JOST, 11, "H");
+  ctx.font = fontStr(300, fp, JOST);
+  ctx.fillStyle = rgba(BONE, 0.78);
+  const words = String(text).split(" ");
+  let line = "";
+  const out = [];
+  for (const word of words) {
+    const t = line ? line + " " + word : word;
+    if (ctx.measureText(t).width > CW - 34 && line) { out.push(line); line = word; }
+    else line = t;
+  }
+  out.push(line);
+  out.slice(0, 2).forEach((ln, i) => ctx.fillText(ln, 17, y + i * 14));
+}
+
 function paintCard(cv, card, family){
   const w = cv.width;
   const h = cv.height;
@@ -276,6 +422,8 @@ function paintCard(cv, card, family){
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, w, h);
   paintMesh(ctx, w, h, card.mesh);
+  if (card.frame === "system") paintGlass(ctx, w, h, card);
+  if (card.frame) family = JOST;
 
   // Portrait mode (Shadow Army / Trophies): a photo fills the card, same frame and type as the
   // numeral cards so the three strips read as one system, just with an image instead of a stat.
@@ -296,22 +444,12 @@ function paintCard(cv, card, family){
     ctx.fillRect(0, 0, w, h);
     ctx.setTransform(k, 0, 0, k, 0, 0);
     ctx.textBaseline = "alphabetic";
-    const white = [255, 255, 255];
-    const nm = sizeForCap(ctx, 600, family, 17, "H");
-    ctx.font = fontStr(600, nm, family);
-    ctx.fillStyle = rgba(white, 0.96);
-    ctx.fillText(card.title || "", 17, 260);
-    if (card.footer){
-      const fp = sizeForCap(ctx, 300, family, 11, "H");
-      ctx.font = fontStr(300, fp, family);
-      ctx.fillStyle = rgba(white, 0.78);
-      // wrap the footer onto up to two lines so a long drop/represents string isn't cut off
-      const words = card.footer.split(" "); let line = "", ly = 280, lines2 = [];
-      for (const word of words){ const t = line ? line + " " + word : word;
-        if (ctx.measureText(t).width > CW - 34 && line){ lines2.push(line); line = word; } else line = t; }
-      lines2.push(line);
-      lines2.slice(0, 2).forEach((ln, i) => ctx.fillText(ln, 17, ly + i * 14));
-    }
+    drawFrame(ctx, card);
+    const tp = sizeForCap(ctx, 700, titleFace(), 15, "H");
+    ctx.font = fontStr(700, tp, titleFace());
+    ctx.fillStyle = rgba(BONE, 0.96);
+    ctx.fillText(String(card.title || "").toUpperCase(), 17, 262);
+    drawFooter(ctx, card.footer, 282);
     return;
   }
 
@@ -319,19 +457,16 @@ function paintCard(cv, card, family){
   ctx.textBaseline = "alphabetic";
   const white = [255, 255, 255];
   const accent = parseColor(card.accent || "#ffffff");
+  drawFrame(ctx, card);
 
-  // title (the stat name, large) and footer
-  const titlePx = sizeForCap(ctx, 600, family, 17, "H");
-  ctx.font = fontStr(600, titlePx, family);
-  ctx.fillStyle = rgba(white, 0.96);
+  // title (the stat name, Cinzel caps in bone) and footer
+  const face = titleFace();
+  const titlePx = sizeForCap(ctx, 700, face, 15, "H");
+  ctx.font = fontStr(700, titlePx, face);
+  ctx.fillStyle = rgba(BONE, 0.96);
   const lines = (card.title || "").split("\n");
-  lines.slice(0, 2).forEach((ln, i) => ctx.fillText(ln, 17, 50 + i * 22));
-  if (card.footer) {
-    const footPx = sizeForCap(ctx, 300, family, 11, "H");
-    ctx.font = fontStr(300, footPx, family);
-    ctx.fillStyle = rgba(white, 0.88);
-    ctx.fillText(card.footer, 17, 295);
-  }
+  lines.slice(0, 2).forEach((ln, i) => ctx.fillText(ln.toUpperCase(), 17, 72 + i * 20));
+  drawFooter(ctx, card.footer, 282);
 
   // numeral
   const big = sizeForCap(ctx, 300, family, 40);
@@ -457,8 +592,8 @@ function paintCard(cv, card, family){
   }
 
   ctx.save();
-  ctx.shadowColor = rgba(n1, 0.35);
-  ctx.shadowBlur = 10 * k;
+  ctx.shadowColor = card.frame === "system" ? rgba(n0, 0.6) : rgba(n1, 0.35);
+  ctx.shadowBlur = (card.frame === "system" ? 16 : 10) * k;
   ctx.font = fontStr(300, big, family);
   ctx.fillStyle = grad;
   ctx.fillText(value, x0, 181);
