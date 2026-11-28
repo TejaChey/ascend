@@ -17,6 +17,13 @@ import org.json.JSONObject
  */
 class SetupBridge(private val activity: Activity) {
 
+    companion object {
+        /** Request code for the "Save to" screen of an export; MainActivity.onActivityResult writes the file. */
+        const val REQ_SAVE_BACKUP = 41
+        /** The backup JSON waiting for the "Save to" screen to return a location. */
+        @Volatile var pendingBackup: String? = null
+    }
+
     /** Which permissions are granted, as JSON, plus the brand (for the autostart step). */
     @JavascriptInterface fun status(): String = JSONObject()
         .put("overlay", Permissions.overlay(activity))
@@ -51,6 +58,14 @@ class SetupBridge(private val activity: Activity) {
 
     /** Start the Watcher (the part that sees your apps and shows windows over them). */
     @JavascriptInterface fun start() = WatcherService.start(activity)
+
+    /** Export: the page hands over the backup JSON; the system "Save to" screen lets the user pick where. */
+    @JavascriptInterface fun saveBackup(json: String, fileName: String) = activity.runOnUiThread {
+        pendingBackup = json
+        activity.startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
+            .putExtra(Intent.EXTRA_TITLE, fileName), REQ_SAVE_BACKUP)
+    }
 
     /** Share a diagnostic report (the app and phone, the permissions, the debug log) through the share sheet. */
     @JavascriptInterface fun shareLog() = activity.runOnUiThread {

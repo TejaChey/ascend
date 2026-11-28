@@ -6,8 +6,11 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import android.view.ViewGroup
@@ -29,9 +32,14 @@ class MainActivity : Activity() {
         const val EXTRA_FULL = "full"
         /** Open straight onto a page, e.g. "lantern" from the overlay's Open Ascend route. */
         const val EXTRA_PAGE = "page"
+        /** Request code for the file picker opened by the page's import button. */
+        const val REQ_PICK_FILE = 42
     }
 
     private var web: WebView? = null
+
+    /** The page's pending file-picker callback (Settings → Import); always answered, or the input stops working. */
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     private lateinit var status: TextView
 
@@ -99,6 +107,14 @@ class MainActivity : Activity() {
                     DebugLog.add(this@MainActivity, "CheymeJS", "${m.messageLevel()} ${m.message()} @${m.sourceId()?.substringAfterLast('/')}:${m.lineNumber()}")
                     return true
                 }
+
+                // Settings → Import: the page's <input type="file"> opens the system file picker.
+                override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, p: WebChromeClient.FileChooserParams): Boolean {
+                    fileCallback?.onReceiveValue(null)
+                    fileCallback = cb
+                    return runCatching { startActivityForResult(p.createIntent(), REQ_PICK_FILE); true }
+                        .getOrElse { fileCallback = null; false }
+                }
             }
             // Hold buttons need long presses: don't let the WebView turn them into text selection.
             setOnLongClickListener { true }
@@ -121,6 +137,26 @@ class MainActivity : Activity() {
             v.setPadding(0, bars.top, 0, bars.bottom); insets
         }
         setContentView(frame)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        when (requestCode) {
+            SetupBridge.REQ_SAVE_BACKUP -> {
+                val json = SetupBridge.pendingBackup
+                SetupBridge.pendingBackup = null
+                val uri = data?.data
+                val saved = resultCode == RESULT_OK && json != null && uri != null && runCatching {
+                    contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) } != null
+                }.getOrDefault(false)
+                web?.evaluateJavascript("window.backupSaved && window.backupSaved($saved)", null)
+            }
+            REQ_PICK_FILE -> {
+                fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+                fileCallback = null
+            }
+        }
     }
 
     @Deprecated("Deprecated in Java")
