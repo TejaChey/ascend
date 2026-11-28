@@ -77,6 +77,15 @@ val friendsAssets = tasks.register<FriendsAssets>("friendsAssets") {
 androidComponents.onVariants(androidComponents.selector().withFlavor("skin" to "friends")) { variant ->
     variant.sources.assets?.addGeneratedSourceDirectory(friendsAssets, FriendsAssets::out)
 }
+// The friends release APK is named after the app and its version, e.g. Ascend-friends-0.2.apk (renamed after it's built).
+tasks.matching { it.name == "assembleFriendsRelease" }.configureEach {
+    doLast {
+        val dir = layout.buildDirectory.dir("outputs/apk/friends/release").get().asFile
+        val from = dir.listFiles()?.firstOrNull { it.name.endsWith(".apk") } ?: return@doLast
+        from.renameTo(File(dir, "Ascend-friends-${android.defaultConfig.versionName}.apk"))
+    }
+}
+
 
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
