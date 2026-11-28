@@ -1173,13 +1173,18 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 .navpill::after{content:'';position:absolute;inset:-5px;border-radius:999px;z-index:-1;pointer-events:none;
   background:radial-gradient(closest-side,rgba(10,132,255,.34),rgba(10,132,255,0));animation:navaura 3.2s ease-in-out infinite}
 @keyframes navaura{0%,100%{opacity:.55}50%{opacity:1}}
-.navpill .bolt{position:absolute;overflow:visible;fill:none;stroke:#eaf8ff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;
-  animation:boltFlash .32s linear forwards;pointer-events:none}
-@keyframes boltFlash{0%{opacity:1}20%{opacity:.2}40%{opacity:1}60%{opacity:.5}80%{opacity:1}100%{opacity:0}}
 
 .navpill.bounce{animation:navbounce .5s var(--ease)}
 @keyframes navbounce{0%{scale:1 1}25%{scale:1.05 .95}50%{scale:.98 1.03}75%{scale:1.01 .99}100%{scale:1 1}}   /* the scale property, so the pill keeps its translate */
-@media (prefers-reduced-motion:reduce){.navpill::after{animation:none;opacity:.6}.navpill.bounce{animation:none}}
+/* The trail: red lightning that forks like roots behind the pill while it moves. Each bolt is a small SVG of two strokes
+   (a wide dim one and a thin bright one, no filters) that only flickers in opacity, so it costs almost nothing. */
+.navtrail{position:absolute;inset:0;pointer-events:none;z-index:0}
+.rootbolt{position:absolute;overflow:hidden;pointer-events:none;animation:rootFlash .5s linear forwards}
+.rootbolt path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.rootbolt .h{stroke:rgba(255,35,65,.42);stroke-width:4.5}
+.rootbolt .c{stroke:#ff6a7e;stroke-width:1.3}
+@keyframes rootFlash{0%{opacity:1}18%{opacity:.25}34%{opacity:1}58%{opacity:.5}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.navpill::after{animation:none;opacity:.6}.navpill.bounce{animation:none}.navtrail{display:none}}
 .navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform;
   background:linear-gradient(180deg,rgba(40,140,255,.30),rgba(10,70,170,.10));
   box-shadow:inset 0 1px 1px rgba(170,220,255,.5),inset 0 0 0 1px rgba(90,170,255,.3),0 0 18px -4px rgba(10,132,255,.7)}
@@ -1625,6 +1630,7 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 
 <!-- Doc 14 D1: Today · Quests · Gates · Guild · Hunter (Codex and Settings move inside Hunter). -->
 <nav class="dock" aria-label="The System">
+  <span class="navtrail" aria-hidden="true"></span>
   <span class="navpill" aria-hidden="true"></span>
     <button class="nav" data-k="status"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M13.5 6.5l-3 5.5h3l-2 5.5"/></svg><span>System</span></button>
   <button class="nav" data-k="forge"><svg viewBox="0 0 24 24"><path d="M14.5 3.5l6 6-2.5 2.5-6-6z"/><path d="M12.5 5.5L5 13c-1 1-1 3 0 4l2 2c1 1 3 1 4 0l7.5-7.5"/><path d="M4 20l2.5-2.5"/></svg><span>Forge</span></button>
@@ -2244,43 +2250,6 @@ function placeNavPill(){
   navCur = navTarget();
   applyNavPill(navCur);
 }
-/* One flashing bolt: a jagged line in a box of bw by bh. The nav pill and the screen both draw with it. */
-function makeThunderBolt(bw, bh, minLen, spanLen){
-  const len = minLen + Math.random() * spanLen, a = (Math.random() - 0.5) * Math.PI * 0.9;
-  const cx = bw / 2, cy = bh / 2;
-  const x1 = cx - Math.cos(a) * len / 2, y1 = cy - Math.sin(a) * len / 2;
-  const x2 = cx + Math.cos(a) * len / 2, y2 = cy + Math.sin(a) * len / 2;
-  const pts = [[x1, y1]];
-  for (let i = 1; i < 5; i++){
-    const t = i / 5;
-    pts.push([x1 + (x2 - x1) * t + (Math.random() - 0.5) * 9, y1 + (y2 - y1) * t + (Math.random() - 0.5) * 9]);
-  }
-  pts.push([x2, y2]);
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("class", "bolt");
-  svg.setAttribute("viewBox", "0 0 " + bw + " " + bh);
-  svg.style.width = bw + "px";
-  svg.style.height = bh + "px";
-  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" "));
-  svg.appendChild(path);
-  return svg;
-}
-function spawnThunder(){
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const pill = document.querySelector(".navpill");
-  if (!pill || pill.style.opacity === "0" || pill.offsetWidth < 60) return;
-  const bw = 48, bh = 32, svg = makeThunderBolt(bw, bh, 20, 20);
-  svg.style.left = (4 + Math.random() * (pill.offsetWidth - bw - 8)) + "px";
-  svg.style.top = (2 + Math.random() * (pill.offsetHeight - bh - 4)) + "px";
-  pill.appendChild(svg);
-  setTimeout(() => svg.remove(), 330);
-}
-function thunderTick(){
-  spawnThunder();
-  setTimeout(thunderTick, 140 + Math.random() * 220);
-}
-thunderTick();
 /* T14: the smoke behind every section. Each section tints it (--smoke on #page; the layers' background-color
    transition crossfades the change). The smoke and grain are drawn once by initSmoke, then only moved by CSS. */
 /* Literals, not GCOL: GCOL is declared further down this script, and this runs before it. */
@@ -2337,6 +2306,43 @@ function bouncePill(){
   if (!pill) return;
   pill.classList.remove("bounce"); void pill.offsetWidth; pill.classList.add("bounce");
 }
+/* Lightning like roots: a trunk that runs back along the way the pill came, wandering, forking into thinner branches. */
+function rootPath(w, h, x0, y0, dir){
+  const segs = [];
+  const grow = (x, y, base, len, depth) => {
+    const pts = [[x, y]]; let a = base, run = 0;
+    while (run < len){
+      const step = 5 + Math.random() * 5;
+      a += (base - a) * 0.2 + (Math.random() - 0.5) * 0.95;   // pulled back toward its heading, so it wanders but keeps going
+      x += Math.cos(a) * step; y += Math.sin(a) * step; run += step;
+      if (x < 1 || x > w - 1 || y < 1 || y > h - 1) break;     // stays inside the bar
+      pts.push([x, y]);
+      if (depth < 3 && run > 8 && Math.random() < 0.3) grow(x, y, a + (Math.random() < 0.5 ? -1 : 1) * (0.55 + Math.random() * 0.5), (len - run) * 0.7, depth + 1);
+    }
+    if (pts.length > 1) segs.push(pts);
+  };
+  grow(x0, y0, dir < 0 ? Math.PI : 0, 70 + Math.random() * 40, 0);
+  return segs.map(pts => "M" + pts.map(q => q[0].toFixed(1) + " " + q[1].toFixed(1)).join("L")).join("");
+}
+let navBoltAt = 0;
+function spawnRootBolt(movingRight){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const host = document.querySelector(".navtrail"), pill = document.querySelector(".navpill");
+  if (!host || !pill || host.childElementCount >= 10) return;
+  const W = 120, H = pill.offsetHeight, dir = movingRight ? -1 : 1;
+  if (!H) return;
+  const d = rootPath(W, H, dir < 0 ? W - 2 : 2, H / 2 + (Math.random() - 0.5) * H * 0.4, dir);
+  if (!d) return;
+  const m = pill.style.transform.match(/translate3d\(([-\d.]+)px/), left = m ? +m[1] : 0, wid = parseFloat(pill.style.width) || 0;
+  const edge = movingRight ? left + 10 : left + wid - 10;        // the pill's trailing edge
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "rootbolt"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.style.width = W + "px"; svg.style.height = H + "px";
+  svg.style.left = (dir < 0 ? edge - (W - 2) : edge - 2) + "px"; svg.style.top = pill.offsetTop + "px";
+  for (const c of ["h", "c"]){ const path = document.createElementNS("http://www.w3.org/2000/svg", "path"); path.setAttribute("class", c); path.setAttribute("d", d); svg.appendChild(path); }
+  host.appendChild(svg);
+  setTimeout(() => svg.remove(), 520);
+}
 function followNavPill(ms = 520, bounce = false){
   cancelAnimationFrame(navFollowRaf);
   const t0 = performance.now();
@@ -2344,7 +2350,9 @@ function followNavPill(ms = 520, bounce = false){
     const t = navTarget();
     if (!t){ navCur = null; applyNavPill(null); return; }
     if (!navCur) navCur = { left: t.left, width: t.width };
-    navCur.left += (t.left - navCur.left) * 0.2;
+    const dx = t.left - navCur.left;
+    if (Math.abs(dx) > 2.5 && now - navBoltAt > 55){ navBoltAt = now; spawnRootBolt(dx > 0); }   // lightning only while the pill travels
+    navCur.left += dx * 0.2;
     navCur.width += (t.width - navCur.width) * 0.2;
     applyNavPill(navCur);
     if (now - t0 < ms){ navFollowRaf = requestAnimationFrame(step); return; }
