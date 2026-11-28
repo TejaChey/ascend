@@ -2713,7 +2713,7 @@ function watcherBanner(){
   if (!window.Setup || !WCH.down) return "";
   return `<div class="warncard"><span class="warnic"><svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5"/><circle cx="12" cy="18" r="1"/></svg></span>
     <div class="lt"><div class="ln">The System isn't watching</div>
-      <div class="ls">A permission it needs may have been turned off, often by the phone's own battery manager. Your other settings are safe.</div></div></div>
+      <div class="ls">A permission it needs may have been <em class='w-neg'>turned off</em>, often by the phone's own battery manager. <em class='w-pos'>Your other settings are safe.</em></div></div></div>
     <div class="warnrow"><button class="warnbtn" data-wfix>Check permissions</button><button class="warnbtn ghost" data-wtry>Try restarting it</button></div>`;
 }
 function bindWatcher(){
@@ -2882,7 +2882,7 @@ function guildStartHtml(st){
     <button class="pbtn primary wide" id="gRecover">Sign in with this code</button>`;
   return `${f ? "" : `<div class="ghero"><span class="gico big"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></span>
       <div class="ln">Compete with your friends</div>
-      <div class="ls">A Guild is 2 to 12 friends. Every week, whoever clears the most days wins the crown. Only what you did is shared: never what you missed, your quests, your apps or the Lantern.</div></div>`}
+      <div class="ls">A Guild is 2 to 12 friends. Every week, <em class='w-pos'>whoever clears the most days wins the crown</em>. Only what you did is shared: <em class='w-neg'>never what you missed</em>, your quests, your apps or the Lantern.</div></div>`}
     ${f === "create" ? create : f === "join" ? join : f === "recover" ? recover : `<div class="group">
       <div class="lrow tap" data-gf="create"><span class="gico"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="lt"><div class="ln">Create a Guild</div><div class="ls">You get a code to share with friends</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>
       <div class="lrow tap" data-gf="join"><span class="gico"><svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6"/></svg></span><div class="lt"><div class="ln">Join with a code</div><div class="ls">A friend shares a 6-letter code</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div></div>
@@ -2922,7 +2922,7 @@ function guildBoardHtml(g, st){
       ${open ? hunterCardHtml(m, g, st) : ""}`; };
   return `<div class="group board">${ranked.map(row).join("") || `<div class="lrow"><div class="lt"><div class="ls">Nobody has cleared a day yet this week. Be first.</div></div></div>`}</div>
     ${unranked.length ? `<p class="sechead">Not ranked yet</p><div class="group board">${unranked.map(row).join("")}</div>` : ""}
-    <p class="secfoot">Ranked by days cleared out of days counted. Today counts once you clear it. Rest days and the Lantern are never counted.</p>`;
+    <p class="secfoot">Ranked by <em class='w-pos'>days cleared</em> out of days counted. Today counts once you clear it. <em class='w-info'>Rest days and the Lantern</em> are <em class='w-neg'>never</em> counted.</p>`;
 }
 
 function guildFocusHtml(g, st){
@@ -2930,7 +2930,7 @@ function guildFocusHtml(g, st){
   const top = (g.focus || [])[0]?.focus || 1;
   return (g.focus || []).length ? `<div class="group board">${g.focus.map(r => `<div class="brow ${r.pid === st.pid ? "me" : ""}"><span class="bplace">${r.place}</span>
       <div class="lt"><div class="ln">${esc(names[r.pid] || r.name)}</div></div><div class="bscore"><b>${Math.floor(r.focus / 60)}h ${r.focus % 60}m</b><div class="bbar"><i style="width:${Math.round(r.focus / top * 100)}%"></i></div></div></div>`).join("")}</div>
-    <p class="secfoot">Minutes in Instant Dungeons and Red Gates this week, timed by the app. Up to 3 hours a day count.</p>`
+    <p class="secfoot">Minutes in Instant Dungeons and Red Gates this week, timed by the app. Up to <em class='w-warn'>3 hours</em> a day count.</p>`
     : `<div class="group"><div class="lrow"><div class="lt"><div class="ls">No Gate time yet this week. Enter a Gate to get on this board.</div></div></div></div>`;
 }
 
@@ -5266,7 +5266,7 @@ function settingsHtml(){
     setSec("Player", setGroup([
       setRow("Name", `<input class="set-in" id="sName" maxlength="24" value="${esc(profile.name)}" aria-label="Player name">`),
       arrival ? setRow("Daily Quest arrives", `<input class="set-in" type="time" id="sArr" value="${hhmm(System.arrival())}" aria-label="Daily Quest arrival time">`) : ""
-    ].filter(Boolean)), arrival ? "[It pops up over whatever you're doing, once a day, until you clear it. Never over calls, the camera or maps.]" : ""),
+    ].filter(Boolean)), arrival ? "[It pops up over whatever you're doing, once a day, until you <em>clear it</em>. Never over calls, the camera or maps.]" : ""),
     setSec("AI link", setGroup([
       setRow("Provider", `<span class="set-v">${esc(p.label)}</span>`),
       setTap("sAi", "Your key", c.key ? esc(c.key) : "Set up"),
@@ -5274,10 +5274,10 @@ function settingsHtml(){
     ].filter(Boolean)), `Make a free key at Google AI Studio or Groq and paste it here. It's stored only on this phone${window.Vault ? ", encrypted by the Android Keystore" : ""}, and requests go straight from this phone to the provider, on your account.${p.note ? " " + esc(p.note) : ""}`),
     setSec("Gates", setGroup([
       setRow("Gate hours", `<span class="set-hours"><input class="set-in" type="time" id="sGh1" value="${Gates.state.hours.from}" aria-label="Gate hours start"> to <input class="set-in" type="time" id="sGh2" value="${Gates.state.hours.to}" aria-label="Gate hours end"></span>`)
-    ]), Gates.state.hoursNext ? `[Changes apply from tomorrow: ${esc(Gates.state.hoursNext.from)} to ${esc(Gates.state.hoursNext.to)}.]` : "[Instant and Red Gates open only in these hours. Changes apply from tomorrow.]"),
+    ]), Gates.state.hoursNext ? `[Changes apply from tomorrow: ${esc(Gates.state.hoursNext.from)} to ${esc(Gates.state.hoursNext.to)}.]` : "[Instant and Red Gates open <em class='w-info'>only in these hours</em>. Changes apply from tomorrow.]"),
     setSec("Quests", setGroup([
       setRow("Quests grow with me", segc([[Engine.growOn(), 'data-grow="1"', "On"], [!Engine.growOn(), 'data-grow="0"', "Off"]]))
-    ]), "[Once a week the System measures your Daily Quests and proposes raises. You accept each one. Easing back is automatic.]"),
+    ]), "[Once a week the System measures your Daily Quests and proposes <em class='w-pos'>raises</em>. <em>You accept each one.</em> <em class='w-info'>Easing back is automatic.</em>]"),
     window.System?.drainList ? setSec("Drain", setGroup([
       setTap("sDrain", "Apps and sites", `${(d => d.apps.length + d.sites.length)(JSON.parse(System.drainList()))} on your list`)
     ])) : "",
@@ -5292,7 +5292,7 @@ function settingsHtml(){
     setSec("Your data", setGroup([
       `<button type="button" class="set-row tap" id="sExp"><span class="set-l set-blue">Export</span></button>`,
       `<label class="set-row tap"><span class="set-l set-blue">Import</span><input type="file" id="sImp" accept="application/json,.json" hidden></label>`
-    ]), "Quests, food, Gates and settings live only on this device. Export saves them as a file you own. The API key is never included."),
+    ]), "Quests, food, Gates and settings live <em>only on this device</em>. Export saves them as a file you own. The API key is never included."),
     setSec("Lantern", setGroup([
       setTap("sLantern", "This month", lanternUsedText())
     ]), "[Six days of the Lantern in any 30. Putting it out gives back the hours you didn't use.]"),
@@ -5324,7 +5324,7 @@ function guildSettingsHtml(){
       tog("hideLevel", hide.includes("level"), "Hide my level and form"),
       tog("hideShadows", hide.includes("shadows"), "Hide my shadows"),
       tog("muteBoard", !!set.muteBoard, "Hide the Guild on Status")
-    ]), "[Friends only ever see what you did: days cleared, streaks, shadows, titles. Never missed days, quests, apps, Mana or the Lantern.]")
+    ]), "[Friends only ever see what you did: days cleared, streaks, shadows, titles. <em class='w-neg'>Never missed days</em>, quests, apps, Mana or the Lantern.]")
   + (opts.length ? setSec("Showcase", setGroup([`<div class="set-chips">${opts.map(o => setChip(picks.includes(o), `data-showcase="${esc(o)}"`, esc(o))).join("")}</div>`]),
       "[Pin up to 3 on your Hunter Card. Nothing pinned shows your first three.]") : "")
   + setSec("Rest day", setGroup([`<div class="set-chips">${days.map(d => setChip(rest.includes(d), `data-rest="${d}"`, label(d))).join("")}</div>`]),
