@@ -134,6 +134,15 @@ function cleanCard(c) {
     best: int(c.best ?? 0, 0, 100000, 'best'),
     duels: c.duels ? { w: int(c.duels.w ?? 0, 0, 10000, 'duel wins'), l: int(c.duels.l ?? 0, 0, 10000, 'duel losses') } : { w: 0, l: 0 },
     since: c.since == null ? null : (DATE.test(c.since) ? c.since : fail(400, 'invalid', 'since must be a date')),
+    // What the Guild sees of the Shop (docs/15): the sigil by your name, your title plate, and this week's pledge.
+    sigil: ['iron', 'gold', 'monarch'].includes(c.sigil) ? c.sigil : '',
+    sigilLive: c.sigilLive === true,
+    plate: c.plate ? str(c.plate, 40, 'plate') : '',
+    pledge: c.pledge == null ? null : (typeof c.pledge === 'object' && DATE.test(c.pledge.week)
+      ? { week: c.pledge.week, target: int(c.pledge.target, 1, 7, 'pledge target'), done: int(c.pledge.done ?? 0, 0, 7, 'pledge done') }
+      : fail(400, 'invalid', 'pledge must have a week date')),
+    pledgesKept: int(c.pledgesKept ?? 0, 0, 10000, 'pledges kept'),
+    pledgeBroken: c.pledgeBroken === true,
   };
 }
 

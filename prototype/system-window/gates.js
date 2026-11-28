@@ -239,7 +239,8 @@ const Gates = (() => {
   const blank = () => ({ active: null, damage: {}, dayDamage: {}, defeated: [], cards: [], clears: 0, retreats: 0, mana: 32, gold: 0,
                          passes: {}, pass: null, log: [], hours: { ...DEFAULT_HOURS }, hoursNext: null, entered: {}, keys: {},
                          inv: Object.fromEntries(ITEMS.map(i => [i.id, 0])), owned: [], equipped: { frame: null, title: null, portal: null, weapon: null },
-                         keyBuys: {}, swap: null, run: 0, itemLog: [], boost: null, dayDrops: {} });
+                         keyBuys: {}, swap: null, run: 0, itemLog: [], boost: null, dayDrops: {},
+                         pledge: null, pledgesKept: 0, pledgeBroken: null, pledgeLog: [] });
   /* ---------- levels: ranks, bosses and shadows come with the player's level (docs/15 T06) ---------- */
   /** The player's level, from the Engine when one is loaded. With no Engine (the node tests) every level is open. */
   const playerLevel = () => (typeof Engine !== "undefined" && Engine.levelInfo ? Engine.levelInfo().level : Infinity);
@@ -276,6 +277,11 @@ const Gates = (() => {
       s.itemLog = Array.isArray(saved?.itemLog) ? saved.itemLog : [];
       s.boost = s.boost && s.boost.left > 0 ? s.boost : null;
       s.dayDrops = s.dayDrops || {};
+      // Gate colours are gone from the Shop (nobody else could see them): any you bought are refunded in full.
+      const portals = (s.owned || []).filter(id => /^portal-/.test(id));
+      // 100 is the old colour price: PORTAL_PRICE is declared further down, and reading it here would throw and lose the save.
+      if (portals.length){ s.gold = (s.gold || 0) + portals.length * 100; s.owned = s.owned.filter(id => !/^portal-/.test(id)); }
+      if (s.equipped && s.equipped.portal) s.equipped = { ...s.equipped, portal: null };
       if (s.active) s.active = revive(s.active, s);
       return s; } catch { return blank(); }
   }
@@ -459,8 +465,14 @@ const Gates = (() => {
 
   /* ---------- the Shop: gold buys convenience and looks, never progress (docs/15 T07) ---------- */
   const KEY_PRICE = 60, RUNE_PRICE = 25, TITLE_PRICE = 200, PORTAL_PRICE = 100;
-  const FRAMES = { iron: { name: "Iron", price: 150 }, gold: { name: "Gold", price: 400, needs: "iron" },
-                   monarch: { name: "Monarch", price: 1200, needs: "gold", level: 20 } };
+  /* Sigils: the mark by your name in every Guild. You can only forge one once your best streak has reached it, and it
+     shows cracked to everyone while your current streak is below it, until you build the streak back. */
+  const FRAMES = { iron: { name: "Iron Sigil", price: 150, streak: 7 }, gold: { name: "Gold Sigil", price: 400, streak: 30 },
+                   monarch: { name: "Monarch Sigil", price: 1200, streak: 100 } };
+  let streakOf = () => ({ current: Infinity, best: Infinity });   // the page passes the real streak (setStreak); tests see all open
+  const setStreak = fn => { if (typeof fn === "function") streakOf = fn; };
+  /** Is a worn sigil whole? Only while your current streak is at its length. */
+  const sigilLive = id => { const f = FRAMES[String(id || "").replace(/^frame-/, "")]; return !!f && (streakOf().current || 0) >= f.streak; };
   /* Gate arch colours. Red stays the Red Gate's and the Penalty Zone's own. */
   const PORTALS = { cyan: { name: "Cyan", rgb: [100, 210, 255] }, gold: { name: "Gold", rgb: [255, 196, 70] },
                     green: { name: "Green", rgb: [48, 209, 88] }, rose: { name: "Rose", rgb: [255, 120, 170] },
@@ -473,7 +485,6 @@ const Gates = (() => {
     if (id === "key") return { id, kind: "key", slot: null, name: "Dungeon Key", price: KEY_PRICE };
     if (id === "rune") return { id, kind: "rune", slot: null, name: "Rune Stone", price: RUNE_PRICE };
     const f = /^frame-(\w+)$/.exec(id); if (f && FRAMES[f[1]]) return { id, kind: "frame", slot: "frame", ...FRAMES[f[1]] };
-    const p = /^portal-(\w+)$/.exec(id); if (p && PORTALS[p[1]]) return { id, kind: "portal", slot: "portal", name: PORTALS[p[1]].name, price: PORTAL_PRICE };
     const t = /^title:(.+)$/.exec(id); if (t) return { id, kind: "title", slot: "title", name: t[1], price: TITLE_PRICE };
     return null;
   }
@@ -483,7 +494,7 @@ const Gates = (() => {
     const it = catalog(id); if (!it) return "unknown";
     if (it.kind === "key" ? st.keyBuys[dayOf(when)] : (it.kind !== "rune" && st.owned.includes(id))) return "limit";
     if (it.kind === "rune" && st.inv.rune >= holdOf("rune")) return "limit";
-    if ((it.needs && !st.owned.includes("frame-" + it.needs)) || (it.level && level < it.level)) return "locked";
+    if (it.streak && (streakOf().best || 0) < it.streak) return "locked";
     if (it.kind === "title" && !titlesEarned().includes(it.name)) return "locked";
     if (st.gold < it.price) return "gold";
     return null;
@@ -542,6 +553,49 @@ const Gates = (() => {
   }
   /** Give the Rune Stone back for a swap that was never started (the player backed out of the brief). */
   function cancelSwap(){ if (!st.swap) return false; st.inv.rune++; st.swap = null; save(); return true; }
+
+  /* ---------- the weekly pledge: a public promise to your Guild ----------
+     Stake gold on clearing your Daily Quest on every day left this week (or all but one). Your Guild sees the pledge
+     and how far you are. Keep it and the stake comes back doubled; break it and the stake is gone and your Guild
+     card says so for a week. Only days from the pledge on count. Weeks run Monday 04:00 to Monday 04:00. */
+  const PLEDGE_PER_DAY = 30;
+  const addD = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  const weekStart = d => { const t = Date.parse(d + "T00:00:00Z"); return addD(d, -((new Date(t).getUTCDay() + 6) % 7)); };
+  const clearedOn = d => !!(typeof Engine !== "undefined" && Engine.state && Engine.state.days && Engine.state.days[d] && Engine.state.days[d].cleared);
+  function pledgeOptions(when = new Date()){
+    const d = dayOf(when), left = Math.round((Date.parse(addD(weekStart(d), 7)) - Date.parse(d)) / 864e5);
+    return [left, left - 1].filter(n => n >= 2).map(n => ({ target: n, days: left, stake: n * PLEDGE_PER_DAY }));
+  }
+  function pledgeDone(p){ let n = 0; for (let d = p.from; d < addD(p.week, 7); d = addD(d, 1)) if (clearedOn(d)) n++; return n; }
+  /** This week's pledge with its progress, or null. `lost` is true once it can no longer be kept. */
+  function pledgeState(when = new Date()){
+    const p = st.pledge; if (!p) return null;
+    const done = pledgeDone(p), left = Math.max(0, Math.round((Date.parse(addD(p.week, 7)) - Date.parse(dayOf(when))) / 864e5) - (clearedOn(dayOf(when)) ? 1 : 0));
+    return { ...p, done, kept: done >= p.target, lost: done + left < p.target };
+  }
+  /** Settle a pledge whose week has ended: doubled stake back, or lost. Returns the result, or null when nothing to settle. */
+  function settlePledge(when = new Date()){
+    const p = st.pledge; if (!p || dayOf(when) < addD(p.week, 7)) return null;
+    const done = pledgeDone(p), kept = done >= p.target;
+    if (kept){ st.gold += p.stake * 2; st.pledgesKept = (st.pledgesKept || 0) + 1; st.pledgeBroken = null; }
+    else st.pledgeBroken = p.week;
+    st.pledgeLog = [{ week: p.week, target: p.target, done, kept }, ...(st.pledgeLog || [])].slice(0, 12);
+    st.pledge = null; save(); return { kept, done, target: p.target, stake: p.stake };
+  }
+  function makePledge(target, when = new Date()){
+    settlePledge(when);
+    if (st.pledge) return { ok: false, reason: "limit" };
+    const opt = pledgeOptions(when).find(o => o.target === target); if (!opt) return { ok: false, reason: "invalid" };
+    if (st.gold < opt.stake) return { ok: false, reason: "gold" };
+    const d = dayOf(when);
+    st.gold -= opt.stake; st.pledge = { week: weekStart(d), from: d, target, stake: opt.stake }; save();
+    return { ok: true, stake: opt.stake };
+  }
+  /** Your pledge as your Guild sees it (on your card). */
+  function pledgeCard(when = new Date()){
+    const p = pledgeState(when), lastWeek = addD(weekStart(dayOf(when)), -7);
+    return { pledge: p ? { week: p.week, target: p.target, done: p.done } : null, pledgesKept: st.pledgesKept || 0, pledgeBroken: st.pledgeBroken === lastWeek };
+  }
 
   /* ---------- items: earned, held, used (docs/15 T08). Gold pays only for a drop past its hold limit. ---------- */
   const ITEM = id => ITEMS.find(i => i.id === id) || null;
@@ -645,6 +699,7 @@ const Gates = (() => {
            buildTrials, logTrial, trialState, TRIAL_COUNT,
            canEnter, tryEnter, entriesLeft, capToday, useDungeonKey, setHours, hoursNow, inHours, DEFAULT_HOURS, CAP,
            checkinState, checkIn, voidedMin, CHECKIN_EVERY, CHECKIN_GRACE,
+           setStreak, sigilLive, pledgeOptions, pledgeState, settlePledge, makePledge, pledgeCard, PLEDGE_PER_DAY,
            buy, refusal, unbuy, equip, useKey, useRune, cancelSwap, pendingSwap, eligibleSources, fitting, FIT_HARD, FIT_SAME, FIT_SLACK, catalog, titlesEarned,
            SHOP: { FRAMES, PORTALS, KEY_PRICE, RUNE_PRICE, TITLE_PRICE, PORTAL_PRICE },
            passesToday, holdMs, issuePass, endPass, reset, KEY,

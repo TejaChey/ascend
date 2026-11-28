@@ -230,6 +230,15 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .shop-group{margin:0 0 24px;border-radius:16px;background:var(--material);overflow:hidden}
 #pgBody .shop-row{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;min-height:72px;padding:12px 14px;border-top:.5px solid var(--sep)}
 #pgBody .shop-row:first-child{border-top:0}
+.sigil{display:inline-block;vertical-align:-3px;width:15px;height:17px;margin-left:2px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  background:linear-gradient(160deg,#fff 0%,rgb(var(--sg)) 42%,rgba(var(--sg),.5) 100%);filter:drop-shadow(0 0 4px rgba(var(--sg),.8))}
+.sigil.cracked{filter:grayscale(.9) brightness(.55);background:linear-gradient(115deg,transparent 46%,rgba(0,0,0,.85) 47% 53%,transparent 54%),
+  linear-gradient(160deg,#ddd 0%,rgb(var(--sg)) 42%,rgba(var(--sg),.5) 100%)}
+.pledge-tag{display:inline-block;padding:0 7px;border-radius:999px;font-size:12px;line-height:18px;background:rgba(100,210,255,.14);color:#a9e2ff}
+.pledge-tag.kept{background:rgba(48,209,88,.16);color:#7fe39b}
+.pledge-tag.broken{background:rgba(255,69,58,.16);color:#ff8f86}
+.hero-plate{margin-top:2px;font-size:13px;color:var(--label2)}
+#pgBody .hunter-card[data-cracked]::after{filter:grayscale(.9) brightness(.55)}
 #pgBody .shop-glyph{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--label)}
 #pgBody .shop-glyph:has(.shop-pic){position:relative;overflow:hidden;padding:0}
 #pgBody .shop-pic{position:absolute;inset:0;display:block}
@@ -2612,7 +2621,7 @@ function heroHtml(L){
   const steps = FORMS.map((x, k) => `<span class="hp-step${k <= i ? " on" : ""}${k === i ? " now" : ""}" style="--k:${k}">${formPic(k, k > i ? "locked" : k === i ? "now" : "")}<small>Lv ${x.at}</small></span>${k < FORMS.length - 1 ? `<i class="hp-rail${k < i ? " on" : ""}" style="--k:${k}"></i>` : ""}`).join("");
   const segs = Array.from({ length: 20 }, (_, k) => `<i style="--k:${k};--f:${Math.max(0, Math.min(1, pct / 5 - k)).toFixed(3)}"><b></b></i>`).join("");
   return `<div class="hp-stage" style="--hp:${tint}">
-  <section class="hunter-card${play ? " hp-play" : ""}"${wornFrame() ? ` data-frame="${wornFrame()}"` : ""}>
+  <section class="hunter-card${play ? " hp-play" : ""}"${wornFrame() ? ` data-frame="${wornFrame()}"` : ""}${wornFrame() && !Gates.sigilLive(Gates.state.equipped?.frame) ? " data-cracked" : ""}>
       <i class="hp-sweep" aria-hidden="true"></i>
       <div class="hp-bar"><span class="hp-ico" aria-hidden="true">!</span><span class="hp-box">PLAYER</span></div>
       <div class="hp-head">
@@ -2768,7 +2777,7 @@ function publishCard(){
       if ((c.pids || []).includes(me)) titles.unshift(`Season ${c.season} Monarch of ${g.name}`.slice(0, 40));
     titles.splice(16);
     Guild.setCard(JSON.stringify({
-      name: profile.name, form: i, level: L.level, title: FORMS[i].title, frame: wornFrame(), plate: wornPlate(), shadows, bosses: defeated.filter(id => /^[a-z0-9-]{1,24}$/.test(id)).slice(0, 16),
+      name: profile.name, form: i, level: L.level, title: FORMS[i].title, frame: wornFrame(), plate: wornPlate(), sigil: wornFrame(), sigilLive: Gates.sigilLive(Gates.state.equipped?.frame), ...Gates.pledgeCard(), shadows, bosses: defeated.filter(id => /^[a-z0-9-]{1,24}$/.test(id)).slice(0, 16),
       titles, showcase: (() => { const opts = showcaseOptions(), picks = (guildState()?.settings?.showcase || []).filter(x => opts.includes(x));
         return (picks.length ? picks : [...titles, ...shadows.map(id => Gates.cast(id)?.name || id)]).slice(0, 3); })(),
       objectives: Engine.todaysObjectives().length || null, since, focus, clears,
@@ -2826,9 +2835,10 @@ function hunterCardHtml(m, g, st){
   const saluted = (() => { try { return localStorage.getItem(`cheyme.salute.${m.id}`) === st.today; } catch { return false; } })();
   const duel = (st.duels || []).find(d => (d.status === "pending" || d.status === "active") && (d.a === m.id || d.b === m.id));
   return `<div class="hcard">
-    <div class="hcard-top">${formPic(c.form || 0, "big")}<div class="hero-id"><div class="hero-name">${esc(m.name)}${crown ? ' <span class="crown">Monarch</span>' : ""}</div>
-      <div class="hero-title">${esc(c.title || "")}</div><div class="hero-lv">Level ${c.level || 1} · ${esc(m.rank || "E")}-rank${c.objectives ? ` · ${c.objectives} objectives a day` : ""}</div></div></div>
-    <div class="hstats"><div><b>${c.streak || 0}</b><span>Streak</span></div><div><b>${c.best || 0}</b><span>Best</span></div><div><b>${(c.duels?.w || 0)}–${(c.duels?.l || 0)}</b><span>Duels</span></div></div>
+    <div class="hcard-top">${formPic(c.form || 0, "big")}<div class="hero-id"><div class="hero-name">${esc(m.name)}${sigilBadge(c)}${crown ? ' <span class="crown">Monarch</span>' : ""}</div>
+      <div class="hero-title">${esc(c.title || "")}</div>${c.plate ? `<div class="hero-plate">${esc(c.plate)}</div>` : ""}<div class="hero-lv">Level ${c.level || 1} · ${esc(m.rank || "E")}-rank${c.objectives ? ` · ${c.objectives} objectives a day` : ""}</div></div></div>
+    <div class="hstats"><div><b>${c.streak || 0}</b><span>Streak</span></div><div><b>${c.best || 0}</b><span>Best</span></div><div><b>${(c.duels?.w || 0)}–${(c.duels?.l || 0)}</b><span>Duels</span></div><div><b>${c.pledgesKept || 0}</b><span>Pledges kept</span></div></div>
+    ${c.pledge || c.pledgeBroken ? `<p class="hero-plate">${pledgeTag(c)}</p>` : ""}
     ${shadows.length ? `<div class="hrow">${shadows.map(sh => `<div class="sol">${por(sh, null, "round")}<span>${esc(sh.name)}</span></div>`).join("")}</div>` : ""}
     ${(c.titles || []).length ? `<div class="htitles">${c.titles.map(t => `<span class="pill">${esc(t)}</span>`).join("")}</div>` : ""}
     ${me ? "" : `<div class="hact">
@@ -2844,8 +2854,8 @@ function guildBoardHtml(g, st){
   const row = r => { const m = names[r.pid] || { name: "?" }, me = r.pid === st.pid, open = GD.open === r.pid;
     return `<div class="brow tap ${me ? "me" : ""} ${r.place && r.place <= 3 ? "p" + r.place : ""}" data-open="${r.pid}">
       <span class="bplace">${r.place || ""}</span>${formPic(m.card?.form || 0)}
-      <div class="lt"><div class="ln">${esc(m.name)}${me ? " (you)" : ""}${(g.crown || []).includes(r.pid) ? ' <span class="crown">Monarch</span>' : ""}</div>
-        <div class="ls">${g.firstBlood === r.pid ? '<span class="fb">First Blood</span> ' : ""}${g.mostImproved === r.pid ? '<span class="mi">Most improved</span> ' : ""}${r.todayTime ? `cleared ${r.todayTime}` : "not yet today"} · ${esc(m.rank || "E")} · ${r.streak || 0}-day streak</div></div>
+      <div class="lt"><div class="ln">${esc(m.name)}${sigilBadge(m.card)}${me ? " (you)" : ""}${(g.crown || []).includes(r.pid) ? ' <span class="crown">Monarch</span>' : ""}</div>
+        <div class="ls">${pledgeTag(m.card)}${g.firstBlood === r.pid ? '<span class="fb">First Blood</span> ' : ""}${g.mostImproved === r.pid ? '<span class="mi">Most improved</span> ' : ""}${r.todayTime ? `cleared ${r.todayTime}` : "not yet today"} · ${esc(m.rank || "E")} · ${r.streak || 0}-day streak</div></div>
       <div class="bscore"><b>${r.cleared}/${r.counted}</b><div class="bbar"><i style="width:${r.counted ? Math.round(r.cleared / r.counted * 100) : 0}%"></i></div></div></div>
       ${open ? hunterCardHtml(m, g, st) : ""}`; };
   return `<div class="group board">${ranked.map(row).join("") || `<div class="lrow"><div class="lt"><div class="ls">Nobody has cleared a day yet this week. Be first.</div></div></div>`}</div>
@@ -2913,8 +2923,8 @@ function guildMembersHtml(g, st){
   return `<p class="sechead">Members · ${order.length} of 12</p><div class="group board">${order.map(m => {
     const me = m.id === st.pid, crown = (g.crown || []).includes(m.id), open = GD.open === m.id;
     return `<div class="brow tap ${me ? "me" : ""}" data-open="${m.id}">${formPic(m.card?.form || 0)}
-      <div class="lt"><div class="ln">${esc(m.name)}${me ? " (you)" : ""}${crown ? ' <span class="crown">Monarch</span>' : ""}</div>
-        <div class="ls">${m.id === g.founder ? '<span class="pill">Founder</span> ' : ""}${esc(m.rank || "E")}-rank · Level ${m.card?.level || 1} · joined ${when(m.joined)}</div></div>
+      <div class="lt"><div class="ln">${esc(m.name)}${sigilBadge(m.card)}${me ? " (you)" : ""}${crown ? ' <span class="crown">Monarch</span>' : ""}</div>
+        <div class="ls">${pledgeTag(m.card)}${m.id === g.founder ? '<span class="pill">Founder</span> ' : ""}${esc(m.rank || "E")}-rank · Level ${m.card?.level || 1} · joined ${when(m.joined)}</div></div>
       <svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>${open ? hunterCardHtml(m, g, st) : ""}`;
   }).join("")}</div>`;
 }
@@ -4432,13 +4442,27 @@ const wornPlate = () => (Gates.state.equipped?.title || "").slice(6) || null;
 let shopGoldShown = null, snackT = 0;
 const onShop = () => pageKey === "shop" && cur === "shop";
 /** Why a shop item can't be bought now, in a few words; "" when it can. */
+/* A Guild member's sigil (by their name) and pledge (under it), from the card their phone shares. */
+const SIGIL_RGB = { iron: "196,206,218", gold: "232,186,74", monarch: "182,140,255" };
+function sigilBadge(c){
+  const k = c && c.sigil; if (!SIGIL_RGB[k]) return "";
+  const name = `${k[0].toUpperCase()}${k.slice(1)} Sigil`, live = !!c.sigilLive;
+  return ` <span class="sigil${live ? "" : " cracked"}" style="--sg:${SIGIL_RGB[k]}" role="img" aria-label="${name}${live ? "" : ", cracked: the streak broke"}" title="${name}${live ? "" : " (cracked: the streak broke)"}"></span>`;
+}
+function pledgeTag(c){
+  if (!c) return "";
+  if (c.pledge) return `<span class="pledge-tag${c.pledge.done >= c.pledge.target ? " kept" : ""}">Pledged ${c.pledge.done}/${c.pledge.target}</span> `;
+  if (c.pledgeBroken) return `<span class="pledge-tag broken">Broke a pledge</span> `;
+  if (c.pledgesKept) return `<span class="pledge-tag kept">${c.pledgesKept} pledge${c.pledgesKept === 1 ? "" : "s"} kept</span> `;
+  return "";
+}
 function shopWhy(id){
   const r = Gates.refusal(id); if (!r) return "";
   const it = Gates.catalog(id), s = Gates.state;
   if (it.kind === "rune" && r === "limit") return `You hold ${Gates.holdOf("rune")} already`;
   if (r === "gold") return `${it.price - s.gold} more gold to go`;
   if (r === "limit") return it.kind === "key" ? "Already bought today" : "Already yours";
-  if (it.needs && !s.owned.includes("frame-" + it.needs)) return `Needs the ${Gates.SHOP.FRAMES[it.needs].name} frame first`;
+  if (it.streak) return `Needs a ${it.streak}-day streak (your best: ${streakStats().best})`;
   if (it.level && Gates.playerLevel() < it.level) return `Opens at Level ${it.level}`;
   if (it.kind === "title") return "Earn it from a boss";
   return "";
@@ -4463,19 +4487,28 @@ function shopHtml(){
       <div class="shop-act">${act}</div></div>`;
   };
   const group = (title, rows) => `<p class="sechead">${title}</p><div class="shop-group">${rows.join("")}</div>`;
-  const frames = ["iron", "gold", "monarch"].map(k => row(`frame-${k}`, `<i class="sw-frame" style="--fc:${FRAME_RGB[k]}"></i>`, `${F[k].name} frame`,
-    k === "iron" ? "A frame on your Hunter card and Guild card." : k === "gold" ? "Needs the Iron frame." : "Needs the Gold frame and Level 20.", ""));
+  const frames = ["iron", "gold", "monarch"].map(k => row(`frame-${k}`, `<i class="sigil" style="--sg:${SIGIL_RGB[k]};width:22px;height:25px;margin:0"></i>`, F[k].name,
+    `Forged after a ${F[k].streak}-day streak. Shows by your name in every Guild, and cracks for all to see while your streak is under ${F[k].streak}.`, ""));
+  const pl = Gates.pledgeState(), opts = Gates.pledgeOptions();
+  const pledge = pl
+    ? [`<div class="shop-row"><span class="shop-glyph" aria-hidden="true">${SHOP_ICON.title}</span><div class="shop-text"><b>Pledged: clear ${pl.target} days</b>
+        <small>${pl.done} of ${pl.target} cleared so far. ${pl.kept ? `Kept: ${pl.stake * 2} gold comes back on Monday.` : pl.lost ? "It can't be kept now. Your Guild will see it broke." : `Keep it and ${pl.stake * 2} gold comes back on Monday.`}</small></div><div class="shop-act"></div></div>`]
+    : opts.length ? opts.map(o => `<div class="shop-row"><span class="shop-glyph" aria-hidden="true">${SHOP_ICON.title}</span>
+        <div class="shop-text"><b>${o.target === o.days ? `Every day left (${o.target})` : `${o.target} of the ${o.days} days left`}</b><small>Stake ${o.stake} gold on clearing your Daily Quest. Keep it: ${o.stake * 2} back. Your Guild sees the pledge and your progress.</small></div>
+        <div class="shop-act"><span class="shop-price">${o.stake}</span><button class="shop-buy" data-pledge="${o.target}"${s.gold < o.stake ? " disabled" : ""}>Hold to pledge</button></div></div>`)
+      : [`<p class="shop-none">Too late in the week to pledge. A new week starts on Monday.</p>`];
   const titles = Gates.titlesEarned().map(t => row(`title:${t}`, SHOP_ICON.title, t, "A title under your name."));
-  const portals = Object.keys(P).map(k => row(`portal-${k}`, `<i class="sw-portal" style="--pc:${P[k].rgb.join(",")}"></i>`, `${P[k].name} arches`, "Recolours your Gate arches (not the Red Gate)."));
   return `<div class="shop-gold"><b${rolled ? ' class="roll"' : ""}>${s.gold}</b><span>gold</span></div>
     ${group("For Gates", [row("key", shopPic("key", SHOP_ICON.key), "Dungeon Key", `One extra Gate today, past the daily cap. One a day. You have ${s.inv.key}.`),
         row("rune", shopPic("rune", SHOP_ICON.rune), "Rune Stone", `Swap one Gate trial for another Daily Quest before you start. You have ${s.inv.rune}.`)])}
     ${group("Your card", [...frames, ...(titles.length ? titles : [`<p class="shop-none">Titles come from the bosses you defeat.</p>`])])}
-    ${group("Your Gates", portals)}
+    ${group("This week's pledge", pledge)}
     <p class="secfoot">Gold buys keys, rune stones, looks and titles. It never buys XP, levels, shadows, boss damage or penalty relief.</p>`;
 }
 function bindShop(){
   body.querySelectorAll("[data-buy]").forEach(b => holdButton(b, "Hold to buy", 800, () => buyShop(b.dataset.buy)));
+  body.querySelectorAll("[data-pledge]").forEach(b => holdButton(b, "Hold to pledge", 800, () => {
+    const r = Gates.makePledge(+b.dataset.pledge); fx(r.ok ? "check" : "glitch"); publishCard(); rerender(); }));
   body.querySelectorAll("[data-wear]").forEach(b => b.onclick = () => wearShop(b.dataset.wear));
 }
 function buyShop(id){
@@ -5964,6 +5997,8 @@ if (param("styleguide") === "1") {
 } else {
 seed();
 if (window.demoSeed) demoSeed();             // demo mode only: a lived-in profile (demo.js)
+Gates.setStreak(() => streakStats());        // sigils are forged and kept whole by your streak
+Gates.settlePledge();                        // a pledge whose week has ended: doubled back, or lost
 settleGate();                               // a Gate that ended while the app was closed (the status page opens after this)
 if (OVERLAY){
   // Opened by the Android overlay service on top of another app: no dock, no gate, transparent page.

@@ -15,7 +15,7 @@ function load(saved, engine) {
   const store = new Map();
   if (saved) store.set("cheyme.gates.v1", JSON.stringify(saved));
   const ctx = {
-    ...(engine ? { Engine: { levelInfo: () => ({ level: engine.level }), awardBonus: (xp, src) => { engine.awards.push({ xp, src }); return []; } } } : {}),
+    ...(engine ? { Engine: { levelInfo: () => ({ level: engine.level }), awardBonus: (xp, src) => { engine.awards.push({ xp, src }); return []; }, state: { days: engine.days || {} } } } : {}),
     console, Date, Math, JSON, Object, Array, Number, String, Set, Map, Error, Promise,
     localStorage: {
       getItem: k => (store.has(k) ? store.get(k) : null),
@@ -495,16 +495,52 @@ test("a Dungeon Key is used past the daily cap, once a day, and only from the ba
   assert.deepEqual(plain(Gates.useKey(noon2)), { ok: false, reason: "none" }, "no second key");
 });
 
-test("the card frames come in order, and Monarch needs Gold and Level 20", () => {
+test("a sigil can only be forged once your best streak reaches it, and is bought once", () => {
   const Gates = load(withGold(5000));
-  assert.deepEqual(plain(Gates.buy("frame-gold", 20, noon2)), { ok: false, reason: "locked" }, "Gold needs Iron first");
-  assert.equal(Gates.buy("frame-iron", 1, noon2).ok, true);
-  assert.equal(Gates.buy("frame-gold", 1, noon2).ok, true, "Gold after Iron");
-  assert.deepEqual(plain(Gates.buy("frame-monarch", 12, noon2)), { ok: false, reason: "locked" }, "Monarch at Level 12 is locked");
-  assert.equal(Gates.buy("frame-monarch", 20, noon2).ok, true, "Monarch at Level 20");
-  assert.equal(Gates.buy("frame-iron", 20, noon2).reason, "limit", "a frame is bought once");
-  assert.deepEqual(plain(Gates.state.owned), ["frame-iron", "frame-gold", "frame-monarch"]);
+  let streak = { current: 9, best: 12 };
+  Gates.setStreak(() => streak);
+  assert.equal(Gates.buy("frame-iron", 1, noon2).ok, true, "Iron at a 7-day best");
+  assert.deepEqual(plain(Gates.buy("frame-gold", 1, noon2)), { ok: false, reason: "locked" }, "Gold needs a 30-day best");
+  streak = { current: 2, best: 31 };
+  assert.equal(Gates.buy("frame-gold", 1, noon2).ok, true, "Gold once the best streak reached 30, even after a break");
+  assert.deepEqual(plain(Gates.buy("frame-monarch", 99, noon2)), { ok: false, reason: "locked" }, "Monarch needs a 100-day best, whatever the level");
+  assert.equal(Gates.buy("frame-iron", 1, noon2).reason, "limit", "a sigil is bought once");
+  assert.deepEqual(plain(Gates.state.owned), ["frame-iron", "frame-gold"]);
 });
+
+test("a sigil is whole only while the current streak is at its length, and cracks below it", () => {
+  const Gates = load();
+  let streak = { current: 7, best: 40 };
+  Gates.setStreak(() => streak);
+  assert.equal(Gates.sigilLive("frame-iron"), true);
+  assert.equal(Gates.sigilLive("frame-gold"), false, "a 7-day streak doesn't hold the Gold sigil");
+  streak = { current: 3, best: 40 };
+  assert.equal(Gates.sigilLive("frame-iron"), false, "the streak broke: cracked");
+  assert.equal(Gates.sigilLive(null), false);
+});
+
+test("Gate colours bought before are refunded in full and taken off", () => {
+  const Gates = load({ gold: 10, owned: ["frame-iron", "portal-rose", "portal-cyan"], equipped: { frame: "frame-iron", title: null, portal: "portal-rose", weapon: null } });
+  assert.equal(Gates.state.gold, 210, "two colours at 100 each come back");
+  assert.deepEqual(plain(Gates.state.owned), ["frame-iron"]);
+  assert.equal(Gates.state.equipped.portal, null);
+  assert.equal(Gates.catalog("portal-rose"), null, "no longer sold");
+});
+
+/* The weekly pledge (a Monday 04:00 week). 2026-11-23 is a Monday; noon dates are local. */
+const wk = (d, h = 12) => new Date(`${d}T${String(h).padStart(2, "0")}:00:00`);
+function loadWithDays(saved, days){ return load(saved, { level: 5, awards: [], days }); }
+
+test("a pledge stakes gold on every day left this week, or all but one", () => {
+  const Gates = load(withGold(1000));
+  assert.deepEqual(plain(Gates.pledgeOptions(wk("2026-11-23"))), [{ target: 7, days: 7, stake: 210 }, { target: 6, days: 7, stake: 180 }]);
+  assert.deepEqual(plain(Gates.pledgeOptions(wk("2026-11-28"))), [{ target: 2, days: 2, stake: 60 }], "Saturday: only every day left");
+  assert.deepEqual(plain(Gates.pledgeOptions(wk("2026-11-29"))), [], "Sunday: too late");
+  assert.deepEqual(plain(Gates.makePledge(6, wk("2026-11-23"))), { ok: true, stake: 180 });
+  assert.equal(Gates.state.gold, 820);
+  assert.deepEqual(plain(Gates.makePledge(7, wk("2026-11-24"))), { ok: false, reason: "limit" }, "one pledge a week");
+});
+
 
 test("a title plate needs a title you have earned from a boss drop, and is bought once", () => {
   const Gates = load(withGold(1000));
@@ -568,12 +604,9 @@ test("a Rune Stone swap that is cancelled gives the stone back; a swap needs a q
 test("equipping: only what you own goes on its slot, and taking it off leaves the rest", () => {
   const Gates = load(withGold(1000));
   Gates.buy("frame-iron", 1, noon2);
-  Gates.buy("portal-rose", 1, noon2);
   assert.equal(Gates.equip("frame", "frame-gold"), false, "not owned");
-  assert.equal(Gates.equip("frame", "portal-rose"), false, "wrong slot");
   assert.equal(Gates.equip("frame", "frame-iron"), true);
-  assert.equal(Gates.equip("portal", "portal-rose"), true);
-  assert.deepEqual(plain(Gates.state.equipped), { frame: "frame-iron", title: null, portal: "portal-rose", weapon: null });
+  assert.deepEqual(plain(Gates.state.equipped), { frame: "frame-iron", title: null, portal: null, weapon: null });
   assert.equal(Gates.equip("frame", null), true);
   assert.equal(Gates.state.equipped.frame, null);
 });
@@ -589,7 +622,7 @@ test("an old save with no shop fields loads with an empty bag, no cosmetics and 
 
 test("the Shop never sells progress: no XP, level, shadow, boss or penalty item exists", () => {
   const Gates = load(withGold(10000));
-  const ids = ["key", "rune", "frame-iron", "frame-gold", "frame-monarch", "portal-cyan", "portal-gold", "portal-green", "portal-rose", "portal-ivory", "title:Wolf Slayer"];
+  const ids = ["key", "rune", "frame-iron", "frame-gold", "frame-monarch", "title:Wolf Slayer"];
   for (const id of ids) assert.ok(Gates.catalog(id), `${id} is a shop item`);
   assert.equal(Gates.catalog("xp"), null);
   assert.equal(Gates.catalog("shadow:igris"), null);
@@ -887,4 +920,31 @@ test("a quest with no effort set has no time limit (3x as before)", () => {
   const Gates = load();
   const t = plain(Gates.buildTrials("E", [src("x", "Anything", "count", 10, undefined)]));
   assert.equal(t[0].target, 30);
+});
+
+test("a kept pledge pays the stake back doubled on Monday and counts on the card; a broken one is lost and shows for a week", () => {
+  const days = {};
+  const Gates = loadWithDays(withGold(500), days);
+  Gates.makePledge(6, wk("2026-11-23"));                           // 180 staked, Monday to Sunday
+  for (const d of ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-29"]) days[d] = { cleared: true };
+  assert.deepEqual(plain(Gates.pledgeCard(wk("2026-11-29"))).pledge, { week: "2026-11-23", target: 6, done: 6 });
+  assert.equal(Gates.settlePledge(wk("2026-11-29")), null, "nothing to settle before the week ends");
+  assert.deepEqual(plain(Gates.settlePledge(wk("2026-11-30"))), { kept: true, done: 6, target: 6, stake: 180 });
+  assert.equal(Gates.state.gold, 500 - 180 + 360);
+  assert.equal(Gates.state.pledgesKept, 1);
+
+  Gates.makePledge(7, wk("2026-11-30"));                           // the next week: every day, 210 staked
+  days["2026-11-30"] = { cleared: true };
+  assert.equal(Gates.pledgeState(wk("2026-12-02")).lost, true, "two missed days: it can't be kept any more");
+  assert.equal(Gates.settlePledge(wk("2026-12-07")).kept, false);
+  assert.equal(Gates.state.gold, 680 - 210, "the stake is gone");
+  assert.equal(plain(Gates.pledgeCard(wk("2026-12-08"))).pledgeBroken, true, "the Guild sees it broke, that week");
+  assert.equal(plain(Gates.pledgeCard(wk("2026-12-15"))).pledgeBroken, false, "and not the week after");
+});
+
+test("a pledge needs the gold, and only days from the pledge on count", () => {
+  const days = { "2026-11-23": { cleared: true } };
+  const Gates = loadWithDays(withGold(100), days);
+  assert.deepEqual(plain(Gates.makePledge(7, wk("2026-11-24"))), { ok: false, reason: "invalid" }, "Tuesday: 6 days left, so 6 or 5, not 7");
+  assert.deepEqual(plain(Gates.makePledge(5, wk("2026-11-24"))), { ok: false, reason: "gold" });
 });
