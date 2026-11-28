@@ -9,8 +9,10 @@ const vm = require("node:vm");
 const SYSTEM = path.join(__dirname, "..", "system-window");
 
 // Load gates.js into a fresh sandbox with an in-memory localStorage, so each test starts clean.
-function load() {
+// `saved` (optional) is a save that is already on the device, for testing old saves.
+function load(saved) {
   const store = new Map();
+  if (saved) store.set("cheyme.gates.v1", JSON.stringify(saved));
   const ctx = {
     console, Date, Math, JSON, Object, Array, Number, String, Set, Map, Error, Promise,
     localStorage: {
@@ -58,4 +60,154 @@ test("the pool spreads different apps over more than one guardian", () => {
   const apps = ["Reddit", "TikTok", "Netflix", "Snapchat", "Pinterest", "Threads", "Twitch", "Discord"];
   const minions = new Set(apps.map(a => Gates.guardFor(a).minion));
   assert.ok(minions.size > 1, `expected more than one minion, got ${[...minions]}`);
+});
+
+/* ---------- T04: Gate trials (your Daily Quests, tripled) ---------- */
+
+const MIN = 60000;
+// Move the clock: a Gate that started `minutes` ago (the sandbox reads Date.now() at each call).
+const startedAgo = (Gates, minutes) => { Gates.state.active.start = Date.now() - minutes * MIN; };
+const pushups = { id: "pu", name: "Push-ups", type: "count", target: 30, unit: "reps", effortMinutes: 10 };
+const reading = { id: "rd", name: "Reading", type: "duration", target: 20, unit: "min", effortMinutes: 30 };
+const stretch = { id: "st", name: "Stretch", type: "quantity", target: 5, unit: "x", effortMinutes: 5 };
+const meds = { id: "md", name: "Medication", type: "boolean", target: 1, effortMinutes: 5 };
+const chores = { id: "ch", name: "Chores", type: "checklist", effortMinutes: 20,
+  items: [{ name: "Dishes", target: 10 }, { name: "Bins", target: 20 }] };
+
+test("a count quest becomes a trial at three times its target", () => {
+  const Gates = load();
+  Gates.enter("instant", "D", 1, [pushups]);
+  const [t] = plain(Gates.state.active.trials);
+  assert.equal(t.name, "Push-ups");
+  assert.equal(t.target, 90);
+  assert.equal(t.value, 0);
+});
+
+test("a checklist trial triples each item's target", () => {
+  const Gates = load();
+  Gates.enter("instant", "D", 1, [chores]);
+  const [t] = plain(Gates.state.active.trials);
+  assert.deepEqual(t.items.map(it => [it.name, it.target]), [["Dishes", 30], ["Bins", 60]]);
+  assert.equal(t.target, 90);
+});
+
+test("a boolean-only day gives one focus trial, the Gate's full time box", () => {
+  const Gates = load();
+  Gates.enter("instant", "D", 1, [meds]);
+  const trials = plain(Gates.state.active.trials);
+  assert.equal(trials.length, 1);
+  assert.equal(trials[0].kind, "focus");
+  assert.equal(trials[0].name, "Hold the Gate");
+  assert.equal(trials[0].target, 25);
+});
+
+test("no sources at all also gives the focus trial", () => {
+  const Gates = load();
+  Gates.enter("instant", "E", 1);
+  assert.equal(plain(Gates.state.active.trials)[0].kind, "focus");
+});
+
+test("repeat reminders are skipped, like booleans", () => {
+  const Gates = load();
+  Gates.enter("instant", "D", 1, [{ ...pushups, id: "rep", repeat: true }, meds]);
+  assert.equal(plain(Gates.state.active.trials)[0].kind, "focus");
+});
+
+test("the rank decides how many trials, highest effort first", () => {
+  const Gates = load();
+  assert.equal(Gates.TRIAL_COUNT.E, 1);
+  assert.equal(Gates.TRIAL_COUNT.C, 2);
+  assert.equal(Gates.TRIAL_COUNT.S, 3);
+  const three = [pushups, reading, stretch];
+  const c = plain(Gates.buildTrials("C", three)).map(t => t.name);
+  assert.deepEqual(c, ["Reading", "Push-ups"], "the two with the most effort, reading first");
+  const s = plain(Gates.buildTrials("S", three)).map(t => t.name);
+  assert.deepEqual(s, ["Reading", "Push-ups", "Stretch"]);
+});
+
+test("when fewer quests qualify than the rank wants, use what there is", () => {
+  const Gates = load();
+  const t = plain(Gates.buildTrials("A", [pushups]));
+  assert.equal(t.length, 1);
+  assert.equal(t[0].name, "Push-ups");
+});
+
+test("logging a trial stores its value on the trial, and only that", () => {
+  const Gates = load();
+  Gates.enter("instant", "D", 1, [pushups]);
+  const res = Gates.logTrial(0, 40);
+  assert.equal(res.loot, null, "not done yet, so no loot");
+  assert.equal(res.trial.value, 40);
+  assert.equal(Gates.state.active.trials[0].value, 40);
+  assert.equal(Gates.state.damage.raikan, undefined, "the boss takes no damage until the Gate ends");
+});
+
+test("every trial done before the time runs out clears the Gate, with gold", () => {
+  const Gates = load();
+  Gates.enter("instant", "D", 1, [pushups]);
+  const { loot } = Gates.logTrial(0, 90);
+  assert.equal(loot.cleared, true);
+  assert.ok(loot.gold > 0, `gold ${loot.gold}`);
+  assert.equal(loot.damage, 25, "the rank's minutes, at full completion");
+  assert.equal(Gates.state.active, null);
+  assert.equal(Gates.state.clears, 1);
+});
+
+test("a checklist clears when every item reaches its trial target", () => {
+  const Gates = load();
+  Gates.enter("instant", "D", 1, [chores]);
+  assert.equal(Gates.logTrial(0, [30, 59]).loot, null, "the second item is one short");
+  assert.equal(Gates.logTrial(0, [30, 60]).loot.cleared, true);
+});
+
+test("the timer running out first ends the Gate unfinished: no gold, a retreat, half the damage", () => {
+  const Gates = load();
+  Gates.enter("instant", "D", 1, [pushups]);
+  Gates.logTrial(0, 45);                        // half of the 90 reps
+  startedAgo(Gates, 25.01);                     // the 25-minute box is over
+  const loot = Gates.tick();
+  assert.equal(loot.cleared, false);
+  assert.equal(loot.timedOut, true);
+  assert.equal(loot.gold, 0);
+  assert.equal(Gates.state.retreats, 1);
+  assert.equal(loot.damage, 13, "half of 25 minutes, rounded");
+});
+
+test("a retreat keeps the damage the trials earned", () => {
+  const Gates = load();
+  Gates.enter("instant", "D", 1, [pushups]);
+  Gates.logTrial(0, 45);
+  const loot = Gates.retreat();
+  assert.equal(loot.cleared, false);
+  assert.equal(loot.damage, 13);
+  assert.equal(Gates.state.damage.raikan, 13);
+});
+
+test("a focus-only Gate that runs its full time clears at half strength", () => {
+  const Gates = load();
+  Gates.enter("instant", "D", 1, [meds]);
+  startedAgo(Gates, 25.01);
+  const loot = Gates.tick();
+  assert.equal(loot.cleared, true, "the focus trial fills with the clock");
+  assert.equal(loot.damage, 13, "half of the 25-minute rank");
+  assert.ok(loot.gold > 0);
+});
+
+test("an old save with an active Gate and no trials loads and finishes without throwing", () => {
+  const old = { active: { type: "instant", rank: "D", start: Date.now() - 26 * MIN, min: 25, speed: 1, encounters: 0, credited: 25, dmg0: 0 } };
+  const Gates = load(old);
+  assert.ok(Gates.state.active, "the Gate is still active");
+  assert.equal(plain(Gates.state.active.trials)[0].kind, "focus");
+  const loot = Gates.tick();                    // the old timer is up: it finishes
+  assert.equal(loot.cleared, true);
+  assert.equal(Gates.state.active, null);
+});
+
+test("an old save can be retreated from, and gets a boss if it had none", () => {
+  const old = { active: { type: "instant", rank: "D", start: Date.now() - 5 * MIN, min: 25 } };
+  const Gates = load(old);
+  const loot = Gates.retreat();
+  assert.equal(loot.cleared, false);
+  assert.equal(loot.boss, "raikan");
+  assert.equal(loot.damage, 3, "five of 25 minutes is a fifth: 2.5 at half strength, rounded");
 });

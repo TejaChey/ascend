@@ -3788,15 +3788,18 @@ function bindGates(){
 
 function briefHtml(){
   const t = Gates.TYPES[G.type], b = Gates.nextBoss(), R = Gates.RANKS[G.rank], hp = Gates.bossHp(b);
-  const dmg = Math.min(R.min * t.lootX, Gates.woundCap(b) - (Gates.state.damage[b.id] || 0));
+  const plan = Gates.buildTrials(G.rank, gateSources()), focusOnly = plan.every(p => p.kind === "focus");
+  const dmg = Math.min(R.min * t.lootX * (focusOnly ? .5 : 1), Gates.woundCap(b) - (Gates.state.damage[b.id] || 0));
   return `<p class="row"><span class="dim">${esc(t.name.toUpperCase())}</span>${badge(G.rank, briefRgb())}</p>
   <div class="scroll">
    <div class="f"><div class="k">Rank · time box</div><div class="opts">${Object.keys(Gates.RANKS).map(r => opt(G.rank === r, `data-rank="${r}"`, `${r} · ${Gates.RANKS[r].min}m`)).join("")}</div></div>
+   <div class="f"><div class="k">Trials</div>${plan.map(p => `<span class="seal">${trialLine(p)}</span>`).join("")}
+     ${focusOnly ? `<p class="gd r">Forge a counted quest to fight here at full strength.</p>` : `<p class="gd">Do them inside the time box. Boss damage follows what you finish.</p>`}</div>
    <div class="f"><div class="k">Sealed inside</div>${drainApps().map(app => `<span class="seal">${esc(app)} · ${esc(Gates.guardFor(app).minion)}</span>`).join("")}</div>
    <div class="f"><div class="k">Boss</div><div class="boss">${por(b, briefRgb())}<div class="gt"><div class="gn">${esc(b.name)}</div><div class="gd">${esc(b.represents)}</div>
      <div class="hp"><i style="width:${hp / b.hp * 100}%"></i></div><div class="gd">HP ${hp}/${b.hp} · this Gate deals up to −${Math.max(0, dmg)}${b.fight === "metric" ? " · only its real metric can finish it" : ""}</div></div></div></div>
    <div class="f"><div class="k">Loot on clear</div><p class="gd">Gold +${Math.round(R.min * .6 * t.lootX)} · Mana +${Math.floor(R.min / 30) * 5 * t.lootX} · ${esc(b.drop)} when its HP reaches 0</p></div>
-   <div class="f"><div class="k">Exit</div><p class="gd">${t.retreat ? "Retreat any time (hold 3s). You keep the boss damage and Mana already earned. You lose the clear loot."
+   <div class="f"><div class="k">Exit</div><p class="gd">${t.retreat ? "Retreat any time (hold 3s). You keep the boss damage your trials earned and the Mana. You lose the clear loot."
       : '<span class="r">No retreat</span> until the timer ends. Calls, maps, banking and the Lantern stay open.'}</p></div>
    ${BROWSER_PREVIEW ? `<div class="f"><div class="k">Prototype speed</div><div class="opts">${opt(G.speed === 1, 'data-speed="1"', "Real time")}${opt(G.speed === 60, 'data-speed="60"', "Demo ×60")}</div></div>` : ""}
   </div>${comms("choi", "brief")}`;
@@ -3805,7 +3808,20 @@ function bindBrief(){
   body.querySelectorAll("[data-rank]").forEach(el => el.onclick = () => { fx("click"); G.rank = el.dataset.rank; setAccent(briefRgb()); portalRgb = briefRgb(); rerender(); });
   body.querySelectorAll("[data-speed]").forEach(el => el.onclick = () => { fx("click"); G.speed = +el.dataset.speed; rerender(); });
 }
-function enterGate(){ Gates.enter(G.type, G.rank, BROWSER_PREVIEW ? G.speed : 1); reportGate(); show("entered"); }
+function enterGate(){ Gates.enter(G.type, G.rank, BROWSER_PREVIEW ? G.speed : 1, gateSources()); reportGate(); show("entered"); }
+/** Today's Daily Quests as Gate trial sources. Quests locked right now are left out; reminders (repeat) and yes/no quests are
+ *  skipped by the Gate itself. */
+function gateSources(){
+  return Engine.todaysObjectives().filter(t => !isLockedNow(t)).map(t => ({ id: t.id, name: t.name, type: t.measurement.type,
+    target: t.measurement.target, unit: t.measurement.unit, step: t.measurement.step, items: t.measurement.items,
+    effortMinutes: t.effortMinutes, repeat: isRepeatQuest(t) }));
+}
+/** "Push-ups · 90 reps", "Reading · Pages 60, Notes 30", "Hold the Gate · 25 min". */
+function trialLine(t){
+  if (t.kind === "focus") return `${esc(t.name)} · ${t.target} min`;
+  if (t.type === "checklist") return `${esc(t.name)} · ${t.items.map(it => `${esc(it.name)} ${it.target}`).join(", ")}`;
+  return `${esc(t.name)} · ${t.target}${t.unit && t.unit !== "x" ? " " + esc(t.unit) : ""}`;
+}
 /** Your Drain list: the phone's when there is one, the starting list in a browser. */
 function drainApps(){
   try { if (window.System?.drainList) { const d = JSON.parse(System.drainList());
@@ -3844,11 +3860,68 @@ function dungeonHtml(){
    <div class="xpbar"><i id="dP" style="width:${Gates.elapsedMin() / a.min * 100}%"></i></div>
    <div class="boss" style="margin-top:.7em">${por(b, activeRgb())}<div class="gt"><div class="gn">${esc(b.name)}</div>
      <div class="hp"><i id="dH" style="width:${hp / b.hp * 100}%"></i></div><div class="gd" id="dHt">HP ${hp}/${b.hp}</div></div></div>
+   <div class="trials" style="margin-top:.6em">${a.trials.map((t, i) => trialRowHtml(t, i)).join("")}</div>
+   <p class="dim" style="font-size:.72em;margin-top:.3em">[The boss takes damage when you finish the Gate. Trials done: clear it.]</p>
    <div style="margin-top:.6em">${drainApps().map(app => `<span class="seal">✕ ${esc(app)}</span>`).join("")}</div>
    ${a.encounters ? `<p class="dim" style="font-size:.72em;margin-top:.4em">[Monsters turned back: ${a.encounters}]</p>` : ""}`;
 }
+/* A trial row: its name, progress, a thin bar, and − + Done (a focus trial has no controls: the clock fills it). */
+function trialRowHtml(t, i){
+  const s = Gates.trialState(i), focus = t.kind === "focus";
+  const ctl = focus ? "" : `<span class="qadj"><button class="qb" data-minus aria-label="Less">−</button><button class="qb" data-plus aria-label="More">+</button><button class="qb qdone" data-done>Done</button></span>`;
+  return `<div class="trial" data-trial="${i}"><p class="row qrow ${s.done ? "done" : ""}"><span class="lab">${esc(t.name)}${focus ? '<span class="tag">FOCUS</span>' : ""}</span><span class="n">${esc(trialText({ ...t, value: s.value }))}</span>${ctl}</p>
+    <div class="xpbar"><i data-bar style="width:${Math.round(s.frac * 100)}%"></i></div></div>`;
+}
+/* "47 / 90 reps", "2/3 items", "12 / 25 min": the value against the trial's target. */
+function trialText(t){
+  if (t.type === "checklist"){ const v = t.value || []; return `${t.items.filter((it, k) => (v[k] || 0) >= it.target).length}/${t.items.length} items`; }
+  return `${t.value || 0} / ${t.target}${t.unit && t.unit !== "x" ? " " + t.unit : ""}`;
+}
+/* Repaint one trial row in place: the value, the bar, and whether Done is still there to press. */
+function paintTrial(el, i){
+  const s = Gates.trialState(i), t = Gates.state.active?.trials[i]; if (!s || !t) return;
+  el.querySelector(".qrow")?.classList.toggle("done", s.done);
+  el.querySelector(".n").textContent = trialText({ ...t, value: s.value });
+  el.querySelector("[data-bar]").style.width = Math.round(s.frac * 100) + "%";
+  el.querySelector("[data-done]")?.toggleAttribute("disabled", s.done);
+}
+function paintTrials(){ body.querySelectorAll("[data-trial]").forEach(el => paintTrial(el, +el.dataset.trial)); }
+/* Log a trial's new value. The same amount goes into the Daily Quest, but never lowers it (a Gate can't undo a quest you already did). */
+function trialSet(i, value){
+  const res = Gates.logTrial(i, value); if (!res) return;
+  const t = res.trial;
+  if (t.id){
+    const was = Engine.value(t.id);
+    Engine.log(t.id, t.type === "checklist" ? t.items.map((it, k) => Math.max(t.value[k] || 0, (was || [])[k] || 0))
+                                            : Math.max(t.value || 0, was || 0));
+  }
+  if (res.loot){ lastLoot = bank(res.loot); close(() => show("gclear")); return; }
+  paintTrials();
+}
+/* − and +: a checklist moves its next unfinished item (or takes back the last one with progress). */
+function trialStep(i, dir){
+  const t = Gates.state.active?.trials[i]; if (!t || t.kind === "focus") return;
+  if (t.type === "checklist"){
+    const v = t.items.map((it, k) => t.value[k] || 0), step = it => Math.max(1, Math.round(it.target / 4));
+    if (dir > 0){ const k = t.items.findIndex((it, j) => v[j] < it.target); if (k < 0) return; v[k] = Math.min(t.items[k].target, v[k] + step(t.items[k])); }
+    else { let k = -1; v.forEach((x, j) => { if (x > 0) k = j; }); if (k < 0) return; v[k] = Math.max(0, v[k] - step(t.items[k])); }
+    return trialSet(i, v);
+  }
+  const s = t.step || Math.max(1, Math.round(t.target / 4));
+  trialSet(i, Math.max(0, (t.value || 0) + dir * s));
+}
+/* Done sets a trial to its target, and nothing else. */
+function trialDone(i){
+  const t = Gates.state.active?.trials[i]; if (!t || t.kind === "focus") return;
+  trialSet(i, t.type === "checklist" ? t.items.map(it => it.target) : t.target);
+}
 function bindDungeon(){
   let lastHp = null;
+  body.querySelectorAll("[data-trial]").forEach(el => { const i = +el.dataset.trial;
+    el.querySelector("[data-plus]")?.addEventListener("click", () => { fx("count"); trialStep(i, 1); });
+    el.querySelector("[data-minus]")?.addEventListener("click", () => { fx("count"); trialStep(i, -1); });
+    el.querySelector("[data-done]")?.addEventListener("click", () => { fx("check"); trialDone(i); });
+  });
   const loop = () => {
     if (cur !== "dungeon" || !Gates.state.active) return;
     const loot = Gates.tick();
@@ -3857,6 +3930,7 @@ function bindDungeon(){
     $("dT").textContent = clock(Gates.remainingMs()); $("dP").style.width = (Gates.elapsedMin() / a.min * 100) + "%";
     if (lastHp !== null && hp < lastHp){ fx("count"); reportGate(); }
     lastHp = hp; $("dH").style.width = (hp / b.hp * 100) + "%"; $("dHt").textContent = `HP ${hp}/${b.hp}`;
+    paintTrials();   // the clock fills the focus trial; the rest only change by a tap
     later(loop, 250);
   };
   loop();
@@ -3874,12 +3948,16 @@ function encounterHtml(){
 // The shadow a defeated boss leaves behind (Igris → Igris, Kargalgan → Tusk, the Ant King → Beru).
 const shadowOf = L => L?.defeated ? Gates.CAST.find(c => c.kind === "shadow" && c.from === L.boss) : null;
 function gclearHtml(){
-  const L = lastLoot || { cleared: true, mins: 25, mana: 0, gold: 15, damage: 25, boss: "raikan" }, b = Gates.cast(L.boss);
+  const L = lastLoot || { cleared: true, mins: 25, mana: 0, gold: 15, damage: 25, boss: "raikan", trials: [] }, b = Gates.cast(L.boss);
   const row = (k, v) => `<p class="row"><span class="dim">${k}</span><span class="n">${v}</span></p>`;
-  return (L.cleared ? `<p class="center">[Dungeon <em>cleared</em>.]</p>` : `<p class="center">[You retreated from the Gate.]</p>`) +
+  const trials = L.trials?.length ? `<p class="center dim">[Trials]</p><div style="margin:.4em 0">${L.trials.map(t =>
+      row(esc(t.name), `${esc(trialText(t))} ${t.done ? '<span class="g">✓</span>' : '<span class="dim">–</span>'}`)).join("")}</div>` : "";
+  return (L.cleared ? `<p class="center">[Dungeon <em>cleared</em>.]</p>`
+      : `<p class="center">[${L.timedOut ? "The time ran out before every trial was done." : "You retreated from the Gate."}]</p>`) +
     `<div style="margin:.5em 0">${row("TIME", L.mins + " min")}${row("DAMAGE · " + esc(b.name.toUpperCase()), `<span class="g">−${L.damage}</span>`)}
       ${row("MANA", `<span class="g">+${L.mana}</span>`)}${row("GOLD", L.gold ? `<span class="g">+${L.gold}</span>` : "0")}</div>` +
-    (L.cleared ? "" : `<p class="center dim">[Kept: the damage and Mana. Lost: the clear loot.]</p>`) +
+    trials +
+    (L.cleared ? "" : `<p class="center dim">[Kept: the damage your trials earned, and the Mana. Lost: the clear loot.]</p>`) +
     (L.defeated ? `<p class="center g">[${esc(b.name)} has been defeated.]</p><p class="center">[Acquired: <em>${esc(L.drop)}</em>]</p>` : "") +
     (L.cleared ? comms("choi", "clear") : "");
 }

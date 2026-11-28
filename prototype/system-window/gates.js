@@ -116,10 +116,60 @@ const Gates = (() => {
     return { app, ...POOL[h % POOL.length] };
   }
 
+  /* ---------- trials: the Gate's work, built from today's Daily Quests at three times their target (docs/15 T04) ---------- */
+  const TRIAL_COUNT = { E: 1, D: 1, C: 2, B: 2, A: 3, S: 3 };
+  const COUNTED = ["count", "duration", "quantity", "checklist"];   // boolean quests can't be tripled
+  const tripled = n => Math.ceil(n * 3);
+  /** The fallback trial when no quest qualifies: the old timer rule. Its progress is the minutes on the clock. */
+  const focusTrial = min => ({ id: null, kind: "focus", name: "Hold the Gate", type: "focus", unit: "min", target: min, value: 0 });
+  /** A trial's current value: a focus trial reads the clock, the others keep what was logged. */
+  const trialValue = (t, a) => t.kind === "focus" ? Math.min(t.target, Math.floor(elapsedMin(a))) : t.value;
+  /** How far a trial is, 0 to 1. A checklist counts each item up to its own target. */
+  function trialFrac(t, a){
+    if (t.kind === "focus") return Math.min(1, trialValue(t, a) / t.target);
+    if (t.type === "checklist"){
+      const got = t.items.reduce((s, it, k) => s + Math.min(it.target, (t.value || [])[k] || 0), 0);
+      return Math.min(1, got / (t.target || 1));
+    }
+    return Math.min(1, (t.value || 0) / t.target);
+  }
+  const trialsDone = a => a.trials.every(t => trialFrac(t, a) >= 1);
+  /** The trials a Gate of this rank asks for. Sources are today's Daily Quests: the highest effort first, ties by name.
+   *  Booleans and repeat reminders are left out. With nothing left, one focus trial. */
+  function buildTrials(rank, sources = []){
+    const want = TRIAL_COUNT[rank] || 1;
+    const pool = (Array.isArray(sources) ? sources : [])
+      .filter(s => s && !s.repeat && COUNTED.includes(s.type) && (s.type !== "checklist" || (Array.isArray(s.items) && s.items.length)))
+      .sort((a, b) => ((b.effortMinutes || 10) - (a.effortMinutes || 10)) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+      .slice(0, want);
+    if (!pool.length) return [focusTrial(RANKS[rank]?.min || 25)];
+    return pool.map(s => {
+      if (s.type === "checklist"){
+        const items = s.items.map(it => ({ name: it.name, target: tripled(it.target) }));
+        return { id: s.id, kind: "quest", name: s.name, type: "checklist", unit: "", step: s.step, items,
+                 target: items.reduce((a, it) => a + it.target, 0), value: items.map(() => 0) };
+      }
+      return { id: s.id, kind: "quest", name: s.name, type: s.type, unit: s.unit || "", step: s.step, target: tripled(s.target), value: 0 };
+    });
+  }
+
   const KEY = "cheyme.gates.v1";
   const blank = () => ({ active: null, damage: {}, defeated: [], clears: 0, retreats: 0, mana: 32, gold: 0, passes: {}, pass: null, log: [] });
   let st = load();
-  function load(){ try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return blank(); } }
+  /* A save from before trials (or before speed and boss were kept) becomes a focus Gate, which is how the old timer ran. */
+  function revive(a, s){
+    const rank = RANKS[a.rank] ? a.rank : "D", min = Number.isFinite(a.min) ? a.min : RANKS[rank].min;
+    const line = CAST.filter(c => c.kind === "boss" && c.order).sort((x, y) => x.order - y.order);
+    const boss = a.boss || (line.find(b => !s.defeated?.includes(b.id)) || line[line.length - 1]).id;
+    return { speed: 1, encounters: 0, start: Date.now(), ...a, rank, min, boss,
+      dmg0: a.dmg0 ?? (s.damage?.[boss] || 0),
+      trials: Array.isArray(a.trials) && a.trials.length ? a.trials : [focusTrial(min)] };
+  }
+  function load(){
+    try { const s = { ...blank(), ...JSON.parse(localStorage.getItem(KEY)) };
+      if (s.active) s.active = revive(s.active, s);
+      return s; } catch { return blank(); }
+  }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} }
   // The game day: local time, 04:00 to 04:00, the same day the Daily Quest and the Guild use (doc 12 §3.1).
   const today = () => { const d = new Date(Date.now() - 4 * 3_600_000), p = n => String(n).padStart(2, "0");
@@ -137,28 +187,50 @@ const Gates = (() => {
 
   /* ---------- sessions ---------- */
   // speed: demo multiplier for the prototype (60 = one real second per minute)
-  function enter(type, rank, speed = 1){
+  // sources: today's Daily Quests as trial sources (see buildTrials).
+  function enter(type, rank, speed = 1, sources = []){
     const boss = nextBoss();
-    st.active = { type, rank, boss: boss.id, start: Date.now(), min: RANKS[rank].min, speed, encounters: 0, credited: 0, dmg0: st.damage[boss.id] || 0 };
+    st.active = { type, rank, boss: boss.id, start: Date.now(), min: RANKS[rank].min, speed, encounters: 0, dmg0: st.damage[boss.id] || 0,
+                  trials: buildTrials(rank, sources) };
     save(); return st.active;
   }
   function elapsedMin(a = st.active){ return a ? Math.min(a.min, (Date.now() - a.start) / 60000 * a.speed) : 0; }
   function remainingMs(a = st.active){ return a ? Math.max(0, (a.min - elapsedMin(a)) * 60000 / a.speed) : 0; }
 
-  /** Credit whole minutes as boss damage. Called every tick; damage is kept even on retreat. */
+  /** Called every tick. The Gate clears the moment every trial is done; if the time box runs out first it ends unfinished. */
   function tick(){
     const a = st.active; if (!a) return null;
-    const whole = Math.floor(elapsedMin(a)), add = whole - a.credited;
-    if (add > 0){ a.credited = whole; const b = cast(a.boss);
-      st.damage[a.boss] = Math.min(woundCap(b), (st.damage[a.boss] || 0) + add * (TYPES[a.type].lootX || 1)); save(); }
-    return remainingMs(a) <= 0 ? finish(true) : null;
+    if (trialsDone(a)) return finish(true);
+    if (remainingMs(a) > 0) return null;
+    const loot = finish(false); if (loot) loot.timedOut = true; return loot;
+  }
+  /** Set one trial's progress: a number, or for a checklist the count per item. Logs nothing else.
+   *  Returns { trial, loot }: the trial as it now stands, and the loot if this log cleared the Gate (else null). */
+  function logTrial(i, value){
+    const a = st.active; if (!a) return null;
+    const t = a.trials[i]; if (!t || t.kind === "focus") return null;
+    if (t.type === "checklist") t.value = t.items.map((it, k) => Math.max(0, Math.round(+(Array.isArray(value) ? value[k] : 0) || 0)));
+    else t.value = Math.max(0, Math.round(+value || 0));
+    const trial = { ...t, done: trialFrac(t, a) >= 1 };
+    save();
+    return { trial, loot: trialsDone(a) ? finish(true) : null };
+  }
+  /** A trial as it stands now, for the Gate window: its value, how far it is, and whether it is done. */
+  function trialState(i){
+    const a = st.active, t = a?.trials[i]; if (!t) return null;
+    return { value: trialValue(t, a), frac: trialFrac(t, a), done: trialFrac(t, a) >= 1 };
   }
   function finish(cleared){
     const a = st.active; if (!a) return null;
     const x = TYPES[a.type].lootX || 1, mins = Math.floor(elapsedMin(a));
     const blocks = Math.floor(mins / 30);          // +5 Mana per whole 30 minutes, cleared or not
-    const loot = { cleared, mins, mana: blocks * 5 * x, gold: cleared ? Math.round(a.min * 0.6 * x) : 0, damage: (st.damage[a.boss] || 0) - a.dmg0, boss: a.boss, rank: a.rank, drop: null };
+    // Boss damage is what the trials earned: the rank's minutes times the share done, at half strength for a focus-only Gate.
+    const completion = a.trials.reduce((s, t) => s + trialFrac(t, a), 0) / a.trials.length;
+    const focusOnly = a.trials.every(t => t.kind === "focus");
     const b = cast(a.boss);
+    st.damage[a.boss] = Math.min(woundCap(b), (st.damage[a.boss] || 0) + Math.round(RANKS[a.rank].min * completion * x * (focusOnly ? 0.5 : 1)));
+    const trials = a.trials.map(t => ({ ...t, value: trialValue(t, a), done: trialFrac(t, a) >= 1 }));
+    const loot = { cleared, mins, mana: blocks * 5 * x, gold: cleared ? Math.round(a.min * 0.6 * x) : 0, damage: (st.damage[a.boss] || 0) - a.dmg0, boss: a.boss, rank: a.rank, drop: null, trials };
     if (cleared && b.hp && bossHp(b) <= 0 && !st.defeated.includes(b.id)){ st.defeated.push(b.id); loot.drop = b.drop; loot.defeated = true; }
     st.mana += loot.mana; st.gold += loot.gold;
     cleared ? st.clears++ : st.retreats++;
@@ -182,5 +254,6 @@ const Gates = (() => {
   function reset(){ st = blank(); save(); }
   return { RANKS, RED, TYPES, CAST, DRAIN, guardFor, cast, get state(){ return st; }, claim, reload(){ st = load(); }, nextBoss, bossHp, woundCap,
            enter, tick, finish, retreat, encounter, elapsedMin, remainingMs,
+           buildTrials, logTrial, trialState, TRIAL_COUNT,
            passesToday, holdMs, issuePass, endPass, reset, KEY };
 })();
