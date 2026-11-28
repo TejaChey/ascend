@@ -1190,14 +1190,15 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 .eyetrail{position:absolute;left:0;width:260px;transform-origin:100% 50%;opacity:0;will-change:transform,opacity}
 .eyetrail.rev{transform-origin:0 50%}
 /* Violet, so it stands out from the blue pill and bar. A soft glare behind, and three wavy tapered tongues of light that flicker like flame. */
-.eyetrail .g{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 78% 50%,rgba(160,90,255,.38),rgba(160,90,255,0) 70%)}
-.eyetrail.rev .g{background:radial-gradient(ellipse 80% 60% at 22% 50%,rgba(160,90,255,.38),rgba(160,90,255,0) 70%)}
+.eyetrail .g{position:absolute;inset:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 62%,transparent 94%);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 62%,transparent 94%);background:radial-gradient(ellipse 80% 60% at 78% 50%,rgba(175,100,255,.6),rgba(175,100,255,0) 72%)}
+.eyetrail.rev .g{background:radial-gradient(ellipse 80% 60% at 22% 50%,rgba(175,100,255,.6),rgba(175,100,255,0) 72%)}
 .eyetrail svg{position:absolute;left:0;top:10%;width:100%;height:80%;overflow:visible;   /* the head end fades too, so there is no hard edge at the pill */
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%)}
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 64%,transparent 93%);mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 64%,transparent 93%)}
 .eyetrail.rev svg{transform:scaleX(-1)}
 .eyetrail .t{transform-box:fill-box;transform-origin:100% 50%;animation:eyeFlick .24s ease-in-out infinite alternate}
-.eyetrail .t2{animation-duration:.31s;animation-delay:-.1s;opacity:.72}
-.eyetrail .t3{animation-duration:.27s;animation-delay:-.17s;opacity:.72}
+.eyetrail .t2{animation-duration:.31s;animation-delay:-.1s;opacity:.92}
+.eyetrail .t3{animation-duration:.27s;animation-delay:-.17s;opacity:.92}
+.eyetrail .t4{animation-duration:.2s;opacity:.85}   /* a thin hot core */
 @keyframes eyeFlick{0%{transform:scale(1,1)}100%{transform:scale(.96,1.2) translateY(-1px)}}
 @media (prefers-reduced-motion:reduce){.navpill::after{animation:none;opacity:.6}.navpill.bounce{animation:none}.navtrail{display:none}}
 .navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform;
@@ -2331,10 +2332,10 @@ function eyeTrailEl(){
   const el = document.createElement("i");
   el.className = "eyetrail"; el.style.display = "none";
   el.innerHTML = '<i class="g"></i><svg viewBox="0 0 260 48" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="etg" x1="0" x2="1" y1="0" y2="0">' +
-    '<stop offset="0" stop-color="#7a3cff" stop-opacity="0"/><stop offset=".45" stop-color="#9a58ff" stop-opacity=".55"/><stop offset=".85" stop-color="#d49aff" stop-opacity=".92"/><stop offset="1" stop-color="#fff0ff"/></linearGradient></defs>' +
+    '<stop offset="0" stop-color="#7a3cff" stop-opacity="0"/><stop offset=".4" stop-color="#b070ff" stop-opacity=".8"/><stop offset=".8" stop-color="#e6bcff" stop-opacity="1"/><stop offset="1" stop-color="#fff4ff"/></linearGradient></defs>' +
     '<path class="t t1" fill="url(#etg)" d="M0 24C28 19 52 30 84 21S148 13 178 17S236 9 260 11L260 37C236 35 212 40 180 34S120 37 86 29S30 29 0 24Z"/>' +
     '<path class="t t2" fill="url(#etg)" d="M60 20C90 11 118 22 150 10S212 4 258 6L258 17C222 17 196 19 164 15S96 21 60 20Z"/>' +
-    '<path class="t t3" fill="url(#etg)" d="M70 28C100 36 130 27 160 39S214 43 258 41L258 31C222 31 196 29 164 33S98 27 70 28Z"/></svg>';
+    '<path class="t t4" fill="#fff0ff" d="M90 24C120 21 150 27 180 23S232 20 258 22L258 27C232 27 206 29 180 28S120 28 90 24Z"/><path class="t t3" fill="url(#etg)" d="M70 28C100 36 130 27 160 39S214 43 258 41L258 31C222 31 196 29 164 33S98 27 70 28Z"/></svg>';
   host.appendChild(el); eyeTrail.el = el;
   return el;
 }
@@ -2353,9 +2354,9 @@ function updateEyeTrail(head, dt, moving){
   const rev = d < 0;   // the head is left of its tail: the pill is moving left
   if (rev !== eyeTrail.rev){ eyeTrail.rev = rev; el.classList.toggle("rev", rev); }
   el.style.top = pill.offsetTop + "px"; el.style.height = pill.offsetHeight + "px";
-  const k = Math.min(len, 260) / 260;
+  const k = Math.min(len * 2 + 84, 260) / 260;   // never shorter than the pill is wide, so even a short shift leaves a streak showing beyond it (the fade in time and opacity ends it)
   el.style.transform = rev ? `translate3d(${head}px,0,0) scaleX(${k})` : `translate3d(${head - 260}px,0,0) scaleX(${k})`;
-  el.style.opacity = String(Math.min(1, len / 30) * Math.pow(eyeTrail.fade, 1.4));
+  el.style.opacity = String(Math.min(1, len / 14) * Math.pow(eyeTrail.fade, 1.2));
   return true;
 }
 function followNavPill(ms = 520, bounce = false){
