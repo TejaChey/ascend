@@ -231,6 +231,9 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .shop-row{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;min-height:72px;padding:12px 14px;border-top:.5px solid var(--sep)}
 #pgBody .shop-row:first-child{border-top:0}
 #pgBody .shop-glyph{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--label)}
+#pgBody .shop-glyph:has(.shop-pic){position:relative;overflow:hidden;padding:0}
+#pgBody .shop-pic{position:absolute;inset:0;display:block}
+#pgBody .shop-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:12px}
 #pgBody .shop-glyph svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #pgBody .sw-frame{width:26px;height:26px;border-radius:7px;border:2px solid rgb(var(--fc));box-shadow:0 0 10px rgba(var(--fc),.35)}
 #pgBody .sw-portal{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,rgba(var(--pc),1) 30%,rgba(var(--pc),.2) 72%);box-shadow:0 0 12px rgba(var(--pc),.5)}
@@ -4440,6 +4443,11 @@ function shopWhy(id){
   if (it.kind === "title") return "Earn it from a boss";
   return "";
 }
+/** A shop item's picture: the wiki art (window.SKIN_ITEMS) over its drawn icon, which stays underneath if the picture fails. */
+function shopPic(id, svgIcon){
+  const url = (window.SKIN_ITEMS || {})[id];
+  return url ? `<span class="shop-pic">${svgIcon}<img src="${esc(url)}" alt="" onerror="this.remove()"></span>` : svgIcon;
+}
 function shopHtml(){
   const s = Gates.state, F = Gates.SHOP.FRAMES, P = Gates.SHOP.PORTALS;
   const rolled = shopGoldShown !== null && shopGoldShown !== s.gold; shopGoldShown = s.gold;   // the gold figure rolls when it changes
@@ -4460,8 +4468,8 @@ function shopHtml(){
   const titles = Gates.titlesEarned().map(t => row(`title:${t}`, SHOP_ICON.title, t, "A title under your name."));
   const portals = Object.keys(P).map(k => row(`portal-${k}`, `<i class="sw-portal" style="--pc:${P[k].rgb.join(",")}"></i>`, `${P[k].name} arches`, "Recolours your Gate arches (not the Red Gate)."));
   return `<div class="shop-gold"><b${rolled ? ' class="roll"' : ""}>${s.gold}</b><span>gold</span></div>
-    ${group("For Gates", [row("key", SHOP_ICON.key, "Dungeon Key", `One extra Gate today, past the daily cap. One a day. You have ${s.inv.key}.`),
-        row("rune", SHOP_ICON.rune, "Rune Stone", `Swap one Gate trial for another Daily Quest before you start. You have ${s.inv.rune}.`)])}
+    ${group("For Gates", [row("key", shopPic("key", SHOP_ICON.key), "Dungeon Key", `One extra Gate today, past the daily cap. One a day. You have ${s.inv.key}.`),
+        row("rune", shopPic("rune", SHOP_ICON.rune), "Rune Stone", `Swap one Gate trial for another Daily Quest before you start. You have ${s.inv.rune}.`)])}
     ${group("Your card", [...frames, ...(titles.length ? titles : [`<p class="shop-none">Titles come from the bosses you defeat.</p>`])])}
     ${group("Your Gates", portals)}
     <p class="secfoot">Gold buys keys, rune stones, looks and titles. It never buys XP, levels, shadows, boss damage or penalty relief.</p>`;
