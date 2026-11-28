@@ -715,50 +715,57 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 /* First run (firstRunHtml): a plain setup workflow, shown once on a fresh install. The dock and header stay hidden while it is
    up. Finishing it records cheyme.setup, and it never shows again. It uses the app's own list rows and buttons. */
 body.firstrun .dock,body.firstrun .pghead{display:none}
-/* First run, in the System's notification style: the same navy glass, cyan hairline and corner brackets as the
-   System report. One panel per step, with an eyebrow in brackets and rows drawn as System lines. */
-#pgBody .fr{position:relative;min-height:calc(100% - 24px);display:flex;flex-direction:column;box-sizing:border-box;margin:12px;padding:22px 18px 18px;
-  border:1px solid rgba(100,210,255,.45);background:linear-gradient(180deg,rgba(4,16,31,.92),rgba(4,16,31,.8));
-  box-shadow:inset 0 0 28px rgba(40,160,255,.07),0 0 18px rgba(40,160,255,.10)}
+/* First run: the Gate's red card (crimson ornate panel), the notification panel's entrance, and the notification
+   windows' letter-by-letter reveal. Colour is one triple, --fr, so the whole card stays one red. */
+#pgBody .fr{--fr:232,23,60;--acc:232,23,60;position:relative;min-height:calc(100% - 24px);display:flex;flex-direction:column;box-sizing:border-box;margin:12px;padding:22px 18px 18px;
+  border:1.5px solid rgb(var(--fr));border-radius:6px;
+  background:radial-gradient(120% 55% at 50% 105%,rgba(122,15,32,.42),rgba(122,15,32,0) 70%),linear-gradient(180deg,rgba(18,3,8,.94),rgba(10,2,5,.92));
+  box-shadow:0 0 18px rgba(var(--fr),.28),inset 0 0 26px rgba(var(--fr),.09)}
+#pgBody .fr.enter{animation:panelIn .5s steps(1,end) forwards,panelSettle .5s .1s ease-out forwards}
 #pgBody .fr::before{content:"";position:absolute;inset:6px;pointer-events:none;
   background:
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left top/14px 1.5px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left top/1.5px 14px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right top/14px 1.5px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right top/1.5px 14px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left bottom/14px 1.5px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) left bottom/1.5px 14px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right bottom/14px 1.5px no-repeat,
-    linear-gradient(rgb(100,210,255),rgb(100,210,255)) right bottom/1.5px 14px no-repeat}
+    linear-gradient(rgb(var(--fr)),rgb(var(--fr))) left top/14px 1.5px no-repeat,
+    linear-gradient(rgb(var(--fr)),rgb(var(--fr))) left top/1.5px 14px no-repeat,
+    linear-gradient(rgb(var(--fr)),rgb(var(--fr))) right top/14px 1.5px no-repeat,
+    linear-gradient(rgb(var(--fr)),rgb(var(--fr))) right top/1.5px 14px no-repeat,
+    linear-gradient(rgb(var(--fr)),rgb(var(--fr))) left bottom/14px 1.5px no-repeat,
+    linear-gradient(rgb(var(--fr)),rgb(var(--fr))) left bottom/1.5px 14px no-repeat,
+    linear-gradient(rgb(var(--fr)),rgb(var(--fr))) right bottom/14px 1.5px no-repeat,
+    linear-gradient(rgb(var(--fr)),rgb(var(--fr))) right bottom/1.5px 14px no-repeat}
+#pgBody .fr .c{opacity:0}
+#pgBody .fr .c.lit{opacity:1;animation:charLit .35s ease-out}
+#pgBody .fr-foot{transition:opacity .3s ease-out}
+#pgBody .fr.typing .fr-foot{opacity:0}
 #pgBody .fr-steps{display:flex;gap:6px;margin:0 0 16px}
-#pgBody .fr-steps i{flex:1;height:3px;background:rgba(100,210,255,.2)}
-#pgBody .fr-steps i.done{background:rgba(100,210,255,.55)}
-#pgBody .fr-steps i.on{background:rgb(100,210,255);box-shadow:0 0 8px rgba(100,210,255,.7)}
-#pgBody .fr-eyebrow{margin:0 0 8px;font:600 11px/16px var(--display);letter-spacing:.16em;text-transform:uppercase;color:#bfeaff;text-shadow:0 0 8px rgba(100,210,255,.6)}
+#pgBody .fr-steps i{flex:1;height:3px;background:rgba(var(--fr),.22)}
+#pgBody .fr-steps i.done{background:rgba(var(--fr),.6)}
+#pgBody .fr-steps i.on{background:rgb(var(--fr));box-shadow:0 0 8px rgba(var(--fr),.8)}
+#pgBody .fr-eyebrow{margin:0 0 8px;font:600 11px/16px var(--display);letter-spacing:.16em;text-transform:uppercase;color:#ff2a4a;text-shadow:0 0 8px rgba(var(--fr),.6)}
 #pgBody .fr-eyebrow::before{content:"[ "}
 #pgBody .fr-eyebrow::after{content:" ]"}
-#pgBody .fr-head{margin:0 0 8px;font:600 24px/30px var(--display);letter-spacing:.04em;text-transform:uppercase;color:#eaf8ff;text-shadow:0 0 14px rgba(100,210,255,.35)}
-#pgBody .fr-p{margin:0 0 14px;font:400 15px/22px var(--text);color:rgba(214,238,255,.86)}
-#pgBody .fr-sub{margin:18px 0 6px;font:600 12px/18px var(--display);letter-spacing:.14em;text-transform:uppercase;color:#bfeaff}
+#pgBody .fr-head{margin:0 0 8px;font:600 24px/30px var(--display);letter-spacing:.04em;text-transform:uppercase;color:#f1e9da;text-shadow:0 0 14px rgba(var(--fr),.35)}
+#pgBody .fr-p{margin:0 0 14px;font:400 15px/22px var(--text);color:rgba(241,233,218,.86)}
+#pgBody .fr-sub{margin:18px 0 6px;font:600 12px/18px var(--display);letter-spacing:.14em;text-transform:uppercase;color:#ff2a4a}
 #pgBody .fr-list{margin:0 0 14px;display:grid;gap:6px}
 #pgBody .fr-row{display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;min-height:48px;margin:0;padding:10px 12px;
-  border:1px solid rgba(100,210,255,.22);border-left:2px solid rgba(100,210,255,.7);background:rgba(100,210,255,.04);text-align:left;color:inherit;font:inherit}
+  border:1px solid rgba(var(--fr),.35);border-left:2px solid rgb(var(--fr));background:rgba(var(--fr),.06);text-align:left;color:inherit;font:inherit}
 #pgBody button.fr-row{cursor:pointer}
 #pgBody button.fr-row:disabled{opacity:.5;cursor:default}
-#pgBody .fr-row b{display:block;font:600 14px/18px var(--display);letter-spacing:.06em;text-transform:uppercase;color:#eaf8ff}
-#pgBody .fr-row small{display:block;margin-top:3px;font:400 14px/20px var(--text);color:rgba(214,238,255,.78)}
-#pgBody .fr-tag{flex:none;font:600 11px/16px var(--display);letter-spacing:.12em;text-transform:uppercase;color:rgba(190,230,255,.6)}
-#pgBody .fr-tag.ok{color:rgb(100,210,255);text-shadow:0 0 6px rgba(100,210,255,.7)}
-#pgBody .fr-field{display:block;width:100%;box-sizing:border-box;margin:0 0 6px;padding:12px 14px;border:1px solid rgba(100,210,255,.45);border-radius:0;background:rgba(4,16,31,.7);font:400 18px/24px var(--text);color:#eaf8ff}
-#pgBody .fr-field:focus-visible{outline:none;box-shadow:0 0 0 1px rgb(100,210,255),0 0 10px rgba(100,210,255,.5)}
-#pgBody .fr-amt{display:flex;align-items:center;gap:8px;color:rgba(190,230,255,.85);font-variant-numeric:tabular-nums}
-#pgBody .fr-amt button{width:48px;height:48px;margin:0;border:1px solid rgba(100,210,255,.45);border-radius:0;background:rgba(100,210,255,.06);color:#eaf8ff;font:400 20px/1 var(--text);cursor:pointer}
+#pgBody .fr-row b{display:block;font:600 14px/18px var(--display);letter-spacing:.06em;text-transform:uppercase;color:#f1e9da}
+#pgBody .fr-row small{display:block;margin-top:3px;font:400 14px/20px var(--text);color:rgba(241,233,218,.74)}
+#pgBody .fr-tag{flex:none;font:600 11px/16px var(--display);letter-spacing:.12em;text-transform:uppercase;color:rgba(241,233,218,.55)}
+#pgBody .fr-tag.ok{color:#ff2a4a;text-shadow:0 0 6px rgba(var(--fr),.7)}
+#pgBody .fr-field{display:block;width:100%;box-sizing:border-box;margin:0 0 6px;padding:12px 14px;border:1px solid rgba(var(--fr),.5);border-radius:0;background:rgba(10,2,5,.7);font:400 18px/24px var(--text);color:#f1e9da}
+#pgBody .fr-field:focus-visible{outline:none;box-shadow:0 0 0 1px rgb(var(--fr)),0 0 10px rgba(var(--fr),.5)}
+#pgBody .fr-amt{display:flex;align-items:center;gap:8px;color:rgba(241,233,218,.85);font-variant-numeric:tabular-nums}
+#pgBody .fr-amt button{width:48px;height:48px;margin:0;border:1px solid rgba(var(--fr),.5);border-radius:0;background:rgba(var(--fr),.08);color:#f1e9da;font:400 20px/1 var(--text);cursor:pointer}
 #pgBody .fr-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:auto;padding-top:18px}
-#pgBody .fr-go{min-height:48px;padding:0 20px;border:1px solid rgb(100,210,255);border-radius:0;background:rgba(100,210,255,.12);color:#eaf8ff;
-  font:600 13px/18px var(--display);letter-spacing:.14em;text-transform:uppercase;text-shadow:0 0 6px rgba(100,210,255,.8);box-shadow:inset 0 0 12px rgba(100,210,255,.2)}
+#pgBody .fr-go{min-height:48px;padding:0 20px;border:1px solid rgb(var(--fr));border-radius:0;background:rgba(var(--fr),.16);color:#f1e9da;
+  font:600 13px/18px var(--display);letter-spacing:.14em;text-transform:uppercase;text-shadow:0 0 6px rgba(var(--fr),.9);box-shadow:inset 0 0 12px rgba(var(--fr),.22)}
 #pgBody .fr-go:active{transform:scale(.98)}
 #pgBody .fr-go:disabled{opacity:.4;cursor:default}
-#pgBody .fr-back{min-height:48px;padding:0 12px;border:0;background:none;color:rgba(190,230,255,.75);font:600 13px/18px var(--display);letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+#pgBody .fr-back{min-height:48px;padding:0 12px;border:0;background:none;color:rgba(241,233,218,.7);font:600 13px/18px var(--display);letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#pgBody .fr.enter{animation:none}}
 
 /* Performance (Android WebView): blur is the costliest thing a frame can do, so only the tab bar keeps it. Cards and
    chips stay translucent; the small Gate arches in lists stay still (only the featured Gate moves). */
@@ -2347,7 +2354,7 @@ function showPage(key, keep = false){
   syncWindowAlerts();
   settleGate();                              // a Gate that ended while away is paid before the page draws its Mana
   const same = keep || key === pageKey;
-  if (!same && key === "firstrun") FR.step = 0;
+  if (!same && key === "firstrun") { FR.step = 0; FR.revealed = null; }
   if (!same && key === "hunter") heroPlayed = false;   // the card plays its entrance each time the page is opened
   teardownCarousel();
   const v = V[key], val = x => typeof x === "function" ? x() : x;
@@ -5466,7 +5473,7 @@ function bindOnboardQuests(){
 }
 /* ---------- First run: a plain setup workflow, shown once on a fresh install. It asks for a name, the two required
    permissions, the apps to limit and the starting quests, then it is finished for good (cheyme.setup). ---------- */
-let FR = { step: 0 };
+let FR = { step: 0, revealed: null };
 const FR_STEPS = 6;
 const FR_EYEBROW = ["The System", "How it works", "Permissions", "Drain apps", "Your name", "Complete"];
 const frOk = () => setupReady();   // the three required permissions on the phone; always true in the browser
@@ -5514,11 +5521,32 @@ function firstRunHtml(){
   const back = s > 0 ? `<button type="button" class="fr-back" id="frBack">Back</button>` : "<span></span>";
   const label = s === 0 ? "Start setup" : last ? "Open Today" : "Continue";
   const blocked = s === 2 && !frOk();
-  return `<section class="fr" data-step="${s}">${steps}${eyebrow}${content}
+  return `<section class="fr${FR.revealed !== s ? " enter" : ""}" data-step="${s}">${steps}${eyebrow}${content}
     <div class="fr-foot">${back}<button type="button" class="fr-go" id="frNext"${blocked ? " disabled" : ""}>${label}</button></div></section>`;
+}
+/* The first-run text lights up letter by letter, as the notification windows type it, with their tick. Runs once per step. */
+let frTimer = 0;
+function frReveal(){
+  clearTimeout(frTimer);
+  const root = document.querySelector("#pgBody .fr"); if (!root) return;
+  const chars = [...root.querySelectorAll(".fr-eyebrow, .fr-head, .fr-p, .fr-sub, .fr-row b, .fr-row small")].flatMap(el => charify(el));
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { chars.forEach(c => c.classList.add("lit")); return; }
+  root.classList.add("typing");
+  fx(FR.step === FR_STEPS - 1 ? "levelup" : "open");   // the window's entrance; the last step gets the level-up chord
+  let i = 0;
+  const finish = () => { clearTimeout(frTimer); chars.forEach(c => c.classList.add("lit")); root.classList.remove("typing"); };
+  root.addEventListener("click", finish, { once: true });   // a tap finishes the line, as in the windows
+  const type = () => {
+    if (i >= chars.length) { root.classList.remove("typing"); return; }
+    chars[i].classList.add("lit"); if (chars[i + 1]) chars[i + 1].classList.add("lit");
+    if (i % 6 === 0) A.sfx("tick");
+    i += 2; frTimer = setTimeout(type, 28.8);
+  };
+  frTimer = setTimeout(type, 300);
 }
 function bindFirstRun(){
   const s = FR.step;
+  if (FR.revealed !== s) { FR.revealed = s; frReveal(); }
   $("frBack")?.addEventListener("click", () => { fx("click"); FR.step = Math.max(0, s - 1); rerender(); });
   $("frNext")?.addEventListener("click", () => {
     fx("click");
