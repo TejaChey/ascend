@@ -4700,7 +4700,7 @@ async function shopWarpCards(ids){
     const it = Gates.catalog(id), owned = shopOwned(it, s), worn = !!it.slot && s.equipped[it.slot] === id, why = owned ? "" : shopWhy(id);
     const f = /^frame-(\w+)$/.exec(id);
     const bg = /^bg-(\w+)$/.exec(id);
-    const image = Gates.SHOP.WEAPONS[id] ? await shopGlyph(it.glyph || Gates.ITEM(id).glyph) : bg ? await shopSwatch(Gates.SHOP.BACKGROUNDS[bg[1]].rgb) : f ? await shopEmblem(f[1], SIGIL_RGB[f[1]]) : it.kind === "title" ? await shopEmblem("title", "196,206,218") : await itemArtFor(id);
+    const image = Gates.SHOP.WEAPONS[id] ? (await itemArtFor(id)) || await shopGlyph(it.glyph || Gates.ITEM(id).glyph) : bg ? await shopSwatch(Gates.SHOP.BACKGROUNDS[bg[1]].rgb) : f ? await shopEmblem(f[1], SIGIL_RGB[f[1]]) : it.kind === "title" ? await shopEmblem("title", "196,206,218") : await itemArtFor(id);
     const earned = it.kind !== "title" || Gates.titlesEarned().includes(it.name);
     return { title: it.name, tag: owned ? (worn ? "On" : "Owned") : `${it.price} gold`, footer: shopEffect(id).slice(0, 72),
       image, info: { kind: "shop", id, name: it.name }, frame: "gate", locked: (!owned && !!why) || !earned,
