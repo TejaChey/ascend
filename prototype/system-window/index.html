@@ -547,30 +547,41 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody em.w-neg,.body em.w-neg{color:rgb(255,69,58);text-shadow:0 0 10px rgba(255,69,58,.45)}
 #pgBody em.w-warn,.body em.w-warn{color:rgb(255,159,10);text-shadow:0 0 10px rgba(255,159,10,.45)}
 #pgBody em.w-info,.body em.w-info{color:rgb(100,210,255);text-shadow:0 0 10px rgba(100,210,255,.45)}
-/* The System report: one compact cluster on the System page. Four figure tiles in a 2 x 2 grid, then the briefing's cards as
-   short rows. The System's navy glass with a cyan hairline, one hue throughout. */
-#pgBody .report{position:relative;margin:0 0 8px;padding:12px;border:1px solid rgba(100,210,255,.45);
-  background:linear-gradient(180deg,rgba(4,16,31,.9),rgba(4,16,31,.78));box-shadow:inset 0 0 28px rgba(40,160,255,.07),0 0 18px rgba(40,160,255,.10)}
-#pgBody .rep-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#pgBody .rt{min-width:0;padding:10px 10px 8px;border:1px solid rgba(100,210,255,.22);background:rgba(100,210,255,.04)}
-#pgBody .rt-l{display:block;font:600 13px/18px var(--display);letter-spacing:.01em;color:#bfeaff}
-#pgBody .rt-f{display:block;margin-top:4px;font:600 22px/26px var(--display);color:#eaf8ff;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pgBody .rt-c{display:block;font:400 14px/20px var(--text);color:rgba(190,230,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pgBody .rt-bars{display:flex;align-items:flex-end;gap:2px;height:20px;margin-top:8px}
-#pgBody .rt-bars i{flex:1;min-width:2px;height:100%;background:rgba(100,210,255,.25)}
-#pgBody .rt-bars i.t{background:rgb(100,210,255);box-shadow:0 0 6px rgba(100,210,255,.6)}
-#pgBody .rep-rows{display:grid;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(100,210,255,.22)}
-#pgBody .gen-row{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0;padding:8px 10px;
-  border:1px solid rgba(100,210,255,.22);border-left:2px solid rgb(var(--bc));background:rgba(100,210,255,.04);color:inherit;text-align:left;font:inherit}
-#pgBody button.gen-row:active{transform:scale(.98);background:rgba(100,210,255,.1)}
-#pgBody .gen-kind{flex:none;font:600 13px/18px var(--display);letter-spacing:.01em;color:rgb(var(--bc))}
+/* The System report: the System's evaluation of you, in the dossier's materials. One solid panel (#111B2A, hairline #26354A),
+   no tiles inside it: the four figures in two columns, set by type alone (a quiet label, a large figure, a muted caption, a
+   small bar trace), then a hairline, then the briefing as editorial text, then the byline and the briefing action. */
+#pgBody .report{position:relative;margin:0 0 8px;padding:18px 18px 14px;border-radius:16px;background:#111B2A;border:1px solid #26354A;box-shadow:0 10px 24px rgba(0,0,0,.28)}
+#pgBody .rep-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 20px}
+#pgBody .rt{min-width:0}
+#pgBody .rt-l{display:block;font:500 13px/18px var(--sys);color:#A4ACBC}
+#pgBody .rt-f{display:block;margin-top:4px;font:600 28px/32px var(--display);color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgBody .rt-c{display:block;margin-top:2px;font:400 13px/18px var(--text);color:#7F8BA0;overflow-wrap:anywhere}
+#pgBody .rt-bars{display:flex;align-items:flex-end;gap:2px;height:14px;margin-top:10px}
+#pgBody .rt-bars i{flex:1;min-width:2px;height:100%;border-radius:1px;background:#26354A}
+#pgBody .rt-bars i.t{background:#54C7F3}
+/* The briefing: each card as a short editorial entry. A small kind word in its colour (Report cyan, Directive gold,
+   Alert a dull red), the headline, then the finding. An entry with somewhere to go is a whole-width tap with a chevron. */
+#pgBody .rep-rows{display:grid;gap:4px;margin-top:20px;padding-top:16px;border-top:1px solid #1E2B3E}
+#pgBody .gen-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;margin:0;padding:8px 0;border:0;border-radius:10px;background:none;color:inherit;text-align:left;font:inherit}
+#pgBody button.gen-row{cursor:pointer;padding:8px 10px;margin:0 -10px;width:calc(100% + 20px)}
+#pgBody button.gen-row:active{transform:scale(.985);background:#16233A}
+#pgBody .gen-kind{display:none}
 #pgBody .gen-text{display:flex;flex-direction:column;flex:1;min-width:0}
-#pgBody .gen-title{font:600 16px/22px var(--display);letter-spacing:0;color:#eaf8ff}
-#pgBody .gen-body{font:400 15px/21px var(--text);color:rgba(214,238,255,.82);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#pgBody .gen-go{flex:none;font:600 18px/1 var(--display);color:rgb(var(--bc))}
-#pgBody .brief-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font:500 14px/20px var(--display);letter-spacing:.06em;color:rgba(190,230,255,.6)}
-#pgBody .brief-refresh{min-height:48px;padding:0 12px;border:1px solid rgba(100,210,255,.8);border-radius:0;background:transparent;color:#dff6ff;font:600 15px/20px var(--display);letter-spacing:.01em;text-shadow:0 0 6px rgba(100,210,255,.8)}
-#pgBody .brief-refresh:disabled{opacity:.4}
+#pgBody .gen-text::before{content:attr(data-kind);font:600 12px/16px var(--sys);letter-spacing:.04em;color:rgb(var(--bc));margin-bottom:4px}
+#pgBody .gen-title{font:600 19px/24px var(--display);letter-spacing:0;color:#fff}
+#pgBody .gen-body{margin-top:2px;font:400 15px/22px var(--text);color:#B9C1CE;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#pgBody .gen-go{flex:none;font:500 22px/1 var(--display);color:#5F6B80}
+/* The byline and the action. With briefings left it is a real button in the accent; once today's are used it says so,
+   in grey, and cannot be pressed. */
+#pgBody .brief-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid #1E2B3E;font:400 13px/18px var(--sys);color:#7F8BA0}
+#pgBody .brief-foot>span{min-width:0}
+#pgBody .brief-refresh{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:10px;cursor:pointer;
+  border:1px solid rgba(84,199,243,.45);background:rgba(84,199,243,.1);color:#D6F1FC;font:600 14px/20px var(--sys)}
+#pgBody .brief-refresh small{font:500 12px/16px var(--sys);color:#8FC9E2}
+#pgBody .brief-refresh:active{transform:scale(.97);background:rgba(84,199,243,.18)}
+#pgBody .brief-refresh:disabled{cursor:default;border-color:#26354A;background:none;color:#5F6B80;transform:none}
+#pgBody .brief-refresh:disabled small{color:#5F6B80}
+@media (max-width:360px){#pgBody .report{padding:16px 14px 12px}#pgBody .rt-f{font-size:24px;line-height:28px}#pgBody .brief-foot{flex-direction:column;align-items:stretch}#pgBody .brief-refresh{justify-content:center}}
 /* The Guild's crest: a wiki picture inside one of three frames, in the Guild's colour. */
 #pgBody .crest{position:relative;display:inline-grid;place-items:center;flex:none;width:56px;height:56px;overflow:hidden;color:rgb(var(--g));background:rgba(4,16,31,.85)}
 #pgBody .crest img{display:block;width:100%;height:100%;object-fit:cover}
@@ -3703,7 +3714,7 @@ function bindToday(){
 const DASH_STATS = ["STR", "VIT", "AGI", "INT", "SEN"];
 const BRIEF_KEY = "cheyme.briefing.v1", BRIEF_REFRESHES = 3;
 /* One hue for every card (the System's mana blue): kinds are told apart by their tag, the Alert's heavier bar, and the words. */
-const BRIEF_RGB = { insight: "70,160,255", goal: "70,160,255", warning: "70,160,255" };
+const BRIEF_RGB = { insight: "84,199,243", goal: "217,183,121", warning: "214,120,104" };   // Report cyan, Directive gold, Alert dull red
 const BRIEF_ACT = { open_forge: ["Forge a quest", "forge"], open_gates: ["Open Gates", "gates"], open_drain: ["Drain apps", "drainset"] };
 let briefingBusy = false, briefingErr = "";
 
@@ -3822,7 +3833,7 @@ function briefRows(cards){
 }
 function briefRowHtml(c){
   const act = BRIEF_ACT[c.action], rgb = BRIEF_RGB[c.kind] || BRIEF_RGB.insight;
-  const inner = `<span class="gen-kind">${esc(BRIEF_KIND_LABEL[c.kind] || "Report")}</span><span class="gen-text"><span class="gen-title">${rich(c.title)}</span><span class="gen-body">${rich(c.body)}</span></span>${act ? `<span class="gen-go" aria-hidden="true">›</span>` : ""}`;
+  const inner = `<span class="gen-kind">${esc(BRIEF_KIND_LABEL[c.kind] || "Report")}</span><span class="gen-text" data-kind="${esc(BRIEF_KIND_LABEL[c.kind] || "Report")}"><span class="gen-title">${rich(c.title)}</span><span class="gen-body">${rich(c.body)}</span></span>${act ? `<span class="gen-go" aria-hidden="true">›</span>` : ""}`;
   return act
     ? `<button type="button" class="gen-row" style="--bc:${rgb}" data-brief-act="${esc(c.action)}" aria-label="${esc(c.title)}: ${esc(act[0])}">${inner}</button>`
     : `<div class="gen-row" style="--bc:${rgb}">${inner}</div>`;
@@ -3835,7 +3846,7 @@ function briefingHtml(d = dashData()){
   return `<section class="report" id="briefing" aria-live="polite" aria-label="System report">
     <div class="rep-tiles">${reportTiles(d)}</div>
     ${rows.length ? `<div class="rep-rows">${rows.map(briefRowHtml).join("")}</div>` : ""}
-    <div class="brief-foot"><span>${note}</span><button type="button" class="brief-refresh" data-brief-refresh${left === 0 || briefingBusy ? " disabled" : ""}>New briefing · ${left} left</button></div>
+    <div class="brief-foot"><span>${note}</span><button type="button" class="brief-refresh" data-brief-refresh${left === 0 || briefingBusy ? " disabled" : ""}>${briefingBusy ? "Writing…" : left === 0 ? "No briefings left today" : `New briefing <small>${left} left</small>`}</button></div>
   </section>`;
 }
 function rerenderBriefing(){
