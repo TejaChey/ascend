@@ -1187,7 +1187,7 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 /* The trail: the blue light that streams from the Shadow Monarch's eyes when he moves. One element, moved and scaled by
    transform and faded by opacity (no filters, no per-frame elements): two thin bright lines and a soft tapered glow. */
 .navtrail{position:absolute;inset:0;pointer-events:none;z-index:0}
-.eyetrail{position:absolute;left:0;width:200px;transform-origin:100% 50%;opacity:0;will-change:transform,opacity}
+.eyetrail{position:absolute;left:0;width:260px;transform-origin:100% 50%;opacity:0;will-change:transform,opacity}
 .eyetrail.rev{transform-origin:0 50%}
 .eyetrail b{position:absolute;left:0;right:0;display:block}
 .eyetrail .g{top:18%;bottom:18%;background:linear-gradient(90deg,rgba(40,130,255,0),rgba(60,160,255,.34));clip-path:polygon(0 50%,100% 0,100% 100%);
@@ -2320,7 +2320,7 @@ function bouncePill(){
 }
 /* The eye trail: a streak from where the pill's centre was a moment ago to where it is now. Its tail chases the pill a little
    slower than the pill moves, so it stretches while the pill travels and shrinks back to nothing after it lands. */
-const eyeTrail = { el: null, tail: null, rev: false };
+const eyeTrail = { el: null, tail: null, rev: false, fade: 0 };
 function eyeTrailEl(){
   if (eyeTrail.el && eyeTrail.el.isConnected) return eyeTrail.el;
   const host = document.querySelector(".navtrail"), pill = document.querySelector(".navpill");
@@ -2331,19 +2331,22 @@ function eyeTrailEl(){
   return el;
 }
 /* Returns true while the streak is still visible, so the loop keeps going until it has faded. */
-function updateEyeTrail(head, dt){
+function updateEyeTrail(head, dt, moving){
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, el = !reduce && eyeTrailEl(), pill = document.querySelector(".navpill");
   if (!el || !pill) return false;
   if (eyeTrail.tail === null) eyeTrail.tail = head;
-  eyeTrail.tail += (head - eyeTrail.tail) * (1 - Math.pow(0.925, dt / 16.7));
+  // While the pill is driven the tail chases it; once it has landed the streak hangs behind it, retracting only slowly,
+  // and fades by time (about 1.7 s), like the afterimage of the eyes.
+  eyeTrail.tail += (head - eyeTrail.tail) * (1 - Math.pow(moving ? 0.975 : 0.992, dt / 16.7));
+  eyeTrail.fade = moving ? 1 : Math.max(0, eyeTrail.fade - dt / 1700);
   const d = head - eyeTrail.tail, len = Math.abs(d);
-  if (len < 2){ el.style.opacity = "0"; eyeTrail.tail = head; return false; }
+  if (len < 1.5 || eyeTrail.fade <= 0){ el.style.opacity = "0"; eyeTrail.tail = head; return false; }
   const rev = d < 0;   // the head is left of its tail: the pill is moving left
   if (rev !== eyeTrail.rev){ eyeTrail.rev = rev; el.classList.toggle("rev", rev); }
   el.style.top = pill.offsetTop + "px"; el.style.height = pill.offsetHeight + "px";
-  const k = Math.min(len, 200) / 200;
-  el.style.transform = rev ? `translate3d(${head}px,0,0) scaleX(${k})` : `translate3d(${head - 200}px,0,0) scaleX(${k})`;
-  el.style.opacity = String(Math.min(1, len / 40));
+  const k = Math.min(len, 260) / 260;
+  el.style.transform = rev ? `translate3d(${head}px,0,0) scaleX(${k})` : `translate3d(${head - 260}px,0,0) scaleX(${k})`;
+  el.style.opacity = String(Math.min(1, len / 30) * Math.pow(eyeTrail.fade, 1.4));
   return true;
 }
 function followNavPill(ms = 520, bounce = false){
@@ -2360,7 +2363,7 @@ function followNavPill(ms = 520, bounce = false){
       applyNavPill(navCur);
       if (now - t0 >= ms){ settled = true; navCur = { left: t.left, width: t.width }; applyNavPill(navCur); if (bounce) bouncePill(); }
     }
-    const trailing = updateEyeTrail(navCur.left + navCur.width / 2, dt);
+    const trailing = updateEyeTrail(navCur.left + navCur.width / 2, dt, !settled);
     if (!settled || trailing) navFollowRaf = requestAnimationFrame(step);
   };
   navFollowRaf = requestAnimationFrame(step);
