@@ -1372,6 +1372,30 @@ body.gatepage #pgBody .shop-price{color:#f1e9da}
 body.gatepage #pgBody .shop-gold b{font:700 34px/40px var(--display);color:#f1e9da}
 body.gatepage #pgBody .shop-buy{background:#000;color:#ff2a4a;border:2px solid #e8173c;border-radius:10px;box-shadow:inset 0 0 12px rgba(232,23,60,.2)}
 body.gatepage #pgBody .shop-buy:disabled{background:#000;color:rgba(241,233,218,.35);border-color:rgba(232,23,60,.3);box-shadow:none}
+/* Liquid glass for the Gates and Shop pages: translucent crimson glass with a bright top edge and a soft sheen, so the
+   smoke behind shows through the panels. Only the hero card and the Gate cards blur what is behind them (a few elements,
+   not the whole list), to keep the phone's frame rate. Layout and text are unchanged. */
+body.gatepage #pgBody{background:linear-gradient(165deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,.02) 34%,rgba(120,10,25,.16) 100%),rgba(18,3,7,.34);
+  border:1px solid rgba(255,150,170,.42);
+  box-shadow:0 22px 48px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 46px rgba(232,23,60,.10)}
+body.gatepage #pgBody::before{border:1px solid rgba(255,190,205,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+body.gatepage #pgBody .gate-hero{border:1px solid rgba(255,170,185,.55);
+  background:linear-gradient(160deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.03) 42%,rgba(232,23,60,.10) 100%),rgba(24,4,9,.42);
+  -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+  box-shadow:0 26px 44px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -22px 40px rgba(232,23,60,.12)}
+body.gatepage #pgBody .gate-card,body.gatepage #pgBody .shop-group,#win.win-gate .body .f{
+  background-color:rgba(28,5,10,.40);
+  -webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%);
+  box-shadow:0 14px 30px rgba(0,0,0,.40),inset 0 1px 0 rgba(255,255,255,.26),inset 0 -16px 26px rgba(232,23,60,.09)}
+body.gatepage #pgBody .gate-card::before,body.gatepage #pgBody .shop-group::before{border-color:rgba(255,160,178,.45);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+body.gatepage #pgBody .statgrid,body.gatepage #pgBody .gate-boss{background:linear-gradient(170deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 55%),rgba(18,3,7,.36);
+  border:1px solid rgba(255,160,178,.36);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 10px 24px rgba(0,0,0,.30)}
+body.gatepage #pgBody .pbtn.primary,body.gatepage #pgBody .shop-buy{border:1px solid rgba(255,160,178,.7);
+  background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.03) 50%,rgba(232,23,60,.14)),rgba(20,3,8,.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 14px rgba(232,23,60,.22),0 8px 18px rgba(0,0,0,.35)}
+body.gatepage #pgBody .shop-buy:disabled{background:rgba(20,3,8,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 /* Gate-family windows: the red frame, the chevron tab, the cards and the buttons (T12's System style is not touched) */
 #win.win-gate .icon{display:none}
 #win.win-gate .panel{padding-top:clamp(18px,4vw,34px);border:2px solid #e8173c;border-radius:28px;
