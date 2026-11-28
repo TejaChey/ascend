@@ -52,7 +52,8 @@ class WatcherService : Service(), OverlayController.Listener {
     // Each step runs on its own: a step that throws is logged and skipped, so the others and the next tick still run.
     // Before, one exception ended the whole loop, and with it the companion pill and the windows.
     private val tickSteps: List<Pair<String, () -> Unit>> = listOf(
-        "poll" to { poll() }, "companion" to { companionTick() }, "guild" to { guildTick() }, "windows" to { windowTick() })
+        "poll" to { poll() }, "companion" to { companionTick() }, "guild" to { guildTick() }, "windows" to { windowTick() },
+        "checkins" to { checkInTick() })
     private val failedSteps = HashSet<String>()
     private val tick = object : Runnable {
         override fun run() {
@@ -281,6 +282,17 @@ class WatcherService : Service(), OverlayController.Listener {
 
     /* ---------- Fixed-time quests (WindowAlerts): a window's pop-up when it opens ---------- */
     private var lastWindowCheck = 0L
+    /** A Gate's "Still here?" falls due: one quiet notification, once. The Lantern silences it, as it silences the windows. */
+    private fun checkInTick() {
+        val now = System.currentTimeMillis()
+        val due = ledger.checkinAt()
+        if (ledger.gate() == null || !GateCheckIns.shouldPost(now, due, ledger.checkinPosted())) return
+        ledger.markCheckinPosted(due)
+        if (ledger.lanternLit) return
+        GateCheckIns.post(this)
+        DebugLog.add(this, "Cheyme", "Gate: Still here? is due (notification)")
+    }
+
     private fun windowTick(force: Boolean = false) {
         val now = System.currentTimeMillis()
         if (!force && now - lastWindowCheck < 5_000) return

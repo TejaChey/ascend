@@ -3742,7 +3742,7 @@ function gatesHtml(){
   const open = { instant: true, red: s.defeated.includes("igris") };     // the Red Gate opens after Igris
   // Short lines for the cards (lists-and-tables.md: scannable); the full lore lives in the Codex.
   const SHORT = { instant: "A focus session. Drain apps stay sealed.", red: "Hard lock. No retreat until the timer ends.",
-    sched: "Planned sessions, like the Sleep Seal.", penalty: "The harder task after a missed day.",
+    sched: "Rest. No loot, no damage.", penalty: "The harder task after a missed day.",
     life: "A multi-week area of your life.", castle: "The Season: 100 floors.", raid: "A multi-week event with your Guild." };
   const rgbOf = k => k === "red" || k === "penalty" ? Gates.RED : rk(k === "instant" ? G.rank : "C");
   const keys = Object.keys(Gates.TYPES), avail = keys.filter(k => open[k]), locked = keys.filter(k => !open[k]);
@@ -3755,7 +3755,7 @@ function gatesHtml(){
   const chev = `<svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg>`;
   const lock = `<svg class="lockic" viewBox="0 0 14 16"><rect x="1.5" y="7" width="11" height="8" rx="2"/><path d="M4 7V5a3 3 0 0 1 6 0v2"/></svg>`;
   const card = (k, i, isLocked) => {
-    const t = Gates.TYPES[k], clickable = !isLocked && !a;
+    const t = Gates.TYPES[k], clickable = !isLocked && !a && entry.ok;
     return `<div class="gate-card${clickable ? " tap" : ""}${isLocked ? " locked" : ""}" ${clickable ? `data-type="${k}"` : ""} style="--i:${i}">
       ${gateArch(rgbOf(k), { size: "mini", locked: isLocked })}
       <div class="gc-text"><div class="gc-name">${esc(t.name)}</div>
@@ -3763,6 +3763,7 @@ function gatesHtml(){
       ${isLocked ? lock : a ? "" : chev}
     </div>`;
   };
+  const entry = Gates.canEnter(), left = Math.max(0, Gates.entriesLeft()), cap = Gates.capToday(), hrs = Gates.hoursNow();
   const others = avail.filter(k => k !== featured);
   return `<div class="statgrid">
       <div><b>${mana().crystals}</b><span>Mana</span></div><div><b>${s.gold}</b><span>Gold</span></div><div><b>${s.clears}</b><span>Cleared</span></div>
@@ -3778,8 +3779,10 @@ function gatesHtml(){
         <div class="gb-hp"><i style="width:${hpPct}%"></i></div>
       </div>
       ${a ? `<button class="pbtn primary wide" data-go>Return to the gate · ${clock(Gates.remainingMs())}</button>`
-          : `<button class="pbtn primary wide" data-type="${featured}">Enter</button>`}
+          : entry.ok ? `<button class="pbtn primary wide" data-type="${featured}">Enter</button>`
+          : `<button class="pbtn primary wide" disabled>${entry.reason === "hours" ? `Opens at ${esc(hrs.from)}` : "No Gates left today"}</button>`}
     </section>
+    ${a ? "" : `<p class="secfoot">${left} of ${cap} Gates left today · Gate hours ${esc(hrs.from)}–${esc(hrs.to)}</p>`}
     <p class="sechead">Available</p>
     ${others.length ? others.map((k, i) => card(k, i, false)).join("") : `<p class="gate-none">No other gate is open yet.</p>`}
     <p class="sechead">Locked</p>
@@ -3799,7 +3802,7 @@ function briefHtml(){
   <div class="scroll">
    <div class="f"><div class="k">Rank · time box</div><div class="opts">${Object.keys(Gates.RANKS).map(r => opt(G.rank === r, `data-rank="${r}"`, `${r} · ${Gates.RANKS[r].min}m`)).join("")}</div></div>
    <div class="f"><div class="k">Trials</div>${plan.map(p => `<span class="seal">${trialLine(p)}</span>`).join("")}
-     ${focusOnly ? `<p class="gd r">Forge a counted quest to fight here at full strength.</p>` : `<p class="gd">Do them inside the time box. Boss damage follows what you finish.</p>`}</div>
+     ${focusOnly ? `<p class="gd r">Forge a counted quest to fight here at full strength.</p><p class="gd">“Still here?” every 20 minutes. A block you don't answer doesn't count.</p>` : `<p class="gd">Do them inside the time box. Boss damage follows what you finish.</p>`}</div>
    <div class="f"><div class="k">Sealed inside</div>${drainApps().map(app => `<span class="seal">${esc(app)} · ${esc(Gates.guardFor(app).minion)}</span>`).join("")}</div>
    <div class="f"><div class="k">Boss</div><div class="boss">${por(b, briefRgb())}<div class="gt"><div class="gn">${esc(b.name)}</div><div class="gd">${esc(b.represents)}</div>
      <div class="hp"><i style="width:${hp / b.hp * 100}%"></i></div><div class="gd">HP ${hp}/${b.hp} · this Gate deals up to −${Math.max(0, dmg)}${b.fight === "metric" ? " · only its real metric can finish it" : ""}</div></div></div></div>
@@ -3813,7 +3816,11 @@ function bindBrief(){
   body.querySelectorAll("[data-rank]").forEach(el => el.onclick = () => { fx("click"); G.rank = el.dataset.rank; setAccent(briefRgb()); portalRgb = briefRgb(); rerender(); });
   body.querySelectorAll("[data-speed]").forEach(el => el.onclick = () => { fx("click"); G.speed = +el.dataset.speed; rerender(); });
 }
-function enterGate(){ Gates.enter(G.type, G.rank, BROWSER_PREVIEW ? G.speed : 1, gateSources()); reportGate(); show("entered"); }
+function enterGate(){
+  const r = Gates.tryEnter(G.type, G.rank, BROWSER_PREVIEW ? G.speed : 1, gateSources());
+  if (!r.ok){ fx("glitch"); show("gates"); return; }    // outside Gate hours, or the day's Gates are used up
+  reportGate(); show("entered");
+}
 /** Today's Daily Quests as Gate trial sources. Quests locked right now are left out; reminders (repeat) and yes/no quests are
  *  skipped by the Gate itself. */
 function gateSources(){
@@ -3852,9 +3859,11 @@ function sealedHtml(){
 function reportGate(){
   if (!window.System?.reportGate) return;
   const a = Gates.state.active;
-  if (!a) { System.reportGate("0", "", -1); return; }
+  if (!a) { System.reportGate("0", "", -1); System.reportCheckin?.("0"); return; }
   const b = Gates.cast(a.boss);
   System.reportGate(String(a.start + a.min * 60000 / a.speed), b.name, b.hp ? Math.round(Gates.bossHp(b) / b.hp * 100) : -1);
+  const ck = Gates.checkinState();
+  System.reportCheckin?.(ck && ck.status !== "none" ? String(Math.round(ck.at)) : "0");
 }
 
 function dungeonHtml(){
@@ -3863,6 +3872,7 @@ function dungeonHtml(){
   return `<p class="row"><span>${badge(a.rank, activeRgb())}</span><span class="dim">${a.speed > 1 ? "DEMO ×" + a.speed : "REMAINING"}</span></p>
    <p class="timer" id="dT">${clock(Gates.remainingMs())}</p>
    <div class="xpbar"><i id="dP" style="width:${Gates.elapsedMin() / a.min * 100}%"></i></div>
+   <div id="dCk">${checkinHtml()}</div>
    <div class="boss" style="margin-top:.7em">${por(b, activeRgb())}<div class="gt"><div class="gn">${esc(b.name)}</div>
      <div class="hp"><i id="dH" style="width:${hp / b.hp * 100}%"></i></div><div class="gd" id="dHt">HP ${hp}/${b.hp}</div></div></div>
    <div class="trials" style="margin-top:.6em">${a.trials.map((t, i) => trialRowHtml(t, i)).join("")}</div>
@@ -3921,7 +3931,7 @@ function trialDone(i){
   trialSet(i, t.type === "checklist" ? t.items.map(it => it.target) : t.target);
 }
 function bindDungeon(){
-  let lastHp = null;
+  let lastHp = null, lastCk = null;
   body.querySelectorAll("[data-trial]").forEach(el => { const i = +el.dataset.trial;
     el.querySelector("[data-plus]")?.addEventListener("click", () => { fx("count"); trialStep(i, 1); });
     el.querySelector("[data-minus]")?.addEventListener("click", () => { fx("count"); trialStep(i, -1); });
@@ -3935,11 +3945,27 @@ function bindDungeon(){
     $("dT").textContent = clock(Gates.remainingMs()); $("dP").style.width = (Gates.elapsedMin() / a.min * 100) + "%";
     if (lastHp !== null && hp < lastHp){ fx("count"); reportGate(); }
     lastHp = hp; $("dH").style.width = (hp / b.hp * 100) + "%"; $("dHt").textContent = `HP ${hp}/${b.hp}`;
+    const ck = Gates.checkinState(), key = ck ? `${ck.status}:${ck.due}:${ck.missed}` : "";
+    if (key !== lastCk){ lastCk = key; rebuildCheckin(); }
     paintTrials();   // the clock fills the focus trial; the rest only change by a tap
     later(loop, 250);
   };
   loop();
 }
+/* "Still here?" for a focus Gate (docs/15 T05): shown when a check-in falls due, answered with a 1-second hold within 5 minutes. */
+function checkinHtml(){
+  const s = Gates.checkinState();
+  if (!s) return "";
+  if (s.status === "open") return `<div class="ck" style="margin-top:.6em"><button class="pbtn primary wide" id="dCkBtn">Still here?</button>
+    <p class="dim" style="font-size:.72em">[Hold for a second within 5 minutes, or the last ${Gates.CHECKIN_EVERY} minutes don't count.]</p></div>`;
+  if (s.status === "wait") return `<p class="dim" style="font-size:.72em;margin-top:.4em">[Next "Still here?" at ${s.due} minutes.${s.missed ? ` ${s.missed * Gates.CHECKIN_EVERY} minutes don't count.` : ""}]</p>`;
+  return s.missed ? `<p class="dim" style="font-size:.72em;margin-top:.4em">[${s.missed * Gates.CHECKIN_EVERY} minutes don't count: a "Still here?" went unanswered.]</p>` : "";
+}
+function bindCheckin(){
+  const b = document.getElementById("dCkBtn"); if (!b) return;
+  holdButton(b, "Still here?", 1000, () => { if (Gates.checkIn()){ fx("check"); reportGate(); } rebuildCheckin(); });
+}
+function rebuildCheckin(){ const el = $("dCk"); if (!el) return; el.innerHTML = checkinHtml(); bindCheckin(); }
 function doRetreat(){ lastLoot = bank(Gates.retreat()); show(lastLoot ? "gclear" : "gates"); }
 
 function encounterHtml(){
@@ -4217,6 +4243,9 @@ function settingsHtml(){
       setTap("sAi", "Your key", c.key ? esc(c.key) : "Set up"),
       c.key ? `<div class="set-row"><button type="button" class="set-act danger" id="sForget">Remove key from this phone</button></div>` : ""
     ].filter(Boolean)), `Make a free key at Google AI Studio or Groq and paste it here. It's stored only on this phone${window.Vault ? ", encrypted by the Android Keystore" : ""}, and requests go straight from this phone to the provider, on your account.${p.note ? " " + esc(p.note) : ""}`),
+    setSec("Gates", setGroup([
+      setRow("Gate hours", `<span class="set-hours"><input class="set-in" type="time" id="sGh1" value="${Gates.state.hours.from}" aria-label="Gate hours start"> to <input class="set-in" type="time" id="sGh2" value="${Gates.state.hours.to}" aria-label="Gate hours end"></span>`)
+    ]), Gates.state.hoursNext ? `[Changes apply from tomorrow: ${esc(Gates.state.hoursNext.from)} to ${esc(Gates.state.hoursNext.to)}.]` : "[Instant and Red Gates open only in these hours. Changes apply from tomorrow.]"),
     window.System?.drainList ? setSec("Drain", setGroup([
       setTap("sDrain", "Apps and sites", `${(d => d.apps.length + d.sites.length)(JSON.parse(System.drainList()))} on your list`)
     ])) : "",
@@ -4296,6 +4325,11 @@ function bindSettings(){
   const n = $("sName"); n.onchange = () => { profile.name = n.value.trim().slice(0, 24) || "Player"; saveProfile(); };
   $("sArr")?.addEventListener("change", e => { const [h, m] = e.target.value.split(":").map(Number);
     if (!isNaN(h)) { System.setArrival(h * 60 + m); sMsg = `[The Daily Quest will arrive at ${e.target.value}.]`; fx("check"); rerender(); } });
+  ["sGh1", "sGh2"].forEach(id => $(id)?.addEventListener("change", () => {
+    const r = Gates.setHours($("sGh1").value, $("sGh2").value);
+    sMsg = r ? `[Gate hours change to ${r.from} to ${r.to} from tomorrow.]` : "[Those two times don't make a window.]";
+    if (r) fx("check"); rerender();
+  }));
   body.querySelectorAll("[data-comp]").forEach(el => el.onclick = () => { System.setCompanion(el.dataset.comp === "1"); fx("click"); rerender(); });
   $("sDrain")?.addEventListener("click", () => { fx("click"); close(() => show("drainset")); });
   $("sAi").onclick = () => { fx("click"); aiBack = "settings"; close(() => show("ailink")); };

@@ -168,6 +168,15 @@ class ManaLedger(
     fun gate(): Gate? = store.long("gateUntil", 0).takeIf { it > clock() }
         ?.let { Gate(it, store.string("gateBoss") ?: "Gate", store.long("gateHp", -1).toInt()) }
 
+    /* ---------- The next "Still here?" of a Gate, reported by the app (docs/15 T05) ---------- */
+
+    /** When the next check-in falls due (epoch ms), or 0 for none. */
+    fun reportCheckin(at: Long) { store.putLong("checkinAt", at) }
+    fun checkinAt(): Long = store.long("checkinAt", 0)
+    /** The due time last posted as a notification, so each check-in posts once. */
+    fun checkinPosted(): Long = store.long("checkinPosted", 0)
+    fun markCheckinPosted(due: Long) { store.putLong("checkinPosted", due) }
+
     /** Minutes until today's Daily Quest arrives, or -1 if it has arrived, is cleared, or the Lantern is lit. */
     fun minutesToArrival(): Int {
         rollover()

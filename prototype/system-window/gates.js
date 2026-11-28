@@ -25,7 +25,7 @@ const Gates = (() => {
     red:     { name: "Red Gate", canon: "Red Gate · ch 47", retreat: false, lootX: 2, unlock: "Job Change",
                what: "Opt-in hard lock. No retreat until the timer ends. Calls, maps, banking and the Lantern stay open." },
     sched:   { name: "Scheduled Gate", canon: "“A Gate has appeared”", retreat: true, lootX: 1, unlock: "Level 5",
-               what: "Sessions you plan once: work block, study block, the Sleep Seal (23:00–06:00)." },
+               what: "Sessions you plan once: work block, study block, the Sleep Seal (23:00–06:00). Rest. No loot, no damage." },
     penalty: { name: "Penalty Zone", canon: "ch 11", retreat: false, lootX: 0, unlock: "A missed Daily",
                what: "A harder task the morning after a miss. Always ends. Never takes earned progress." },
     life:    { name: "Gate", canon: "Regular gates", retreat: true, lootX: 1, unlock: "Level 3",
@@ -126,7 +126,7 @@ const Gates = (() => {
   /** The fallback trial when no quest qualifies: the old timer rule. Its progress is the minutes on the clock. */
   const focusTrial = min => ({ id: null, kind: "focus", name: "Hold the Gate", type: "focus", unit: "min", target: min, value: 0 });
   /** A trial's current value: a focus trial reads the clock, the others keep what was logged. */
-  const trialValue = (t, a) => t.kind === "focus" ? Math.min(t.target, Math.floor(elapsedMin(a))) : t.value;
+  const trialValue = (t, a) => t.kind === "focus" ? Math.min(t.target, Math.max(0, Math.floor(elapsedMin(a) - voidedMin(a)))) : t.value;
   /** How far a trial is, 0 to 1. A checklist counts each item up to its own target. */
   function trialFrac(t, a){
     if (t.kind === "focus") return Math.min(1, trialValue(t, a) / t.target);
@@ -156,17 +156,26 @@ const Gates = (() => {
     });
   }
 
+  /* ---------- Gate hours, the daily cap and check-ins (docs/15 T05) ---------- */
+  const DEFAULT_HOURS = { from: "06:00", to: "23:00" };   // the Sleep Seal's opposite: Instant and Red Gates open here
+  const CAP = 3;                                           // Gates entered per game day; a Dungeon Key adds one
+  const CHECKIN_EVERY = 20, CHECKIN_GRACE = 5;             // minutes: "Still here?" every 20, answered within 5
+
   const KEY = "cheyme.gates.v1";
-  const blank = () => ({ active: null, damage: {}, defeated: [], clears: 0, retreats: 0, mana: 32, gold: 0, passes: {}, pass: null, log: [] });
+  const blank = () => ({ active: null, damage: {}, defeated: [], clears: 0, retreats: 0, mana: 32, gold: 0, passes: {}, pass: null, log: [],
+                         hours: { ...DEFAULT_HOURS }, hoursNext: null, entered: {}, keys: {} });
   let st = load();
   /* A save from before trials (or before speed and boss were kept) becomes a focus Gate, which is how the old timer ran. */
   function revive(a, s){
     const rank = RANKS[a.rank] ? a.rank : "D", min = Number.isFinite(a.min) ? a.min : RANKS[rank].min;
     const line = CAST.filter(c => c.kind === "boss" && c.order).sort((x, y) => x.order - y.order);
     const boss = a.boss || (line.find(b => !s.defeated?.includes(b.id)) || line[line.length - 1]).id;
+    const trials = Array.isArray(a.trials) && a.trials.length ? a.trials : [focusTrial(min)];
     return { speed: 1, encounters: 0, start: Date.now(), ...a, rank, min, boss,
-      dmg0: a.dmg0 ?? (s.damage?.[boss] || 0),
-      trials: Array.isArray(a.trials) && a.trials.length ? a.trials : [focusTrial(min)] };
+      dmg0: a.dmg0 ?? (s.damage?.[boss] || 0), trials,
+      // A save from before check-ins: the ones already past count as answered, so no block is voided after the fact.
+      checkins: Array.isArray(a.checkins) ? a.checkins
+        : checkinsFor(min, trials).map(c => ({ ...c, done: (Date.now() - (a.start ?? Date.now())) / 60000 * (a.speed || 1) >= c.due })) };
   }
   function load(){
     try { const s = { ...blank(), ...JSON.parse(localStorage.getItem(KEY)) };
@@ -175,8 +184,10 @@ const Gates = (() => {
   }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} }
   // The game day: local time, 04:00 to 04:00, the same day the Daily Quest and the Guild use (doc 12 §3.1).
-  const today = () => { const d = new Date(Date.now() - 4 * 3_600_000), p = n => String(n).padStart(2, "0");
+  const dayOf = date => { const d = new Date(date.getTime() - 4 * 3_600_000), p = n => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  const today = () => dayOf(new Date());
+  const addDays = (day, n) => { const [y, m, d] = day.split("-").map(Number); return dayOf(new Date(y, m - 1, d + n, 12)); };
 
   /* Instant Dungeons follow the manhwa's order: Raikan → Cerberus → Igris → Baruka.
      Bosses tied to a real metric (Kasaka, Kargalgan, Vulcan, Baran) come after. Focus minutes
@@ -192,9 +203,9 @@ const Gates = (() => {
   // speed: demo multiplier for the prototype (60 = one real second per minute)
   // sources: today's Daily Quests as trial sources (see buildTrials).
   function enter(type, rank, speed = 1, sources = []){
-    const boss = nextBoss();
-    st.active = { type, rank, boss: boss.id, start: Date.now(), min: RANKS[rank].min, speed, encounters: 0, dmg0: st.damage[boss.id] || 0,
-                  trials: buildTrials(rank, sources) };
+    const boss = nextBoss(), trials = buildTrials(rank, sources), min = RANKS[rank].min;
+    st.active = { type, rank, boss: boss.id, start: Date.now(), min, speed, encounters: 0, dmg0: st.damage[boss.id] || 0,
+                  trials, checkins: checkinsFor(min, trials) };
     save(); return st.active;
   }
   function elapsedMin(a = st.active){ return a ? Math.min(a.min, (Date.now() - a.start) / 60000 * a.speed) : 0; }
@@ -244,6 +255,80 @@ const Gates = (() => {
   const retreat = () => TYPES[st.active?.type]?.retreat ? finish(false) : null;
   function encounter(){ if (st.active){ st.active.encounters++; save(); } }
 
+  /* ---------- Gate hours, the daily cap, Dungeon Keys (docs/15 T05) ---------- */
+  const clockMin = s => { const [h, m] = String(s).split(":").map(Number); return h * 60 + m; };
+  const validClock = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s));
+  /** The Gate hours on a game day. A change applies from the day after it was made, never on the spot. */
+  function hoursFor(day){
+    const n = st.hoursNext;
+    if (n && n.day <= day){ st.hours = { from: n.from, to: n.to }; st.hoursNext = null; save(); }
+    return st.hours;
+  }
+  /** Inside the Gate hours at this moment? A window may run past midnight (22:00 to 04:00). */
+  function inHours(date, hours = hoursFor(dayOf(date))){
+    const m = date.getHours() * 60 + date.getMinutes(), f = clockMin(hours.from), t = clockMin(hours.to);
+    return f < t ? m >= f && m < t : m >= f || m < t;
+  }
+  /** Gates still open to enter on this game day: the cap, plus a Dungeon Key, less the entries made. */
+  const capToday = (when = new Date()) => CAP + (st.keys[dayOf(when)] ? 1 : 0);
+  const entriesLeft = (when = new Date()) => capToday(when) - (st.entered[dayOf(when)] || 0);
+  /** Can a Gate start at this time? { ok:true, left } or { ok:false, reason: "hours" | "cap" }. */
+  function canEnter(when = new Date()){
+    const day = dayOf(when), hours = hoursFor(day);
+    if (!inHours(when, hours)) return { ok: false, reason: "hours", opens: hours.from, closes: hours.to };
+    const left = entriesLeft(when);
+    if (left <= 0) return { ok: false, reason: "cap" };
+    return { ok: true, left };
+  }
+  /** Start a Gate if the game allows it now. Every entry counts toward the day's cap, whether it is cleared or retreated from. */
+  function tryEnter(type, rank, speed = 1, sources = [], when = new Date()){
+    const c = canEnter(when); if (!c.ok) return c;
+    const day = dayOf(when), old = addDays(day, -7);
+    for (const k of Object.keys(st.entered)) if (k < old) delete st.entered[k];
+    st.entered[day] = (st.entered[day] || 0) + 1;
+    return { ok: true, gate: enter(type, rank, speed, sources) };
+  }
+  /** A Dungeon Key: one more Gate today. At most one key per game day. */
+  function useDungeonKey(when = new Date()){
+    const day = dayOf(when); if (st.keys[day]) return false;
+    st.keys[day] = true; save(); return true;
+  }
+  /** Set the Gate hours. They take effect from the next game day. Returns the pending change, or null if it isn't valid. */
+  function setHours(from, to, when = new Date()){
+    if (!validClock(from) || !validClock(to) || from === to) return null;
+    st.hoursNext = { from, to, day: addDays(dayOf(when), 1) }; save(); return st.hoursNext;
+  }
+  const hoursNow = () => hoursFor(today());
+
+  /* Check-ins: a focus-only Gate asks "Still here?" every 20 minutes. The 20 minutes before a check-in count only once it is
+     answered. An unanswered check-in (open, or missed after its 5 minutes) voids that block. */
+  function checkinsFor(min, trials){
+    if (!trials.every(t => t.kind === "focus")) return [];
+    const out = []; for (let due = CHECKIN_EVERY; due < min; due += CHECKIN_EVERY) out.push({ due, done: false });
+    return out;
+  }
+  /** Minutes that don't count: every check-in that has come due and is still unanswered. */
+  function voidedMin(a){
+    if (!a?.checkins?.length) return 0;
+    const e = elapsedMin(a);
+    return CHECKIN_EVERY * a.checkins.filter(c => !c.done && e >= c.due).length;
+  }
+  /** Where the check-ins stand: status "wait" (the next is not due yet), "open" (answer it now) or "none"; `at` is when it
+   *  falls due (epoch ms); `missed` counts the blocks already voided. Null for a Gate with no check-ins. */
+  function checkinState(a = st.active){
+    if (!a?.checkins?.length) return null;
+    const e = elapsedMin(a), missed = a.checkins.filter(c => !c.done && e >= c.due + CHECKIN_GRACE).length;
+    const c = a.checkins.find(x => !x.done && e < x.due + CHECKIN_GRACE);
+    if (!c) return { status: "none", missed };
+    return { status: e < c.due ? "wait" : "open", due: c.due, at: a.start + c.due * 60000 / a.speed, missed };
+  }
+  /** Answer "Still here?". It counts only while it is open, within 5 minutes of falling due. */
+  function checkIn(){
+    const s = checkinState(); if (!s || s.status !== "open") return false;
+    const c = st.active.checkins.find(x => !x.done && x.due === s.due); if (!c) return false;
+    c.done = true; save(); return true;
+  }
+
   /* ---------- Gate Pass: an intention is the price of entry (docs/11 §5.1) ---------- */
   const passesToday = () => st.passes[today()] || 0;
   const holdMs = () => passesToday() >= 2 ? 6000 : 3000;
@@ -259,5 +344,7 @@ const Gates = (() => {
   return { RANKS, RANK_MANA, RED, TYPES, CAST, DRAIN, guardFor, cast, get state(){ return st; }, claim, reload(){ st = load(); }, nextBoss, bossHp, woundCap,
            enter, tick, finish, retreat, encounter, elapsedMin, remainingMs,
            buildTrials, logTrial, trialState, TRIAL_COUNT,
+           canEnter, tryEnter, entriesLeft, capToday, useDungeonKey, setHours, hoursNow, inHours, DEFAULT_HOURS, CAP,
+           checkinState, checkIn, voidedMin, CHECKIN_EVERY, CHECKIN_GRACE,
            passesToday, holdMs, issuePass, endPass, reset, KEY };
 })();

@@ -45,6 +45,9 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
     @JavascriptInterface fun reportGate(until: String, boss: String, hpPct: Int) =
         ledger.reportGate(until.toDoubleOrNull()?.toLong() ?: 0L, boss, hpPct)
 
+    /** The next "Still here?" of a Gate falls due at [at] (epoch ms as a string; "0" for none). The Watcher posts it once. */
+    @JavascriptInterface fun reportCheckin(at: String) = ledger.reportCheckin(at.toDoubleOrNull()?.toLong() ?: 0L)
+
     /** A brief reward on the companion: "Level 4", "+30 Gold"… */
     @JavascriptInterface fun flash(text: String, sub: String) { WatcherService.instance?.flash(text, sub.ifBlank { null }) }
 

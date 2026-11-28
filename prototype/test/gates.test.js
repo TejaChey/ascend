@@ -186,11 +186,95 @@ test("a retreat keeps the damage the trials earned", () => {
 test("a focus-only Gate that runs its full time clears at half strength", () => {
   const Gates = load();
   Gates.enter("instant", "D", 1, [meds]);
+  startedAgo(Gates, 20.5);                       // the 20-minute "Still here?" (T05) is answered in time
+  assert.equal(Gates.checkIn(), true);
   startedAgo(Gates, 25.01);
   const loot = Gates.tick();
   assert.equal(loot.cleared, true, "the focus trial fills with the clock");
   assert.equal(loot.damage, 13, "half of the 25-minute rank");
   assert.ok(loot.gold > 0);
+});
+
+/* ---------- T05: Gate hours, the daily cap, Dungeon Keys, check-ins ---------- */
+
+// A local time on game day 2026-11-28 (or on `day`). Times before 04:00 belong to the day before, as in the game.
+const at = (h, m = 0, day = 28) => new Date(2026, 10, day, h, m);
+
+test("Gate hours: no Gate can be entered at 02:30, and the window is 06:00 to 23:00 by default", () => {
+  const Gates = load();
+  assert.deepEqual(plain(Gates.state.hours), { from: "06:00", to: "23:00" });
+  assert.deepEqual(plain(Gates.canEnter(at(2, 30))), { ok: false, reason: "hours", opens: "06:00", closes: "23:00" });
+  assert.equal(Gates.canEnter(at(6, 0)).ok, true, "opens at 06:00");
+  assert.equal(Gates.canEnter(at(23, 0)).ok, false, "closes at 23:00");
+  assert.equal(Gates.tryEnter("instant", "E", 1, [], at(2, 30)).reason, "hours", "tryEnter refuses it too");
+  assert.equal(Gates.state.active, null);
+});
+
+test("Gate hours changes take effect tomorrow, not on the spot", () => {
+  const Gates = load();
+  Gates.setHours("07:00", "22:00", at(12));
+  assert.deepEqual(plain(Gates.state.hours), { from: "06:00", to: "23:00" }, "unchanged today");
+  assert.equal(Gates.canEnter(at(6, 30)).ok, true, "still open at 06:30 today");
+  assert.equal(Gates.canEnter(at(6, 30, 29)).ok, false, "tomorrow it opens at 07:00");
+  assert.equal(Gates.canEnter(at(7, 0, 29)).ok, true);
+});
+
+test("Gate hours may run past midnight, and bad times are refused", () => {
+  const Gates = load();
+  assert.equal(Gates.setHours("25:00", "04:00", at(12)), null);
+  assert.equal(Gates.setHours("06:00", "06:00", at(12)), null);
+  Gates.setHours("22:00", "04:00", at(12));
+  assert.equal(Gates.canEnter(at(23, 30, 29)).ok, true, "tomorrow, 23:30 is inside 22:00 to 04:00");
+  assert.equal(Gates.canEnter(at(12, 0, 29)).ok, false, "tomorrow, noon is not");
+});
+
+test("at most 3 Gates are entered per game day, retreating doesn't reset it, and a Dungeon Key adds one", () => {
+  const Gates = load(), noon = at(12);
+  assert.equal(Gates.tryEnter("instant", "E", 1, [], noon).ok, true, "entry 1");
+  Gates.retreat();                                              // a retreat keeps its entry
+  assert.equal(Gates.tryEnter("instant", "E", 1, [], noon).ok, true, "entry 2");
+  assert.equal(Gates.tryEnter("instant", "E", 1, [], noon).ok, true, "entry 3");
+  assert.deepEqual(plain(Gates.tryEnter("instant", "E", 1, [], noon)), { ok: false, reason: "cap" }, "the fourth is refused");
+  assert.equal(Gates.entriesLeft(noon), 0);
+  assert.equal(Gates.useDungeonKey(noon), true, "a key opens one more");
+  assert.equal(Gates.tryEnter("instant", "E", 1, [], noon).ok, true, "the fourth, with the key");
+  assert.deepEqual(plain(Gates.tryEnter("instant", "E", 1, [], noon)), { ok: false, reason: "cap" }, "no fifth");
+  assert.equal(Gates.useDungeonKey(noon), false, "one key per game day");
+  assert.equal(Gates.tryEnter("instant", "E", 1, [], at(12, 0, 29)).ok, true, "the next game day starts fresh");
+});
+
+test("a focus Gate asks Still here? every 20 minutes, and an answer in time counts its block", () => {
+  const Gates = load();
+  Gates.enter("instant", "C", 1, []);                           // 45 minutes: check-ins at 20 and 40
+  assert.deepEqual(plain(Gates.state.active.checkins), [{ due: 20, done: false }, { due: 40, done: false }]);
+  startedAgo(Gates, 22);
+  assert.equal(Gates.checkinState().status, "open");
+  assert.equal(Gates.checkIn(), true);
+  assert.equal(Gates.trialState(0).value, 22, "answered: the first 20 minutes count");
+});
+
+test("a Still here? not answered within 5 minutes voids its 20-minute block", () => {
+  const Gates = load();
+  Gates.enter("instant", "C", 1, []);
+  startedAgo(Gates, 22);
+  assert.equal(Gates.trialState(0).value, 2, "unanswered: the first block doesn't count");
+  startedAgo(Gates, 26);                                        // 5 minutes after the check-in fell due
+  assert.equal(Gates.checkIn(), false, "too late to answer");
+  assert.equal(Gates.trialState(0).value, 6);
+  assert.equal(Gates.checkinState().missed, 1);
+});
+
+test("a Gate entered at 22:50 still finishes after Gate hours end", () => {
+  const Gates = load();
+  assert.equal(Gates.tryEnter("instant", "D", 1, [pushups], at(22, 50)).ok, true);
+  assert.equal(Gates.canEnter(at(23, 15)).reason, "hours", "no new Gate after 23:00");
+  startedAgo(Gates, 15);                                        // now 23:05: the Gate keeps running
+  assert.ok(Gates.remainingMs() > 0);
+  assert.equal(Gates.tick(), null, "not cut off");
+  startedAgo(Gates, 24);                                        // 23:14
+  const res = Gates.logTrial(0, 90);                            // the push-ups are done
+  assert.equal(res.loot.cleared, true, "finishes normally at 23:15");
+  assert.equal(Gates.state.active, null);
 });
 
 test("an old save with an active Gate and no trials loads and finishes without throwing", () => {
