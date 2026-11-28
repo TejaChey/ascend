@@ -74,6 +74,11 @@
             android:name=".WindowAlertReceiver"
             android:exported="false" />
 
+        <!-- The watchdog alarm: restarts the Watcher if the phone's battery manager killed it (T02) -->
+        <receiver
+            android:name=".WatchdogReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".BootReceiver"
             android:exported="false">

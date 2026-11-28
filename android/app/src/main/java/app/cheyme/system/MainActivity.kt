@@ -54,6 +54,7 @@ class MainActivity : Activity() {
         Drain.load(this)   // your Drain apps and sites, from Settings
         // The app opens straight into the System: Status, or the first-run setup.
         if (Permissions.ready(this)) WatcherService.start(this)
+        WatchdogReceiver.schedule(this)
         openFull()
     }
 
