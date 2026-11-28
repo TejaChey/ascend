@@ -7,7 +7,7 @@
 const WarpCarousel = (() => {
 
 const DEFAULT_FONT =
-  '"Inter", "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", Arial, sans-serif';
+  '"Cormorant Garamond", "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui, Georgia, serif';
 
 /* ------------------------------------------------------------------ */
 /* Geometry: measured from the reference and fitted frame by frame.    */
@@ -919,7 +919,7 @@ function mount(container, opts = {}){
       b.type = "button";
       Object.assign(b.style, {
         width: "28px", height: "28px", borderRadius: "14px", border: "none", cursor: "pointer",
-        font: "600 16px Jost, system-ui, sans-serif", color: "#fff", background: "rgba(255,255,255,.14)",
+        font: "600 16px Cinzel, Georgia, serif", color: "#fff", background: "rgba(255,255,255,.14)",
         backdropFilter: "blur(6px)", boxShadow: "inset 0 1px 1px rgba(255,255,255,.3)",
       });
       b.addEventListener("pointerdown", e => e.stopPropagation());
@@ -1205,6 +1205,9 @@ function mount(container, opts = {}){
   const fonts = document.fonts;
   const repaint = () => { if (disposed) return; texW = 0; resize(); draw(performance.now() / 1000); };
   fonts?.addEventListener?.("loadingdone", repaint);
+  // canvas text paints with whatever face is loaded when it runs: ask for both faces, then repaint with them
+  Promise.all([fonts?.load?.('600 16px "Cormorant Garamond"'), fonts?.load?.('600 16px Cinzel')])
+    .then(repaint, () => {});
 
   draw(t0);
   kick();

@@ -57,9 +57,9 @@ class ManaOrb(context: Context) : View(context) {
     private val seg = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(3f); strokeCap = Paint.Cap.BUTT }
     private val iconLine = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND }
     private val mote = Paint(Paint.ANTI_ALIAS_FLAG)
-    // Jost, the font of the System windows (SIL OFL, licenses/Jost-OFL.txt)
-    private val jost = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.jost) }.getOrNull()
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = jost; letterSpacing = 0.06f }
+    // Cinzel Bold, the display face of the System windows (SIL OFL, licenses/Cinzel-OFL.txt)
+    private val cinzel = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.cinzel_bold) }.getOrNull()
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = cinzel; letterSpacing = 0.06f }
     private val clip = Path()
     private val path = Path()
 

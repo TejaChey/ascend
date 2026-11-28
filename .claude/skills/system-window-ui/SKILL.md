@@ -8,7 +8,7 @@ description: Design and build high-craft UI and UX for the Android WebView hybri
 ## 1. Architectural Guardrails (Non-Negotiable)
 - **Zero Frameworks & Zero Bundlers:** All UI code in `prototype/system-window/` (`index.html`, `engine.js`, `gates.js`, `ai.js`, `templates.js`) must remain plain HTML, CSS, and vanilla ES2022+ JavaScript. Never introduce React, Tailwind, npm UI packages, or build steps.
 - **Asset Parity:** `prototype/system-window/` is packaged directly into Android `assets/` and also opened directly in desktop/mobile browsers. Every screen must work identically in both environments.
-- **Bundled Typography Only:** Use the bundled **Jost** font family exclusively (`font-family: 'Jost', sans-serif`). Never link external Google Fonts or CDNs.
+- **Bundled Typography Only:** Two bundled families, **Cinzel** (display) and **Cormorant Garamond** (text), declared once in `fonts/app-fonts.css`. Every place uses the CSS variables `var(--display)`, `var(--text)` or `var(--digits)` defined on `:root`; never name a font family anywhere else. Never link external Google Fonts or CDNs, and never load fonts at runtime from the web. Android's badge text uses `res/font/cinzel_bold.ttf`.
 - **Bridge Safety & Browser Fallbacks:** Always guard calls to `window.System`, `window.Guild`, `window.Setup`, and `window.Vault`. When running in a standalone browser where bridges are `undefined`, provide clean mock fallbacks so UI flows never throw `TypeError` or render blank states.
 - **Private Assets:** Never reference or hardcode paths inside `prototype/system-window/canon/` unless explicitly instructed, as the friends build excludes that directory.
 
@@ -26,11 +26,16 @@ This app blends two distinct visual modes. Never muddle them together:
 ### Mode B: Apple-Style App Pages (Main App Screens, Ledger, Guild, Settings, Setup)
 - **Visual Identity:** Calm, tactile, editorial clarity inspired by native iOS/macOS system apps.
 - **Layout & Spacing:** Generous breathing room (`16px–24px` outer gutters, `12px–16px` card padding), grouped inset lists with soft rounded corners (`14px–20px`), and clear visual hierarchy.
-- **Typography Scale (Jost):**
-  - Large page titles (`28px–34px`, weight `600`/`700`, tight tracking `-0.02em`).
-  - Section headers (`13px`, uppercase or small-caps feel, tracked `+0.04em`, muted secondary ink).
-  - Body text (`16px`, weight `400`, line-height `1.45`).
-  - Numeric readouts (timers, streaks, Guild scores, mana): Always apply `font-variant-numeric: tabular-nums` so numbers never jitter when ticking.
+- **Typography (Cinzel for display, Cormorant Garamond for text):**
+
+  | Text | Face | Minimum |
+  |------|------|---------|
+  | Page titles, section heads, window titles, header boxes, tab labels, buttons, card titles, the Hunter name, chips | `var(--display)` (Cinzel 600/700) | 12px, tracking `.06em` |
+  | Paragraphs, list rows, quest names, info sheets, form fields, Settings rows | `var(--text)` (Cormorant Garamond 500/600) | 18px body, line-height `1.45` |
+  | Digits that tick or line up (timers, Mana, XP, counters, stat numbers) | `var(--digits)` with `font-variant-numeric: lining-nums tabular-nums` | same as its line |
+
+  - Never set long paragraphs in Cinzel.
+  - Canvas text (`warp-carousel.js`) waits for both faces (`document.fonts.load`) and repaints when they arrive.
 - **Color Restraint:** Neutral, low-glare canvas backgrounds (`#F5F5F7` light / `#0D0E11` dark) with elevated card surfaces (`#FFFFFF` / `#18191E`), subtle hairline dividers (`rgba(128,128,128,0.16)`), and a single purposeful accent color per context.
 
 ---
@@ -59,6 +64,6 @@ When modifying Kotlin `View` drawing or `WindowManager` overlay code:
 ---
 
 ## 5. Verification Checklist Before Finishing Any UI Task
-1. **Desktop & Mobile Viewport Check:** Open `prototype/system-window/index.html` at `390×844` and `360×800` viewports (using Playwright or browser preview) to verify zero horizontal overflow, legible Jost weights, and clean alignment.
+1. **Desktop & Mobile Viewport Check:** Open `prototype/system-window/index.html` at `390×844` and `360×800` viewports (using Playwright or browser preview) to verify zero horizontal overflow, legible Cinzel and Cormorant weights, and clean alignment.
 2. **Bridge Offline Check:** Confirm the screen renders cleanly when `window.System`, `window.Guild`, `window.Setup`, and `window.Vault` are undefined.
 3. **Android Build Check:** If Kotlin overlay views or bridge methods were touched, verify compilation via `./gradlew testPersonalDebugUnitTest` (keeping all existing JUnit 4 tests passing). The project has two flavors (`personal`, `friends`), so the plain `testDebugUnitTest` task no longer exists.
