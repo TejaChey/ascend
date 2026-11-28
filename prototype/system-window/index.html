@@ -2747,13 +2747,17 @@ const GUILD_FRAMES = { ornate: "Ornate", sigil: "Sigil", plain: "Plain" };
 const guildStyle = (s) => ({ crest: GUILD_CRESTS.includes(s?.crest) ? s.crest : "igris", frame: GUILD_FRAMES[s?.frame] ? s.frame : "ornate", motto: String(s?.motto || "").slice(0, 40) });
 const crestArt = id => (window.SKIN_ART || {})[id] || (window.SKIN_ART_BACKUP || {})[id] || null;
 const crestImg = id => { const src = crestArt(id); return src ? `<img src="${src}" alt="" draggable="false">` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg>`; };
-const guildCrestHtml = (s, colour, size = "") => { const st = guildStyle(s); return `<span class="crest f-${st.frame} ${size ? "crest-" + size : ""}" style="--g:${GCOL[colour] || GCOL.blue}" aria-hidden="true">${crestImg(st.crest)}</span>`; };
+const guildCrestHtml = (s, colour, size = "") => { const st = guildStyle(s); return `<span class="crest f-${st.frame} ${size ? "crest-" + size : ""}" style="--g:${GUILD_COLOURS[colour] || GUILD_COLOURS.blue}" aria-hidden="true">${crestImg(st.crest)}</span>`; };
 const guildState = () => { try { return window.Guild ? JSON.parse(Guild.state()) : null; } catch { return null; } };
 const guildPick = (st = guildState()) => { const gs = st?.guilds || []; return gs.find(g => g.id === GD.gid) || gs[0] || null; };
 const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 const ago = ms => { if (!ms) return "never"; const m = Math.round((Date.now() - ms) / 60000);
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 const GCOL = { blue: "10,132,255", violet: "150,90,255", red: "255,69,58", gold: "255,196,70", green: "48,209,88", cyan: "100,210,255" };
+/* Guild colours: muted jewel tones and gold leaf, the kind of colour a premium watch or a leather-bound book has. Not the
+   system's bright blues and greens (GCOL stays for the rest of the app). The keys are what the server stores, so they stay. */
+const GUILD_COLOURS = { blue: "52,118,214", violet: "146,100,206", red: "186,52,72", gold: "214,176,100", green: "40,160,118", cyan: "52,170,170" };
+const GUILD_COLOUR_NAMES = { blue: "Sapphire", violet: "Amethyst", red: "Oxblood", gold: "Gold leaf", green: "Emerald", cyan: "Teal" };
 
 /** Everything you could pin on your Hunter Card: titles, shadows, defeated bosses (doc 12 §2.1). */
 function showcaseOptions(){
@@ -2807,7 +2811,7 @@ function guildCardHtml(){
     <div class="lt"><div class="ln">Join a Guild</div><div class="ls">Race your friends: who shows up most this week</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div></div>`;
   const row = (g.board || []).find(r => r.pid === st.pid);
   const crown = (g.crown || []).includes(st.pid);
-  return `<p class="sechead">Guild</p><div class="group" data-guild><div class="lrow tap"><span class="gico" style="--g:${GCOL[g.colour] || GCOL.blue}"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></span>
+  return `<p class="sechead">Guild</p><div class="group" data-guild><div class="lrow tap"><span class="gico" style="--g:${GUILD_COLOURS[g.colour] || GUILD_COLOURS.blue}"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></span>
     <div class="lt"><div class="ln">${row?.place ? `${ordinal(row.place)} in ` : ""}${esc(g.name)}${crown ? ' <span class="crown">Monarch</span>' : ""}</div>
       <div class="ls">${row ? `${row.cleared}/${row.counted || 0} this week · ${row.todayTime ? `cleared today ${row.todayTime}` : "not cleared today"}` : g.pending ? "Waiting for the server…" : `${(g.members || []).length} Hunters`}</div></div>
     <svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div></div>`;
@@ -2825,7 +2829,7 @@ function guildStartHtml(st){
   const f = GD.form;
   const st0 = guildStyle(GD.style || {}), colour0 = GD.colour || "blue";
   const create = `<div class="f"><div class="k">Name your Guild</div><input class="in" id="gName" maxlength="24" placeholder="Night Shift" autocomplete="off">
-      <div class="opts" style="margin-top:10px">${Object.keys(GCOL).map(c => `<button class="swatch ${c === colour0 ? "on" : ""}" data-col="${c}" style="--g:${GCOL[c]}" aria-label="${c}"></button>`).join("")}</div></div>
+      <div class="opts" style="margin-top:10px">${Object.keys(GUILD_COLOURS).map(c => `<button class="swatch ${c === colour0 ? "on" : ""}" data-col="${c}" style="--g:${GUILD_COLOURS[c]}" aria-label="${GUILD_COLOUR_NAMES[c]}" title="${GUILD_COLOUR_NAMES[c]}"></button>`).join("")}</div></div>
     <div class="f"><div class="k">Crest</div>
       <div class="crest-picks" role="group" aria-label="Crest">${GUILD_CRESTS.map(c => `<button type="button" class="crest-pick ${c === st0.crest ? "on" : ""}" data-crest="${c}" aria-label="Crest: ${c}" aria-pressed="${c === st0.crest}">${crestImg(c)}</button>`).join("")}</div></div>
     <div class="f"><div class="k">Frame</div>
@@ -2983,7 +2987,7 @@ function guildHtml(){
   const inv = g.invite && g.invite.expires > Date.now() ? g.invite : null;
   return `${recoverySaveHtml(st)}${guildSyncLine(st)}
     ${gs.length > 1 ? `<div class="segc">${gs.map(x => `<button class="${x.id === g.id ? "on" : ""}" data-gsel="${x.id}">${esc(x.name)}</button>`).join("")}</div>` : ""}
-    <div class="ghead" style="--g:${GCOL[g.colour] || GCOL.blue}">${guildCrestHtml(guildStyle(g.style || {}), g.colour, "sm")}<div><div class="ln">${esc(g.name)}${g.pending ? ' <span class="pill">pending</span>' : ""}</div>
+    <div class="ghead" style="--g:${GUILD_COLOURS[g.colour] || GUILD_COLOURS.blue}">${guildCrestHtml(guildStyle(g.style || {}), g.colour, "sm")}<div><div class="ln">${esc(g.name)}${g.pending ? ' <span class="pill">pending</span>' : ""}</div>
       <div class="ls">${(g.members || []).length} Hunters · week of ${new Date((g.week || st.today) + "T00:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" })} · resets Monday 04:00</div>${guildStyle(g.style || {}).motto ? `<div class="ls gmotto">“${esc(guildStyle(g.style || {}).motto)}”</div>` : ""}</div>
       ${(g.crown || []).length ? `<div class="gcrown"><span class="crown">Monarch</span><div class="ls">${esc((g.members || []).filter(m => g.crown.includes(m.id)).map(m => m.name).join(", "))}</div></div>` : ""}</div>
     <div class="segc"><button class="${GD.tab === "board" ? "on" : ""}" data-gtab="board">This week</button><button class="${GD.tab === "focus" ? "on" : ""}" data-gtab="focus">Focus</button><button class="${GD.tab === "season" ? "on" : ""}" data-gtab="season">Season</button></div>
