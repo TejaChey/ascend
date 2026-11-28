@@ -1102,7 +1102,7 @@ function mount(container, opts = {}){
   let W = 0, H = 0, unit = 1, dpr = 1;
   const resize = () => {
     const r = wrap.getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);   // 1.5 is sharp enough for cards this size and a third fewer pixels to shade than 2
     W = Math.max(2, Math.round(r.width * dpr));
     H = Math.max(2, Math.round(r.height * dpr));
     if (canvas.width !== W) canvas.width = W;
@@ -1267,6 +1267,7 @@ function mount(container, opts = {}){
     }
   };
 
+  let lastDrawT = 0;
   const loop = () => {
     raf = 0;
     if (disposed || !L.visible) return;
@@ -1276,7 +1277,9 @@ function mount(container, opts = {}){
       L.autoPending = true;
       request(lastIndex + stepN);
     }
-    draw(now);
+    // A 120 Hz phone does not need 120 shader passes: 60 a second while the cards move, 30 while they only drift.
+    const gap = (L.mode === "rest" ? 1 / 30 : 1 / 60) - 0.004;
+    if (now - lastDrawT >= gap) { lastDrawT = now; draw(now); }
     const busy = L.mode !== "rest" || autoplay || warpK !== warpTarget();
     if (busy) raf = requestAnimationFrame(loop);
   };
