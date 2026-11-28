@@ -1572,6 +1572,14 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
   .arise-word{font-size:1.5em}
   .timer{font-size:1.9em}
 }
+/* Guild type, on the app's scale: labels at 13 px or more, weights no heavier than 600 (the form number had 900),
+   the invite code spaced to read, and the Guild name in the same display face as the other headings. */
+#pgBody .crown,#pgBody .pill,#pgBody .fb,#pgBody .mi{font:600 13px/18px var(--display);letter-spacing:.01em}
+#pgBody .when{font:400 13px/18px var(--text)}
+#pgBody .bplace{font:600 18px/24px var(--display)}
+#pgBody .form b{font:600 13px/16px var(--display)}
+#pgBody .invite{letter-spacing:.14em}
+#pgBody .ghead .ln{font:600 24px/30px var(--display);letter-spacing:-.01em}
 </style>
 </head>
 <body>
@@ -2978,7 +2986,7 @@ function guildBoardHtml(g, st){
         <div class="ls">${pledgeTag(m.card)}${g.firstBlood === r.pid ? '<span class="fb">First Blood</span> ' : ""}${g.mostImproved === r.pid ? '<span class="mi">Most improved</span> ' : ""}${r.todayTime ? `cleared ${r.todayTime}` : "not yet today"} · ${esc(m.rank || "E")} · ${r.streak || 0}-day streak</div></div>
       <div class="bscore"><b>${r.cleared}/${r.counted}</b><div class="bbar"><i style="width:${r.counted ? Math.round(r.cleared / r.counted * 100) : 0}%"></i></div></div></div>
       ${open ? hunterCardHtml(m, g, st) : ""}`; };
-  return `<div class="group board">${ranked.map(row).join("") || `<div class="lrow"><div class="lt"><div class="ls">Nobody has cleared a day yet this week. Be first.</div></div></div>`}</div>
+  return `<div class="group board">${ranked.map(row).join("") || `<div class="lrow"><div class="lt"><div class="ls">Nobody has cleared a day yet this week. <em class='w-pos'>Be first.</em></div></div></div>`}</div>
     ${unranked.length ? `<p class="sechead">Not ranked yet</p><div class="group board">${unranked.map(row).join("")}</div>` : ""}
     <p class="secfoot">Ranked by <em class='w-pos'>days cleared</em> out of days counted. Today counts once you clear it. <em class='w-info'>Rest days and the Lantern</em> are <em class='w-neg'>never</em> counted.</p>`;
 }
@@ -3054,7 +3062,7 @@ function guildMembersHtml(g, st){
 function recoverySaveHtml(st){
   if (!st || !st.registered || st.recoverySaved) return "";
   return `<p class="sechead">Save your recovery code</p><div class="group" style="padding:14px 16px 16px">
-    <div class="ls" style="white-space:normal">This code is the only way back to your Guild profile if this phone is lost or reset. Write it down somewhere safe. Anyone who has it can take your profile.</div>
+    <div class="ls" style="white-space:normal">This code is the only way back to your Guild profile if this phone is lost or reset. Write it down somewhere safe. <em class='w-neg'>Anyone who has it can take your profile.</em></div>
     <p id="gRecShow" style="display:none;font:600 22px/28px var(--display);letter-spacing:.15em;color:var(--label);margin:12px 0 0"></p>
     <div class="opts" style="margin-top:12px"><button class="mini ghost" id="gRecReveal">Show my code</button><button class="mini" id="gRecSaved">I've saved it</button></div>
   </div>`;
@@ -3094,7 +3102,7 @@ function guildHtml(){
     ${guildDuelsHtml(st)}
     <p class="sechead">Invite friends</p><div class="group"><div class="lrow">${inv
       ? `<div class="lt"><div class="ln invite">${esc(inv.code)}</div><div class="ls">Works for ${Math.max(1, Math.round((inv.expires - Date.now()) / 3_600_000))} more hours.</div></div><button class="mini ghost" data-newinv>New code</button><button class="mini" data-shareinv="${esc(inv.code)}">Share</button>`
-      : `<div class="lt"><div class="ln">Get an invite code</div><div class="ls">Codes last 48 hours. Up to 12 Hunters per Guild.</div></div><button class="mini" data-newinv ${g.pending ? "disabled" : ""}>Get code</button>`}</div></div>
+      : `<div class="lt"><div class="ln">Get an invite code</div><div class="ls">Codes last <em class='w-info'>48 hours</em>. Up to <em class='w-warn'>12 Hunters</em> per Guild.</div></div><button class="mini" data-newinv ${g.pending ? "disabled" : ""}>Get code</button>`}</div></div>
     ${(st.alerts || []).length ? `<p class="sechead">Recent</p><div class="group">${st.alerts.slice(0, 5).map(a => `<div class="lrow"><div class="lt"><div class="ls">${esc(a.text)}</div></div><span class="when">${ago(a.created)}</span></div>`).join("")}</div>` : ""}
     <div class="gfoot"><button class="plainbtn" data-gf="join">Join another Guild</button>${gs.length < 3 ? `<button class="plainbtn" data-gf="create">Create another</button>` : ""}<button class="plainbtn danger" data-gleave="${g.id}">Leave ${esc(g.name)}</button></div>
     <div class="msg center" id="gMsg">${esc(GD.msg)}</div>`;
