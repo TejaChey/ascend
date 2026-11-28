@@ -944,6 +944,7 @@ body.app #gate{display:none}
 .opts{display:flex;flex-wrap:wrap;gap:.4em}
 .opt{font:500 .8em Jost;letter-spacing:.05em;color:#dbeeff;background:rgba(5,15,30,.5);border:1px solid rgba(220,235,255,.42);padding:.35em .7em;cursor:pointer;user-select:none;text-shadow:none}
 .opt.on{color:#fff;border-color:rgba(var(--acc),1);background:rgba(var(--acc),.24);box-shadow:0 0 10px rgba(var(--acc),.6);text-shadow:0 0 6px #fff}
+.opt.locked{opacity:.42;cursor:default}
 .ex{display:grid;grid-template-columns:1fr 4.6em 1.8em;gap:.4em;margin:.35em 0}
 .impact{border:1px solid rgba(var(--acc),.5);background:rgba(var(--acc),.07);padding:.6em .8em;font-size:.86em}
 .impact .row{cursor:default}
@@ -2625,8 +2626,10 @@ async function armyWarpCards(){
     title: c.name, footer: c.tier === "boss" ? c.represents : c.tier === "mid" ? "Mid-tier" : "Low-tier", image: await loadArt(c), info: { kind: "shadow", id: c.id, name: c.name },
     mesh: SHADOW_MESH[c.tier || "boss"], glow: SHADOW_GLOW[c.tier || "boss"],
   })));
-  const lockedCards = Array.from({ length: locked }).map(() => ({
-    title: "Locked", footer: "Defeat a boss to extract it",
+  // The next shadows still sealed, by level: each locked card says its level and what unlocks it (docs/15 T06).
+  const next = Gates.CAST.filter(c => c.kind === "shadow" && !known(c)).sort((a, b) => (a.level || 0) - (b.level || 0));
+  const lockedCards = Array.from({ length: locked }).map((_, i) => ({
+    title: "Locked", footer: next[i] ? `Level ${next[i].level || 1} · ${next[i].unlock}` : "Defeat a boss to extract it",
     mesh: ["#15171f", "#1b1e28", "#20232d", "#262933", "#2d303a", "#0e0f14"], glow: "rgb(120,120,128)",
   }));
   return [...real, ...lockedCards];
@@ -2682,11 +2685,15 @@ const BOSS_MESH = ["#02081c", "#06194a", "#0c3180", "#1f6ae0", "#8cc2ff", "#0104
 const BOSS_DEMO = BROWSER_PREVIEW;
 async function bossWarpCards(){
   const ladder = Gates.CAST.filter(c => c.kind === "boss" && c.order && (BOSS_DEMO || known(c))).sort((a, b) => a.order - b.order);
-  return Promise.all(ladder.map(async c => {
+  const cards = await Promise.all(ladder.map(async c => {
     const dead = Gates.state.defeated.includes(c.id);
     return { title: c.name, footer: dead ? "Defeated" : `${Gates.bossHp(c)} / ${c.hp} HP left`, image: await loadArt(c), info: { kind: "boss", id: c.id, name: c.name },
       mesh: BOSS_MESH, glow: `rgb(${GCOL.blue})` };
   }));
+  // The next boss your level hasn't reached: a locked card with its level and what it takes (docs/15 T06).
+  const ahead = Gates.bossAhead();
+  if (ahead && !known(ahead)) cards.push({ title: "Locked", footer: `Level ${ahead.level} · ${ahead.metric}`, mesh: BOSS_MESH, glow: `rgb(${GCOL.blue})` });
+  return cards;
 }
 function bossShellHtml(){
   return `<p class="sechead">Bosses</p>
@@ -3738,6 +3745,7 @@ function gateArch(rgb, { size = "", live = false, locked = false, mark = "", sca
   </div>`;
 }
 function gatesHtml(){
+  if (!Gates.rankOpen(G.rank)) G.rank = Gates.topRankOpen();     // a rank the level hasn't reached falls back to the best one open
   const s = Gates.state, a = s.active, nb = Gates.nextBoss(), hp = Gates.bossHp(nb);
   const open = { instant: true, red: s.defeated.includes("igris") };     // the Red Gate opens after Igris
   // Short lines for the cards (lists-and-tables.md: scannable); the full lore lives in the Codex.
@@ -3787,7 +3795,8 @@ function gatesHtml(){
     ${others.length ? others.map((k, i) => card(k, i, false)).join("") : `<p class="gate-none">No other gate is open yet.</p>`}
     <p class="sechead">Locked</p>
     ${locked.map((k, i) => card(k, i + others.length, true)).join("")}
-    <p class="secfoot">Next boss: ${esc(nb.name)}, ${esc(nb.represents.toLowerCase())}.</p>`;
+    <p class="secfoot">${Gates.bossOpen() ? `Next boss: ${esc(nb.name)}, ${esc(nb.represents.toLowerCase())}.${Gates.bossAhead() ? ` Next boss at Level ${Gates.bossAhead().level}: ${esc(Gates.bossAhead().name)}.` : ""}`
+      : `Next boss at Level ${nb.level}: ${esc(nb.name)}.`}</p>`;
 }
 function bindGates(){
   body.querySelectorAll("[data-type]").forEach(el => el.onclick = () => { fx("click"); G.type = el.dataset.type; close(() => show("brief")); });
@@ -3795,18 +3804,25 @@ function bindGates(){
 }
 
 function briefHtml(){
+  if (!Gates.rankOpen(G.rank)) G.rank = Gates.topRankOpen();
   const t = Gates.TYPES[G.type], b = Gates.nextBoss(), R = Gates.RANKS[G.rank], hp = Gates.bossHp(b);
   const plan = Gates.buildTrials(G.rank, gateSources()), focusOnly = plan.every(p => p.kind === "focus");
-  const dmg = Math.min(R.min * t.lootX * (focusOnly ? .5 : 1), Gates.woundCap(b) - (Gates.state.damage[b.id] || 0));
+  const dmg = Math.min(R.min * t.lootX * (focusOnly ? .5 : 1), Gates.woundCap(b) - (Gates.state.damage[b.id] || 0), Gates.dayLeft(b));
+  const open = Gates.bossOpen(), xp = Gates.GATE_XP * (Object.keys(Gates.RANKS).indexOf(G.rank) + 1);
+  // A rank above your level is shown dimmed with the level it needs (docs/15 T06).
+  const rankOpt = r => Gates.rankOpen(r) ? opt(G.rank === r, `data-rank="${r}"`, `${r} · ${Gates.RANKS[r].min}m`)
+    : `<span class="opt locked" aria-disabled="true">${r} · Lv ${Gates.RANKS[r].level}</span>`;
   return `<p class="row"><span class="dim">${esc(t.name.toUpperCase())}</span>${badge(G.rank, briefRgb())}</p>
   <div class="scroll">
-   <div class="f"><div class="k">Rank · time box</div><div class="opts">${Object.keys(Gates.RANKS).map(r => opt(G.rank === r, `data-rank="${r}"`, `${r} · ${Gates.RANKS[r].min}m`)).join("")}</div></div>
+   <div class="f"><div class="k">Rank · time box</div><div class="opts">${Object.keys(Gates.RANKS).map(rankOpt).join("")}</div></div>
    <div class="f"><div class="k">Trials</div>${plan.map(p => `<span class="seal">${trialLine(p)}</span>`).join("")}
      ${focusOnly ? `<p class="gd r">Forge a counted quest to fight here at full strength.</p><p class="gd">“Still here?” every 20 minutes. A block you don't answer doesn't count.</p>` : `<p class="gd">Do them inside the time box. Boss damage follows what you finish.</p>`}</div>
    <div class="f"><div class="k">Sealed inside</div>${drainApps().map(app => `<span class="seal">${esc(app)} · ${esc(Gates.guardFor(app).minion)}</span>`).join("")}</div>
    <div class="f"><div class="k">Boss</div><div class="boss">${por(b, briefRgb())}<div class="gt"><div class="gn">${esc(b.name)}</div><div class="gd">${esc(b.represents)}</div>
-     <div class="hp"><i style="width:${hp / b.hp * 100}%"></i></div><div class="gd">HP ${hp}/${b.hp} · this Gate deals up to −${Math.max(0, dmg)}${b.fight === "metric" ? " · only its real metric can finish it" : ""}</div></div></div></div>
-   <div class="f"><div class="k">Loot on clear</div><p class="gd">Gold +${Math.round(R.min * .6 * t.lootX)} · ${manaLootLine(Gates.RANK_MANA[G.rank] * t.lootX)} · ${esc(b.drop)} when its HP reaches 0</p></div>
+     <div class="hp"><i style="width:${hp / b.hp * 100}%"></i></div><div class="gd">HP ${hp}/${b.hp} · ${open
+       ? `this Gate deals up to −${Math.max(0, dmg)}${b.fight === "metric" ? " · only its real metric can finish it" : ""}`
+       : `no boss is open at Level ${Gates.playerLevel()}, so this Gate deals no damage`}</div></div></div></div>
+   <div class="f"><div class="k">Loot on clear</div><p class="gd">Gold +${Math.round(R.min * .6 * t.lootX)} · ${manaLootLine(Gates.RANK_MANA[G.rank] * t.lootX)} · +${xp} XP · ${esc(b.drop)} when its HP reaches 0</p></div>
    <div class="f"><div class="k">Exit</div><p class="gd">${t.retreat ? "Retreat any time (hold 3s). You keep the boss damage your trials earned and the Mana. You lose the clear loot."
       : '<span class="r">No retreat</span> until the timer ends. Calls, maps, banking and the Lantern stay open.'}</p></div>
    ${BROWSER_PREVIEW ? `<div class="f"><div class="k">Prototype speed</div><div class="opts">${opt(G.speed === 1, 'data-speed="1"', "Real time")}${opt(G.speed === 60, 'data-speed="60"', "Demo ×60")}</div></div>` : ""}
@@ -3987,7 +4003,7 @@ function gclearHtml(){
   return (L.cleared ? `<p class="center">[Dungeon <em>cleared</em>.]</p>`
       : `<p class="center">[${L.timedOut ? "The time ran out before every trial was done." : "You retreated from the Gate."}]</p>`) +
     `<div style="margin:.5em 0">${row("TIME", L.mins + " min")}${row("DAMAGE · " + esc(b.name.toUpperCase()), `<span class="g">−${L.damage}</span>`)}
-      ${row("MANA", L.manaAsked > L.mana ? `<span class="g">+${L.mana}</span> of ${L.manaAsked} (today's extra Mana is full)` : `<span class="g">+${L.mana}</span>`)}${row("GOLD", L.gold ? `<span class="g">+${L.gold}</span>` : "0")}</div>` +
+      ${row("MANA", L.manaAsked > L.mana ? `<span class="g">+${L.mana}</span> of ${L.manaAsked} (today's extra Mana is full)` : `<span class="g">+${L.mana}</span>`)}${row("GOLD", L.gold ? `<span class="g">+${L.gold}</span>` : "0")}${L.xp ? row("XP", `<span class="g">+${L.xp}</span>`) : ""}</div>` +
     trials +
     (L.cleared ? "" : `<p class="center dim">[Kept: the damage your trials earned, and the Mana. Lost: the clear loot.]</p>`) +
     (L.defeated ? `<p class="center g">[${esc(b.name)} has been defeated.]</p><p class="center">[Acquired: <em>${esc(L.drop)}</em>]</p>` : "") +
@@ -4043,7 +4059,7 @@ function passEndHtml(){
 const known = c => {
   const s = Gates.state;
   if (c.kind === "boss") return s.defeated.includes(c.id) || (s.damage[c.id] || 0) > 0 || Gates.nextBoss().id === c.id;
-  if (c.kind === "shadow") return c.earned ? c.earned(s) : !!c.from && s.defeated.includes(c.from);
+  if (c.kind === "shadow") return Gates.shadowEarned(c);   // its condition and its level, and once earned it stays
   return true;
 };
 /* Codex (docs 14): the System's registry of everyone you have met. Each tab says how many are known. The featured entry is
@@ -4075,7 +4091,7 @@ function cxEntries(){   // the current tab, in story order (the Raid last); ever
       thumb: por(c, null, "round"), art: por(c, null, ""), facts,
       says: line ? esc(line) : "",
       hp: c.kind === "boss" && c.hp ? { now: Gates.bossHp(c), max: c.hp } : null,
-      hint: c.kind === "shadow" && c.unlock ? `Next: ${esc(c.unlock)}` : "Appears later in the story" };
+      hint: c.kind === "shadow" && c.unlock ? `Level ${c.level || 1}: ${esc(c.unlock)}` : "Appears later in the story" };
   });
 }
 function codexHtml(){
@@ -4164,7 +4180,7 @@ function infoHtml(){
       art, kind: `Shadow · ${TIER_NAME[c.tier] || "Shadow"}`,
       status: got ? "Extracted" : "Not extracted yet", tone: got ? "ok" : "",
       lede: c.represents || "",
-      tiles: [icTile("Earned by", from ? `Defeat ${from.name}` : (c.unlock || "Keep going"), true)],
+      tiles: [icTile("Earned by", from ? `Defeat ${from.name}` : (c.unlock || "Keep going"), true), icTile("Level", c.level ? `Level ${c.level}` : "Any level")],
       note: c.passive ? ["Passive", c.passive] : null,
     });
   }

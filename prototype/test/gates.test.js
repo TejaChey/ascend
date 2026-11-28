@@ -10,10 +10,12 @@ const SYSTEM = path.join(__dirname, "..", "system-window");
 
 // Load gates.js into a fresh sandbox with an in-memory localStorage, so each test starts clean.
 // `saved` (optional) is a save that is already on the device, for testing old saves.
-function load(saved) {
+// `engine` (optional) is a stand-in for the Engine: { level, awards } gives the player's level and records awardBonus calls.
+function load(saved, engine) {
   const store = new Map();
   if (saved) store.set("cheyme.gates.v1", JSON.stringify(saved));
   const ctx = {
+    ...(engine ? { Engine: { levelInfo: () => ({ level: engine.level }), awardBonus: (xp, src) => { engine.awards.push({ xp, src }); return []; } } } : {}),
     console, Date, Math, JSON, Object, Array, Number, String, Set, Map, Error, Promise,
     localStorage: {
       getItem: k => (store.has(k) ? store.get(k) : null),
@@ -148,7 +150,7 @@ test("every trial done before the time runs out clears the Gate, with gold", () 
   const { loot } = Gates.logTrial(0, 90);
   assert.equal(loot.cleared, true);
   assert.ok(loot.gold > 0, `gold ${loot.gold}`);
-  assert.equal(loot.damage, 25, "the rank's minutes, at full completion");
+  assert.equal(loot.damage, 18, "the rank's minutes, capped at a quarter of Raikan's 75 HP for the day (docs/15 T06)");
   assert.equal(Gates.state.active, null);
   assert.equal(Gates.state.clears, 1);
 });
@@ -345,4 +347,109 @@ test("a Gate whose time ran out while the app was closed pays once, on the next 
   const again = load(JSON.parse(JSON.stringify(back.state)));
   assert.equal(again.tick(), null);
   assert.equal(again.state.mana, 34, "never paid twice");
+});
+
+/* ---------- T06: progression. Ranks, bosses and shadows come with the level; a boss loses a share per day; Gates give XP ---------- */
+
+test("ranks open by level: E at 1, D at 3, C at 6, B at 10, A at 15, S at 20", () => {
+  const Gates = load();
+  assert.deepEqual(["E", "D", "C", "B", "A", "S"].map(r => Gates.RANKS[r].level), [1, 3, 6, 10, 15, 20]);
+  assert.equal(Gates.rankOpen("D", 2), false, "Level 2 can't open D");
+  assert.equal(Gates.rankOpen("D", 3), true);
+  assert.equal(Gates.rankOpen("S", 19), false);
+  assert.equal(Gates.topRankOpen(1), "E");
+  assert.equal(Gates.topRankOpen(6), "C");
+  assert.equal(Gates.topRankOpen(25), "S");
+});
+
+test("a rank above the level can't be entered, and says which level it needs", () => {
+  const Gates = load(undefined, { level: 2, awards: [] });
+  const r = Gates.tryEnter("instant", "D", 1, [], new Date(2026, 10, 28, 12, 0));
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, "level");
+  assert.equal(r.need, 3);
+  assert.equal(Gates.state.active, null);
+});
+
+test("bosses open by level: at level 1 only Raikan, and a locked boss is named as next", () => {
+  const Gates = load(undefined, { level: 1, awards: [] });
+  assert.equal(Gates.nextBoss().id, "raikan");
+  assert.equal(Gates.bossAhead().id, "cerberus");
+  assert.equal(Gates.bossAhead().level, 4);
+  assert.equal(Gates.cast("igris").level, 8);
+  assert.equal(Gates.cast("baran").level, 22);
+});
+
+test("nextBoss skips bosses above the level: at 6, Kasaka is next once Raikan and Cerberus fall", () => {
+  const Gates = load(undefined, { level: 6, awards: [] });
+  Gates.state.defeated.push("raikan", "cerberus");
+  assert.equal(Gates.nextBoss().id, "rasaka", "Igris (8) and Baruka (11) are above level 6");
+  assert.equal(Gates.bossOpen(), true);
+});
+
+test("with no boss open, a Gate deals no damage but still pays Mana, gold and XP", () => {
+  const awards = [];
+  const Gates = load(undefined, { level: 1, awards });
+  Gates.state.defeated.push("raikan");                // Raikan is down; Cerberus needs Level 4
+  assert.equal(Gates.bossOpen(), false);
+  assert.equal(Gates.nextBoss().id, "cerberus", "the locked boss is shown as next");
+  Gates.enter("instant", "E", 1, [pushups]);
+  const { loot } = Gates.logTrial(0, 90);
+  assert.equal(loot.cleared, true);
+  assert.equal(loot.damage, 0);
+  assert.equal(Gates.state.damage.cerberus || 0, 0);
+  assert.ok(loot.mana > 0 && loot.gold > 0);
+  assert.deepEqual(awards, [{ xp: 10, src: "gate" }], "an E-rank clear still gives its 10 XP");
+});
+
+test("a boss loses at most a quarter of its HP per game day, across every Gate that day", () => {
+  const Gates = load(undefined, { level: 20, awards: [] });
+  const day1 = new Date(2026, 10, 28, 10, 0), day2 = new Date(2026, 10, 29, 10, 0);
+  const clearAt = (rank, when) => {
+    const r = Gates.tryEnter("instant", rank, 1, [pushups], when); assert.equal(r.ok, true);
+    Gates.state.active.start = when.getTime();          // the Gate was entered at that time
+    return Gates.logTrial(0, 90).loot;
+  };
+  // Raikan has 75 HP: 25% is 18 a day, however many Gates are cleared.
+  assert.equal(clearAt("S", day1).damage, 18, "the first S Gate hits the day's cap");
+  assert.equal(clearAt("S", day1).damage, 0, "the second gets nothing more that day");
+  assert.equal(Gates.state.damage.raikan, 18);
+  assert.equal(clearAt("S", day2).damage, 18, "the next game day opens a new 18");
+  assert.equal(Gates.state.damage.raikan, 36);
+});
+
+test("a shadow needs its level as well as its condition, and once earned it stays", () => {
+  const awards = [];
+  const Gates = load(undefined, { level: 1, awards });
+  const soldier = Gates.cast("l-soldier");
+  assert.equal(soldier.level, 2);
+  Gates.state.clears = 1;                                     // the condition is met, but the level isn't
+  assert.equal(Gates.shadowEarned(soldier), false);
+  Gates.state.clears = 1;
+  const Gates2 = load({ clears: 1, cards: [] }, { level: 2, awards });
+  assert.equal(Gates2.shadowEarned(Gates2.cast("l-soldier")), true, "at Level 2 with a clear, the Soldier is earned");
+  const Gates3 = load({ clears: 1, cards: ["l-soldier"] }, { level: 1, awards });
+  assert.equal(Gates3.shadowEarned(Gates3.cast("l-soldier")), true, "a card already earned is not taken back below its level");
+});
+
+test("a save from before levels keeps every shadow whose condition it already met", () => {
+  const Gates = load({ clears: 5, defeated: ["raikan"] }, { level: 1, awards: [] });
+  assert.equal(Gates.shadowEarned(Gates.cast("m-orc")), true, "five clears earned the High Orc before the level rule");
+  assert.equal(Gates.shadowEarned(Gates.cast("m-knight")), true, "a defeated boss earned the Knight");
+  assert.equal(Gates.shadowEarned(Gates.cast("s-igris")), false, "Igris is not defeated");
+});
+
+test("a cleared Gate gives XP by rank: E 10 up to S 60; a retreat gives none", () => {
+  const awards = [];
+  const Gates = load(undefined, { level: 20, awards });
+  for (const r of ["E", "D", "C", "B", "A", "S"]) {
+    Gates.enter("instant", r, 1, [pushups]);
+    Gates.logTrial(0, 90);
+  }
+  assert.deepEqual(awards.map(a => a.xp), [10, 20, 30, 40, 50, 60]);
+  assert.ok(awards.every(a => a.src === "gate"));
+  Gates.enter("instant", "S", 1, [pushups]);
+  Gates.logTrial(0, 30);
+  Gates.retreat();
+  assert.equal(awards.length, 6, "the retreat gave no XP");
 });

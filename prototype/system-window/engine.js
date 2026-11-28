@@ -204,6 +204,22 @@ const Engine = (() => {
     save();
     return out;
   }
+  /** XP from outside the Daily Quests (a cleared Gate, docs/15 T06). It goes into the total like the clear bonus does,
+   *  with no stat points. Returns the level-up event if the level rose. */
+  function awardBonus(xp, source) {
+    S = load();
+    if (!(xp > 0)) return [];
+    const before = levelInfo();
+    award(xp, null); record("bonus", { source, xp });
+    const after = levelInfo(), out = [];
+    if (after.level > before.level) {
+      const points = (after.level - before.level) * RULES.pointsPerLevel;
+      S.player.freePoints += points;
+      out.push({ type: "level-up", from: before.level, to: after.level, points, gains: {} });
+    }
+    save();
+    return out;
+  }
   let lastGains = {};
   function award(xp, statMap) {
     S.player.xpTotal += xp;
@@ -311,6 +327,6 @@ const Engine = (() => {
     clearedToday: () => !!day().cleared,
     levelInfo, displayStat, credit, progressText, todaysObjectives, split, impactPreview,
     isDue: (spec, d = new Date()) => isDue({ lifecycle: "active", createdDay: dayKey(), ...spec }, d),
-    log, create, update, archive, retire, restore, isLive, setTarget, allocate, deallocate, reset, dayKey, isTrial, suggestStat, value: id => day().values[id],
+    log, awardBonus, create, update, archive, retire, restore, isLive, setTarget, allocate, deallocate, reset, dayKey, isTrial, suggestStat, value: id => day().values[id],
   };
 })();

@@ -6,14 +6,18 @@
  * Characters are records, not code: windows look them up by id (docs/11 §3.7).
  */
 const Gates = (() => {
+  /* level: the player's level that opens the rank (docs/15 T06). */
   const RANKS = {
-    E: { min: 15, rgb: [150, 200, 255] },
-    D: { min: 25, rgb: [70, 160, 255] },
-    C: { min: 45, rgb: [60, 220, 240] },
-    B: { min: 60, rgb: [160, 120, 255] },
-    A: { min: 90, rgb: [255, 196, 80] },
-    S: { min: 120, rgb: [255, 236, 190] },
+    E: { min: 15, level: 1, rgb: [150, 200, 255] },
+    D: { min: 25, level: 3, rgb: [70, 160, 255] },
+    C: { min: 45, level: 6, rgb: [60, 220, 240] },
+    B: { min: 60, level: 10, rgb: [160, 120, 255] },
+    A: { min: 90, level: 15, rgb: [255, 196, 80] },
+    S: { min: 120, level: 20, rgb: [255, 236, 190] },
   };
+  /* Progression (docs/15 T06): a boss loses at most this share of its HP per game day; a cleared Gate gives
+     GATE_XP × its rank's place in RANKS (E 10 … S 60) as XP. Retreats give none. */
+  const DAY_CAP = 0.25, GATE_XP = 10;
   const RED = [255, 60, 80];
   /* Mana for a clear, by rank (docs/15 T04b): every rank pays, short ones too. Times the type's lootX.
      A retreat pays the share of this table that its trials finished. */
@@ -49,53 +53,53 @@ const Gates = (() => {
     { id: "jinho", kind: "guild", name: "Yoo Jin-ho", glyph: "Y", represents: "Loyalty", hosts: "Your Guild, the Lantern's trusted contact",
       lines: { guild: "I'm with you, hyung-nim." } },
 
-    { id: "raikan", kind: "boss", name: "Raikan", glyph: "R", represents: "Starting at all", hp: 75, order: 1, fight: "dungeon",
+    { id: "raikan", kind: "boss", name: "Raikan", glyph: "R", represents: "Starting at all", level: 1, hp: 75, order: 1, fight: "dungeon",
       metric: "Your first 3 Instant Dungeons", drop: "Title: Wolf Slayer",
       minion: "Raikan's Wolf", lines: { encounter: "The wolf circles the exit.", defeated: "The pack scatters." } },
-    { id: "rasaka", kind: "boss", name: "Kasaka", glyph: "S", represents: "Impulse spending", hp: 120, order: 5, fight: "metric",
+    { id: "rasaka", kind: "boss", name: "Kasaka", glyph: "S", represents: "Impulse spending", level: 6, hp: 120, order: 5, fight: "metric",
       metric: "Remaining EMI and debt", drop: "Kasaka's Venom (cures one debuff)",
       minion: "Blue Venom Fang", lines: { encounter: "Something coils around the door.", defeated: "The venom is yours now." } },
-    { id: "cerberus", kind: "boss", name: "Cerberus", glyph: "Ψ", represents: "The first week", hp: 150, order: 2, fight: "dungeon",
+    { id: "cerberus", kind: "boss", name: "Cerberus", glyph: "Ψ", represents: "The first week", level: 4, hp: 150, order: 2, fight: "dungeon",
       metric: "7 cleared Daily Quests", drop: "Demon Castle opens",
       minion: "Hellhound", lines: { encounter: "Three heads turn toward you.", defeated: "The castle gate opens." } },
-    { id: "igris", kind: "boss", name: "Igris, the Red Knight", glyph: "I", represents: "Your biggest milestone", hp: 240, order: 3, fight: "dungeon",
+    { id: "igris", kind: "boss", name: "Igris, the Red Knight", glyph: "I", represents: "Your biggest milestone", level: 8, hp: 240, order: 3, fight: "dungeon",
       metric: "Your Job Change milestone", drop: "ARISE: Igris",
       minion: "Knight", lines: { encounter: "A knight bars the way.", defeated: "The knight kneels." } },
-    { id: "baruka", kind: "boss", name: "Baruka", glyph: "B", represents: "Deep-focus endurance", hp: 300, order: 4, fight: "dungeon",
+    { id: "baruka", kind: "boss", name: "Baruka", glyph: "B", represents: "Deep-focus endurance", level: 13, hp: 300, order: 4, fight: "dungeon",
       metric: "Red Gate hours", drop: "Baruka's Dagger · ARISE: Tank",
       minion: "Ice Elf", lines: { encounter: "Frost spreads across the screen.", defeated: "The cold lifts." } },
-    { id: "kargalgan", kind: "boss", name: "Kargalgan", glyph: "K", represents: "Procrastination", hp: 360, order: 6, fight: "metric",
+    { id: "kargalgan", kind: "boss", name: "Kargalgan", glyph: "K", represents: "Procrastination", level: 14, hp: 360, order: 6, fight: "metric",
       metric: "Overdue tasks × days overdue", drop: "ARISE: Tusk",
       minion: "High Orc", lines: { encounter: "The shaman chants: later, later.", defeated: "The chanting stops." } },
-    { id: "vulcan", kind: "boss", name: "Vulcan", glyph: "V", represents: "The endless feed", hp: 480, order: 7, fight: "metric",
+    { id: "vulcan", kind: "boss", name: "Vulcan", glyph: "V", represents: "The endless feed", level: 17, hp: 480, order: 7, fight: "metric",
       metric: "Weekly Drain minutes over budget", drop: "Floor 50 · Orb of Avarice",
       minion: "Vulcan's Hound", lines: { encounter: "The feed is hungry.", defeated: "The hounds go quiet." } },
-    { id: "baran", kind: "boss", name: "Baran, the Demon King", glyph: "Ω", represents: "The inner critic", hp: 600, order: 8, fight: "metric",
+    { id: "baran", kind: "boss", name: "Baran, the Demon King", glyph: "Ω", represents: "The inner critic", level: 22, hp: 600, order: 8, fight: "metric",
       metric: "Reality Ledger entries (story fight, never mood)", drop: "Season 1 ends · Title: Demon Hunter",
       minion: "Demon", lines: { encounter: "Lightning answers every doubt.", defeated: "The throne is empty." } },
     { id: "antking", kind: "boss", name: "The Ant King", glyph: "A", represents: "Too many commitments", hp: 0, order: 0, fight: "raid",
       metric: "Open, untouched commitments (Raid)", drop: "ARISE: Beru",
       minion: "Soldier Ant", lines: { encounter: "The colony swarms.", defeated: "The queen falls silent." } },
 
-    { id: "s-igris", kind: "shadow", tier: "boss", name: "Igris", glyph: "I", represents: "Your Job Change, beaten", unlock: "Defeat Igris", from: "igris",
+    { id: "s-igris", kind: "shadow", tier: "boss", name: "Igris", glyph: "I", represents: "Your Job Change, beaten", level: 8, unlock: "Defeat Igris", from: "igris",
       passive: "Captain: appears on low-Mana days with your army" },
-    { id: "s-iron", kind: "shadow", tier: "boss", name: "Iron", glyph: "Fe", represents: "A comeback after failing once", unlock: "Clear a Gate after retreating from one", earned: s => s.retreats >= 1 && s.clears >= 1,
+    { id: "s-iron", kind: "shadow", tier: "boss", name: "Iron", glyph: "Fe", represents: "A comeback after failing once", level: 10, unlock: "Clear a Gate after retreating from one", earned: s => s.retreats >= 1 && s.clears >= 1,
       passive: "Absorbs one Penalty a month" },
-    { id: "s-tusk", kind: "shadow", tier: "boss", name: "Tusk", glyph: "T", represents: "Procrastination, beaten", unlock: "Defeat Kargalgan", from: "kargalgan",
+    { id: "s-tusk", kind: "shadow", tier: "boss", name: "Tusk", glyph: "T", represents: "Procrastination, beaten", level: 14, unlock: "Defeat Kargalgan", from: "kargalgan",
       passive: "Protection: Minimum days never break your combo" },
     { id: "s-beru", kind: "shadow", tier: "boss", name: "Beru", glyph: "β", represents: "Too many commitments, beaten", unlock: "Defeat the Ant King in a Guild Raid", from: "antking",
       passive: "+1 stat point per level" },
-    { id: "s-tank", kind: "shadow", tier: "boss", name: "Tank", glyph: "T", represents: "Your first Red Gate, beaten", unlock: "Defeat Baruka", from: "baruka",
+    { id: "s-tank", kind: "shadow", tier: "boss", name: "Tank", glyph: "T", represents: "Your first Red Gate, beaten", level: 11, unlock: "Defeat Baruka", from: "baruka",
       passive: "+10% Gate loot" },
-    { id: "s-kaisel", kind: "shadow", tier: "boss", name: "Kaisel", glyph: "K", represents: "A flying mount, tamed", unlock: "Clear 100 Gates",
+    { id: "s-kaisel", kind: "shadow", tier: "boss", name: "Kaisel", glyph: "K", represents: "A flying mount, tamed", level: 25, unlock: "Clear 100 Gates",
       earned: s => s.clears >= 100, passive: "The floating quick-action bubble" },
-    { id: "m-knight", kind: "shadow", tier: "mid", name: "Knight", glyph: "Kn", represents: "A soldier of the army", unlock: "Defeat any boss",
+    { id: "m-knight", kind: "shadow", tier: "mid", name: "Knight", glyph: "Kn", represents: "A soldier of the army", level: 5, unlock: "Defeat any boss",
       earned: s => s.defeated.length >= 1, passive: "Counts toward army size" },
-    { id: "m-orc", kind: "shadow", tier: "mid", name: "High Orc", glyph: "O", represents: "A soldier of the army", unlock: "Clear five Gates",
+    { id: "m-orc", kind: "shadow", tier: "mid", name: "High Orc", glyph: "O", represents: "A soldier of the army", level: 8, unlock: "Clear five Gates",
       earned: s => s.clears >= 5, passive: "Counts toward army size" },
-    { id: "l-soldier", kind: "shadow", tier: "low", name: "Soldier", glyph: "S", represents: "A rank-and-file soldier", unlock: "Clear a Gate",
+    { id: "l-soldier", kind: "shadow", tier: "low", name: "Soldier", glyph: "S", represents: "A rank-and-file soldier", level: 2, unlock: "Clear a Gate",
       earned: s => s.clears >= 1, passive: "Counts toward army size" },
-    { id: "l-ant", kind: "shadow", tier: "low", name: "Soldier Ant", glyph: "A", represents: "A rank-and-file soldier", unlock: "Clear three Gates",
+    { id: "l-ant", kind: "shadow", tier: "low", name: "Soldier Ant", glyph: "A", represents: "A rank-and-file soldier", level: 4, unlock: "Clear three Gates",
       earned: s => s.clears >= 3, passive: "Counts toward army size" },
   ];
   const cast = id => CAST.find(c => c.id === id);
@@ -162,8 +166,16 @@ const Gates = (() => {
   const CHECKIN_EVERY = 20, CHECKIN_GRACE = 5;             // minutes: "Still here?" every 20, answered within 5
 
   const KEY = "cheyme.gates.v1";
-  const blank = () => ({ active: null, damage: {}, defeated: [], clears: 0, retreats: 0, mana: 32, gold: 0, passes: {}, pass: null, log: [],
-                         hours: { ...DEFAULT_HOURS }, hoursNext: null, entered: {}, keys: {} });
+  const blank = () => ({ active: null, damage: {}, dayDamage: {}, defeated: [], cards: [], clears: 0, retreats: 0, mana: 32, gold: 0,
+                         passes: {}, pass: null, log: [], hours: { ...DEFAULT_HOURS }, hoursNext: null, entered: {}, keys: {} });
+  /* ---------- levels: ranks, bosses and shadows come with the player's level (docs/15 T06) ---------- */
+  /** The player's level, from the Engine when one is loaded. With no Engine (the node tests) every level is open. */
+  const playerLevel = () => (typeof Engine !== "undefined" && Engine.levelInfo ? Engine.levelInfo().level : Infinity);
+  const rankOpen = (rank, level = playerLevel()) => level >= (RANKS[rank]?.level ?? Infinity);
+  /** The highest rank the level allows: the one a perfect player fights at. */
+  const topRankOpen = (level = playerLevel()) => Object.keys(RANKS).filter(r => rankOpen(r, level)).pop() || "E";
+  /** A shadow's condition, ignoring its level. */
+  const cardMet = (c, s) => c.earned ? c.earned(s) : !!c.from && s.defeated.includes(c.from);
   let st = load();
   /* A save from before trials (or before speed and boss were kept) becomes a focus Gate, which is how the old timer ran. */
   function revive(a, s){
@@ -178,7 +190,9 @@ const Gates = (() => {
         : checkinsFor(min, trials).map(c => ({ ...c, done: (Date.now() - (a.start ?? Date.now())) / 60000 * (a.speed || 1) >= c.due })) };
   }
   function load(){
-    try { const s = { ...blank(), ...JSON.parse(localStorage.getItem(KEY)) };
+    try { const saved = JSON.parse(localStorage.getItem(KEY)), s = { ...blank(), ...saved };
+      // A save from before levels: every shadow whose condition is already met stays earned (nothing is taken back).
+      if (!Array.isArray(saved?.cards)) s.cards = CAST.filter(c => c.kind === "shadow" && cardMet(c, s)).map(c => c.id);
       if (s.active) s.active = revive(s.active, s);
       return s; } catch { return blank(); }
   }
@@ -193,10 +207,22 @@ const Gates = (() => {
      Bosses tied to a real metric (Kasaka, Kargalgan, Vulcan, Baran) come after. Focus minutes
      can wound them to half HP; only the metric itself can finish them (docs/11 §3.4). */
   const woundCap = b => b.fight === "metric" ? Math.floor(b.hp / 2) : b.hp;
-  function nextBoss(){
-    const line = CAST.filter(c => c.kind === "boss" && c.order).sort((a, b) => a.order - b.order);
-    return line.find(b => !st.defeated.includes(b.id) && (st.damage[b.id] || 0) < woundCap(b)) || line[line.length - 1];
+  const bossLine = () => CAST.filter(c => c.kind === "boss" && c.order).sort((a, b) => a.order - b.order);
+  /** Open for a Gate at this level: your level has reached it, it isn't defeated, and it isn't at its wound cap. */
+  const bossOpenAt = (b, level) => (b.level || 0) <= level && !st.defeated.includes(b.id) && (st.damage[b.id] || 0) < woundCap(b);
+  /** The first boss on the line your level hasn't reached yet, or null. */
+  const bossAhead = (level = playerLevel()) => bossLine().find(b => !st.defeated.includes(b.id) && (b.level || 0) > level) || null;
+  /** The boss a Gate fights: the first open one on the line. If none is open, the next locked one, and a Gate deals no damage. */
+  function nextBoss(level = playerLevel()){
+    const line = bossLine();
+    return line.find(b => bossOpenAt(b, level)) || bossAhead(level) || line[line.length - 1];
   }
+  /** Is some boss open for a Gate right now? */
+  const bossOpen = (level = playerLevel()) => bossLine().some(b => bossOpenAt(b, level));
+  /** Most one boss can lose per game day: a share of its HP. */
+  const dayCap = b => Math.floor(b.hp * DAY_CAP);
+  /** How much a boss can still lose today. */
+  const dayLeft = b => Math.max(0, dayCap(b) - (((st.dayDamage[today()] || {})[b.id]) || 0));
   const bossHp = b => Math.max(0, b.hp - (st.damage[b.id] || 0));
 
   /* ---------- sessions ---------- */
@@ -205,7 +231,7 @@ const Gates = (() => {
   function enter(type, rank, speed = 1, sources = []){
     const boss = nextBoss(), trials = buildTrials(rank, sources), min = RANKS[rank].min;
     st.active = { type, rank, boss: boss.id, start: Date.now(), min, speed, encounters: 0, dmg0: st.damage[boss.id] || 0,
-                  trials, checkins: checkinsFor(min, trials) };
+                  bossOpen: bossOpen(), trials, checkins: checkinsFor(min, trials) };
     save(); return st.active;
   }
   function elapsedMin(a = st.active){ return a ? Math.min(a.min, (Date.now() - a.start) / 60000 * a.speed) : 0; }
@@ -241,16 +267,25 @@ const Gates = (() => {
     const completion = a.trials.reduce((s, t) => s + trialFrac(t, a), 0) / a.trials.length;
     const focusOnly = a.trials.every(t => t.kind === "focus");
     const b = cast(a.boss);
-    st.damage[a.boss] = Math.min(woundCap(b), (st.damage[a.boss] || 0) + Math.round(RANKS[a.rank].min * completion * x * (focusOnly ? 0.5 : 1)));
+    // Damage: what the trials earned, capped by the boss's wound cap and by today's share for this boss (docs/15 T06).
+    const today_ = dayOf(new Date(a.start)), dd = (st.dayDamage[today_] ||= {}), usedToday = dd[a.boss] || 0;   // the day it was entered
+    const want = Math.round(RANKS[a.rank].min * completion * x * (focusOnly ? 0.5 : 1));
+    const dealt = a.bossOpen === false ? 0 : Math.max(0, Math.min(want, woundCap(b) - (st.damage[a.boss] || 0), dayCap(b) - usedToday));
+    st.damage[a.boss] = (st.damage[a.boss] || 0) + dealt; dd[a.boss] = usedToday + dealt;
+    for (const k of Object.keys(st.dayDamage)) if (k < addDays(today_, -7)) delete st.dayDamage[k];
     const trials = a.trials.map(t => ({ ...t, value: trialValue(t, a), done: trialFrac(t, a) >= 1 }));
     // Mana: the rank's table for a clear; a retreat keeps the share its trials finished.
     const mana = Math.round(RANK_MANA[a.rank] * x * (cleared ? 1 : completion));
-    const loot = { cleared, mins, mana, gold: cleared ? Math.round(a.min * 0.6 * x) : 0, damage: (st.damage[a.boss] || 0) - a.dmg0, boss: a.boss, rank: a.rank, drop: null, trials };
+    // XP: a cleared Gate only, by rank (docs/15 T06). Goes into the level like the Daily clear bonus does.
+    const xp = cleared ? GATE_XP * (Object.keys(RANKS).indexOf(a.rank) + 1) : 0;
+    const loot = { cleared, mins, mana, xp, gold: cleared ? Math.round(a.min * 0.6 * x) : 0, damage: (st.damage[a.boss] || 0) - a.dmg0, boss: a.boss, rank: a.rank, drop: null, trials };
     if (cleared && b.hp && bossHp(b) <= 0 && !st.defeated.includes(b.id)){ st.defeated.push(b.id); loot.drop = b.drop; loot.defeated = true; }
     st.mana += loot.mana; st.gold += loot.gold;
     cleared ? st.clears++ : st.retreats++;
-    st.log.unshift({ day: today(), type: a.type, rank: a.rank, mins, cleared }); st.log.length = Math.min(st.log.length, 100);
-    st.active = null; save(); return loot;
+    st.log.unshift({ day: today_, type: a.type, rank: a.rank, mins, cleared }); st.log.length = Math.min(st.log.length, 100);
+    st.active = null; save();
+    if (xp && typeof Engine !== "undefined" && Engine.awardBonus) Engine.awardBonus(xp, "gate");
+    return loot;
   }
   const retreat = () => TYPES[st.active?.type]?.retreat ? finish(false) : null;
   function encounter(){ if (st.active){ st.active.encounters++; save(); } }
@@ -283,6 +318,7 @@ const Gates = (() => {
   /** Start a Gate if the game allows it now. Every entry counts toward the day's cap, whether it is cleared or retreated from. */
   function tryEnter(type, rank, speed = 1, sources = [], when = new Date()){
     const c = canEnter(when); if (!c.ok) return c;
+    if (!rankOpen(rank)) return { ok: false, reason: "level", need: RANKS[rank]?.level };
     const day = dayOf(when), old = addDays(day, -7);
     for (const k of Object.keys(st.entered)) if (k < old) delete st.entered[k];
     st.entered[day] = (st.entered[day] || 0) + 1;
@@ -338,10 +374,17 @@ const Gates = (() => {
   }
   function endPass(early){ const p = st.pass; st.pass = null; if (early) st.mana += 2; save(); return p; }
 
+  /** A shadow is yours once its condition and its level are both met, and it stays yours after that (docs/15 T06). */
+  function shadowEarned(c, level = playerLevel()){
+    if (st.cards.includes(c.id)) return true;
+    if ((c.level || 0) > level || !cardMet(c, st)) return false;
+    st.cards.push(c.id); save(); return true;
+  }
   /** A boss defeated elsewhere (a Guild Raid): marks it defeated so its shadow becomes known. True if it was new. */
   function claim(id){ if (st.defeated.includes(id)) return false; st.defeated.push(id); save(); return true; }
   function reset(){ st = blank(); save(); }
   return { RANKS, RANK_MANA, RED, TYPES, CAST, DRAIN, guardFor, cast, get state(){ return st; }, claim, reload(){ st = load(); }, nextBoss, bossHp, woundCap,
+           playerLevel, rankOpen, topRankOpen, bossOpen, bossAhead, shadowEarned, dayCap, dayLeft, DAY_CAP, GATE_XP,
            enter, tick, finish, retreat, encounter, elapsedMin, remainingMs,
            buildTrials, logTrial, trialState, TRIAL_COUNT,
            canEnter, tryEnter, entriesLeft, capToday, useDungeonKey, setHours, hoursNow, inHours, DEFAULT_HOURS, CAP,
