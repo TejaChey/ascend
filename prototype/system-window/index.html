@@ -1319,6 +1319,7 @@ body.calm .btn{text-shadow:none;box-shadow:none;border-color:rgba(255,214,160,.5
 .calmlist p{margin:.35em 0}
 /* the Lantern page keeps the System backdrop and theme tint like the other pages */
 body.lanternpage #lanternBtn{display:none}
+body.onboarding #lanternBtn{display:none}   /* setup: the Lantern button is for the day, not for the setup */
 /* Today's own backdrop: the System's HUD texture (the same fine circuitry lines and glow the
    pop-up windows already use, .panel::before — reused, not a new effect) instead of a flat navy or a
    full-screen animated shader. Cheap: static gradients, no extra JS/GPU work, important on Android. */
@@ -2449,6 +2450,7 @@ function showPage(key, keep = false){
   if (gawayDue) later(showGaway, 400);      // after the page has drawn, the window says what was paid
   document.body.classList.add("paged");
   document.body.classList.toggle("firstrun", key === "firstrun");
+  document.body.classList.toggle("onboarding", key === "firstrun");   // no "I'm not okay" button during setup
   document.body.classList.toggle("lanternpage", key === "lantern");   // warm, quiet, no game art
   document.body.classList.toggle("gatepage", key === "gates" || key === "shop");   // T13: the ornate red Gate style
   document.body.classList.toggle("statuspage", TAB(key) === "status" || key === "lantern");   // the System's own HUD texture, not a flat navy
@@ -2574,6 +2576,7 @@ function show(key){
   const bc = val(v.bigcheck);
   titleEl.textContent = val(v.title); redraw(body, val(v.html)); actions.innerHTML = ""; big.className = bc ? "bigcheck slot" : "bigcheck";
   document.body.classList.toggle("lanternpage", v === V.lantern);   // the Lantern window is warm and quiet, like its page
+  document.body.classList.toggle("onboarding", v === V.setup);   // the setup window: no "I'm not okay" button over it
   const btns = val(v.buttons) || [];
   actions.style.display = btns.length ? "" : "none";
   const chars = charify(body);
