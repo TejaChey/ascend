@@ -141,16 +141,19 @@ const Gates = (() => {
     return Math.min(1, (t.value || 0) / t.target);
   }
   const trialsDone = a => a.trials.every(t => trialFrac(t, a) >= 1);
+  /** The Daily Quests a Gate can use, best first: highest effort, ties by name. Booleans and repeat reminders are left out. */
+  const eligibleSources = sources => (Array.isArray(sources) ? sources : [])
+    .filter(s => s && !s.repeat && COUNTED.includes(s.type) && (s.type !== "checklist" || (Array.isArray(s.items) && s.items.length)))
+    .sort((a, b) => ((b.effortMinutes || 10) - (a.effortMinutes || 10)) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   /** The trials a Gate of this rank asks for. Sources are today's Daily Quests: the highest effort first, ties by name.
-   *  Booleans and repeat reminders are left out. With nothing left, one focus trial. */
-  function buildTrials(rank, sources = []){
-    const want = TRIAL_COUNT[rank] || 1;
-    const pool = (Array.isArray(sources) ? sources : [])
-      .filter(s => s && !s.repeat && COUNTED.includes(s.type) && (s.type !== "checklist" || (Array.isArray(s.items) && s.items.length)))
-      .sort((a, b) => ((b.effortMinutes || 10) - (a.effortMinutes || 10)) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
-      .slice(0, want);
-    if (!pool.length) return [focusTrial(RANKS[rank]?.min || 25)];
-    return pool.map(s => {
+   *  Booleans and repeat reminders are left out. With nothing left, one focus trial. A Rune Stone swap (docs/15 T07)
+   *  puts another eligible quest in one trial's place. */
+  function buildTrials(rank, sources = [], swap = null){
+    const all = eligibleSources(sources), chosen = all.slice(0, TRIAL_COUNT[rank] || 1);
+    const alt = swap && all.find(s => s.id === swap.id);
+    if (alt && swap.index >= 0 && swap.index < chosen.length && !chosen.includes(alt)) chosen[swap.index] = alt;
+    if (!chosen.length) return [focusTrial(RANKS[rank]?.min || 25)];
+    return chosen.map(s => {
       if (s.type === "checklist"){
         const items = s.items.map(it => ({ name: it.name, target: tripled(it.target) }));
         return { id: s.id, kind: "quest", name: s.name, type: "checklist", unit: "", step: s.step, items,
@@ -167,7 +170,8 @@ const Gates = (() => {
 
   const KEY = "cheyme.gates.v1";
   const blank = () => ({ active: null, damage: {}, dayDamage: {}, defeated: [], cards: [], clears: 0, retreats: 0, mana: 32, gold: 0,
-                         passes: {}, pass: null, log: [], hours: { ...DEFAULT_HOURS }, hoursNext: null, entered: {}, keys: {} });
+                         passes: {}, pass: null, log: [], hours: { ...DEFAULT_HOURS }, hoursNext: null, entered: {}, keys: {},
+                         inv: { key: 0, rune: 0 }, owned: [], equipped: { frame: null, title: null, portal: null }, keyBuys: {}, swap: null });
   /* ---------- levels: ranks, bosses and shadows come with the player's level (docs/15 T06) ---------- */
   /** The player's level, from the Engine when one is loaded. With no Engine (the node tests) every level is open. */
   const playerLevel = () => (typeof Engine !== "undefined" && Engine.levelInfo ? Engine.levelInfo().level : Infinity);
@@ -193,6 +197,12 @@ const Gates = (() => {
     try { const saved = JSON.parse(localStorage.getItem(KEY)), s = { ...blank(), ...saved };
       // A save from before levels: every shadow whose condition is already met stays earned (nothing is taken back).
       if (!Array.isArray(saved?.cards)) s.cards = CAST.filter(c => c.kind === "shadow" && cardMet(c, s)).map(c => c.id);
+      // A save from before the Shop (docs/15 T07) has no stock, no cosmetics and no look: they start empty.
+      s.inv = { key: Math.max(0, +s.inv?.key || 0), rune: Math.max(0, +s.inv?.rune || 0) };
+      s.owned = Array.isArray(saved?.owned) ? saved.owned : [];
+      s.equipped = { frame: null, title: null, portal: null, ...(s.equipped || {}) };
+      s.keyBuys = s.keyBuys || {};
+      s.swap = s.swap || null;
       if (s.active) s.active = revive(s.active, s);
       return s; } catch { return blank(); }
   }
@@ -229,7 +239,8 @@ const Gates = (() => {
   // speed: demo multiplier for the prototype (60 = one real second per minute)
   // sources: today's Daily Quests as trial sources (see buildTrials).
   function enter(type, rank, speed = 1, sources = []){
-    const boss = nextBoss(), trials = buildTrials(rank, sources), min = RANKS[rank].min;
+    const boss = nextBoss(), swap = pendingSwap(rank), trials = buildTrials(rank, sources, swap), min = RANKS[rank].min;
+    if (swap) st.swap = null;                               // the Rune Stone is spent once the Gate starts
     st.active = { type, rank, boss: boss.id, start: Date.now(), min, speed, encounters: 0, dmg0: st.damage[boss.id] || 0,
                   bossOpen: bossOpen(), trials, checkins: checkinsFor(min, trials) };
     save(); return st.active;
@@ -365,6 +376,90 @@ const Gates = (() => {
     c.done = true; save(); return true;
   }
 
+  /* ---------- the Shop: gold buys convenience and looks, never progress (docs/15 T07) ---------- */
+  const KEY_PRICE = 60, RUNE_PRICE = 25, TITLE_PRICE = 200, PORTAL_PRICE = 100;
+  const FRAMES = { iron: { name: "Iron", price: 150 }, gold: { name: "Gold", price: 400, needs: "iron" },
+                   monarch: { name: "Monarch", price: 1200, needs: "gold", level: 20 } };
+  /* Gate arch colours. Red stays the Red Gate's and the Penalty Zone's own. */
+  const PORTALS = { cyan: { name: "Cyan", rgb: [100, 210, 255] }, gold: { name: "Gold", rgb: [255, 196, 70] },
+                    green: { name: "Green", rgb: [48, 209, 88] }, rose: { name: "Rose", rgb: [255, 120, 170] },
+                    ivory: { name: "Ivory", rgb: [235, 235, 245] } };
+  /** The titles you have earned: the ones your boss drops gave (the same reading the Hunter card uses). */
+  const titlesEarned = () => (st.defeated || []).map(id => cast(id)?.drop || "").filter(d => /Title:/.test(d))
+    .map(d => d.replace(/.*Title:\s*/, "").split("·")[0].trim());
+  /** What a shop id is: { id, kind, slot, name, price, ... }, or null for an unknown id. */
+  function catalog(id){
+    if (id === "key") return { id, kind: "key", slot: null, name: "Dungeon Key", price: KEY_PRICE };
+    if (id === "rune") return { id, kind: "rune", slot: null, name: "Rune Stone", price: RUNE_PRICE };
+    const f = /^frame-(\w+)$/.exec(id); if (f && FRAMES[f[1]]) return { id, kind: "frame", slot: "frame", ...FRAMES[f[1]] };
+    const p = /^portal-(\w+)$/.exec(id); if (p && PORTALS[p[1]]) return { id, kind: "portal", slot: "portal", name: PORTALS[p[1]].name, price: PORTAL_PRICE };
+    const t = /^title:(.+)$/.exec(id); if (t) return { id, kind: "title", slot: "title", name: t[1], price: TITLE_PRICE };
+    return null;
+  }
+  /** Why a shop item can't be bought right now: "unknown", "limit", "locked" or "gold", or null if it can.
+   *  One Dungeon Key per game day; a card item or portal colour once; a frame's step or Level; a title not yet earned. */
+  function refusal(id, level = playerLevel(), when = new Date()){
+    const it = catalog(id); if (!it) return "unknown";
+    if (it.kind === "key" ? st.keyBuys[dayOf(when)] : (it.kind !== "rune" && st.owned.includes(id))) return "limit";
+    if ((it.needs && !st.owned.includes("frame-" + it.needs)) || (it.level && level < it.level)) return "locked";
+    if (it.kind === "title" && !titlesEarned().includes(it.name)) return "locked";
+    if (st.gold < it.price) return "gold";
+    return null;
+  }
+  /** Buy one thing with gold; gold never goes below 0. Returns { ok:true, price } or { ok:false, reason } (see refusal). */
+  function buy(id, level = playerLevel(), when = new Date()){
+    const why = refusal(id, level, when); if (why) return { ok: false, reason: why };
+    const it = catalog(id);
+    st.gold -= it.price;
+    if (it.kind === "key"){ st.inv.key++; st.keyBuys[dayOf(when)] = true; }
+    else if (it.kind === "rune") st.inv.rune++;
+    else st.owned.push(id);
+    save(); return { ok: true, price: it.price };
+  }
+  /** Take back a purchase (the Undo snackbar): a full refund, if the thing is still unused. */
+  function unbuy(id, when = new Date()){
+    const it = catalog(id); if (!it) return { ok: false, reason: "unknown" };
+    if (it.kind === "key"){
+      if (!st.keyBuys[dayOf(when)] || st.inv.key < 1) return { ok: false, reason: "used" };
+      st.inv.key--; delete st.keyBuys[dayOf(when)];
+    } else if (it.kind === "rune"){
+      if (st.inv.rune < 1) return { ok: false, reason: "used" };
+      st.inv.rune--;
+    } else {
+      if (!st.owned.includes(id)) return { ok: false, reason: "unknown" };
+      st.owned = st.owned.filter(x => x !== id);
+      if (st.equipped[it.slot] === id) st.equipped[it.slot] = null;
+    }
+    st.gold += it.price; save(); return { ok: true, price: it.price };
+  }
+  /** Wear an owned item on its slot (frame, title or portal). Id null takes the slot off. */
+  function equip(slot, id){
+    if (!(slot in st.equipped)) return false;
+    if (id === null){ st.equipped[slot] = null; save(); return true; }
+    const it = catalog(id); if (!it || it.slot !== slot || !st.owned.includes(id)) return false;
+    st.equipped[slot] = id; save(); return true;
+  }
+  /** Use a Dungeon Key: one Gate past the day's cap. Needs a key in the bag, the cap reached, and no key used yet today. */
+  function useKey(when = new Date()){
+    if (st.inv.key < 1) return { ok: false, reason: "none" };
+    if (entriesLeft(when) > 0) return { ok: false, reason: "not-needed" };
+    if (!useDungeonKey(when)) return { ok: false, reason: "limit" };
+    st.inv.key--; save(); return { ok: true };
+  }
+  /** The Rune Stone swap for the Gate being planned, if one is pending for this rank. */
+  const pendingSwap = rank => st.swap && st.swap.rank === rank ? st.swap : null;
+  /** Swap one trial of the Gate being planned for another eligible Daily Quest. One swap per Gate; spends a Rune Stone.
+   *  It holds until that Gate starts (enter) or is cancelled (cancelSwap). */
+  function useRune(trialIndex, newSourceId, sources = [], rank){
+    if (st.swap) return { ok: false, reason: "limit" };
+    if (st.inv.rune < 1) return { ok: false, reason: "none" };
+    const all = eligibleSources(sources), chosen = all.slice(0, TRIAL_COUNT[rank] || 1), alt = all.find(s => s.id === newSourceId);
+    if (!alt || !(trialIndex >= 0 && trialIndex < chosen.length) || chosen.includes(alt)) return { ok: false, reason: "invalid" };
+    st.swap = { rank, index: trialIndex, id: newSourceId }; st.inv.rune--; save(); return { ok: true };
+  }
+  /** Give the Rune Stone back for a swap that was never started (the player backed out of the brief). */
+  function cancelSwap(){ if (!st.swap) return false; st.inv.rune++; st.swap = null; save(); return true; }
+
   /* ---------- Gate Pass: an intention is the price of entry (docs/11 §5.1) ---------- */
   const passesToday = () => st.passes[today()] || 0;
   const holdMs = () => passesToday() >= 2 ? 6000 : 3000;
@@ -389,5 +484,7 @@ const Gates = (() => {
            buildTrials, logTrial, trialState, TRIAL_COUNT,
            canEnter, tryEnter, entriesLeft, capToday, useDungeonKey, setHours, hoursNow, inHours, DEFAULT_HOURS, CAP,
            checkinState, checkIn, voidedMin, CHECKIN_EVERY, CHECKIN_GRACE,
+           buy, refusal, unbuy, equip, useKey, useRune, cancelSwap, pendingSwap, eligibleSources, catalog, titlesEarned,
+           SHOP: { FRAMES, PORTALS, KEY_PRICE, RUNE_PRICE, TITLE_PRICE, PORTAL_PRICE },
            passesToday, holdMs, issuePass, endPass, reset, KEY };
 })();

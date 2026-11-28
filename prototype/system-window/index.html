@@ -202,6 +202,43 @@ body.paged #page{display:block}
 #pgBody .msg{font:400 14px/20px var(--sys);color:var(--label2)}
 #pgBody .fl{font-size:16px}
 /* grouped inset lists (lists-and-tables.md): section header, rows with a leading icon, trailing accessory */
+/* The Shop (docs/15 T07) */
+#pgBody .gold-link{cursor:pointer}
+#pgBody .shop-coin{width:40px;height:40px;border-radius:50%;justify-self:center;background:radial-gradient(circle at 35% 30%,#fff3c4,#e6b84a 55%,#8a6a1c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+#pgBody .shop-gold{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:4px 0 20px;font:400 14px/20px var(--sys);color:var(--label2)}
+#pgBody .shop-gold b{display:inline-block;font:600 34px/40px var(--display);color:var(--label);font-variant-numeric:tabular-nums}
+#pgBody .shop-gold b.roll{animation:shopRoll .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes shopRoll{from{transform:translateY(-38%);opacity:0}to{transform:none;opacity:1}}
+#pgBody .shop-group{margin:0 0 24px;border-radius:16px;background:var(--material);overflow:hidden}
+#pgBody .shop-row{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;min-height:72px;padding:12px 14px;border-top:.5px solid var(--sep)}
+#pgBody .shop-row:first-child{border-top:0}
+#pgBody .shop-glyph{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--label)}
+#pgBody .shop-glyph svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pgBody .sw-frame{width:26px;height:26px;border-radius:7px;border:2px solid rgb(var(--fc));box-shadow:0 0 10px rgba(var(--fc),.35)}
+#pgBody .sw-portal{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,rgba(var(--pc),1) 30%,rgba(var(--pc),.2) 72%);box-shadow:0 0 12px rgba(var(--pc),.5)}
+#pgBody .shop-text b{display:block;font:600 17px/22px var(--sys);color:var(--label)}
+#pgBody .shop-text small{display:block;font:400 13px/18px var(--sys);color:var(--label2)}
+#pgBody .shop-text small.why{color:#ffb340;margin-top:2px}
+#pgBody .shop-row.no .shop-text b{color:var(--label2)}
+#pgBody .shop-act{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+#pgBody .shop-price{font:600 14px/18px var(--sys);color:var(--label2);font-variant-numeric:tabular-nums}
+#pgBody .shop-buy{position:relative;overflow:hidden;min-height:48px;min-width:118px;padding:0 14px;border:0;border-radius:14px;background:rgba(var(--tint),.22);color:rgb(var(--tint));font:600 15px/20px var(--sys);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#pgBody .shop-buy:disabled{background:rgba(255,255,255,.06);color:var(--label3)}
+#pgBody .shop-buy i{position:absolute;inset:0 auto 0 0;width:0;background:rgba(var(--tint),.45);pointer-events:none}
+#pgBody .shop-buy span{position:relative}
+#pgBody .shop-wear{min-height:48px;min-width:88px;border:0;background:none;color:rgb(var(--tint));font:600 15px/20px var(--sys)}
+#pgBody .shop-on{font:600 12px/16px var(--sys);color:#30d158}
+#pgBody .shop-none{margin:0;padding:14px;font:400 14px/20px var(--sys);color:var(--label2)}
+/* Frames on the Hunter card: drawn in CSS, no art needed */
+#pgBody .hunter-card[data-frame="iron"]{box-shadow:0 0 0 2px #8e9aa6,0 0 0 4px rgba(142,154,166,.22)}
+#pgBody .hunter-card[data-frame="gold"]{box-shadow:0 0 0 2px #e6b84a,0 0 0 5px rgba(230,184,74,.28),0 0 24px rgba(230,184,74,.22)}
+#pgBody .hunter-card[data-frame="monarch"]{box-shadow:0 0 0 2px #c7a7ff,0 0 0 5px #5b3fb0,0 0 30px rgba(150,90,255,.45)}
+#pgBody .hp-tplate{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;border:.5px solid var(--sep);font:500 13px/18px var(--sys);color:var(--label2)}
+/* The Undo snackbar */
+.snack{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:60;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:16px;background:rgba(28,30,36,.94);color:#fff;font:400 15px/20px var(--sys);box-shadow:0 8px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(12px);transition:opacity .2s ease,transform .26s cubic-bezier(.2,.8,.2,1)}
+.snack.on{opacity:1;transform:none}
+.snack button{min-height:48px;min-width:64px;padding:0 12px;border:0;background:none;color:#64d2ff;font:600 15px/20px var(--sys)}
+@media (prefers-reduced-motion:reduce){.snack{transition:none}#pgBody .shop-gold b.roll{animation:none}}
 #pgBody .statgrid{display:grid;grid-template-columns:repeat(3,1fr);background:var(--material);border-radius:16px;margin:0 0 24px;padding:12px 0}
 #pgBody .statgrid>div{display:flex;flex-direction:column;align-items:center;gap:2px;border-right:.5px solid var(--sep)}
 #pgBody .statgrid>div:last-child{border-right:0}
@@ -1608,9 +1645,11 @@ const V = {
   gates: { label: "Gates", title: "GATES", accent: [70,160,255], noType: true, portal: () => rk(G.rank),
     html: gatesHtml, after: bindGates,
     buttons: () => [["Codex", () => show("codex")], ["System", () => show("status")]] },
+  shop: { label: "Shop", title: "SHOP", accent: [255,196,70], noType: true, html: shopHtml, after: bindShop,
+    buttons: () => [["Gates", () => show("gates")]] },
   brief: { hidden: true, title: "GATE", accent: () => briefRgb(), portal: () => briefRgb(), noType: true, sfx: "glitch",
     html: briefHtml, after: bindBrief,
-    buttons: () => [["Enter", enterGate, { hold: 1500 }], ["Back", () => show("gates")]] },
+    buttons: () => [["Enter", enterGate, { hold: 1500 }], ["Back", () => { Gates.cancelSwap(); show("gates"); }]] },
   entered: { hidden: true, title: "NOTIFICATION", accent: () => activeRgb(), portal: () => activeRgb(), sfx: "alarm",
     html: () => { const a = Gates.state.active, t = Gates.TYPES[a.type];
       return `<p class="center">[You have entered the <em>${esc(t.name)}</em>.]</p>
@@ -1719,11 +1758,11 @@ let body = winBody, titleEl = winTitle, actions = winActions;
 const big = document.getElementById("bigcheck"), appbg = document.getElementById("appbg");
 /* The app's own screens render as pages (matte painting + glass cards). The System speaking (quest clears,
    level ups, warnings, the story) and everything over other apps stays a System window. */
-const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", "codex", "settings", "ailink", "drainset", "fuel", "body", "lantern", "guild", "hunter", "firstrun"]);
+const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", "codex", "settings", "ailink", "drainset", "fuel", "body", "lantern", "guild", "hunter", "firstrun", "shop"]);
 /* "quest" is no longer its own tab (merged into Today/status, doc 14 §... Today redesign); "forge" is
    now its own nav tab instead of grouping under it. Anything that used to land on the old quest tab
    (the daily-quest sub-flows and notifications) highlights Today now, since that's where the list lives. */
-const TAB = k => ({ quest: "status", routine: "status", acquired: "status", clear: "status", returned: "status", brief: "gates", entered: "gates",
+const TAB = k => ({ quest: "status", routine: "status", acquired: "status", clear: "status", returned: "status", brief: "gates", shop: "gates", entered: "gates",
   dungeon: "gates", gclear: "gates", gaway: "gates", codex: "hunter", info: "hunter", settings: "hunter", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
 /* The glass pill sits under the active tab. The bar and the names grow and shrink, so the pill is followed
    frame by frame while they move. It bounces when it lands on a new tab and leaves dust behind it. */
@@ -1852,7 +1891,7 @@ document.getElementById("pgScroll").addEventListener("scroll", e => {
   document.getElementById("page").classList.toggle("collapsed", e.target.scrollTop > 56);
 }, { passive: true });
 const EYEBROW = { status: () => `Level ${Engine.levelInfo().level} · ${profile.name}`, quest: () => "Today's objectives",
-  gates: () => "Dungeons and the Season", codex: () => "Who's who in the System", settings: () => "Your Contract",
+  gates: () => "Dungeons and the Season", shop: () => "Gold has a use", codex: () => "Who's who in the System", settings: () => "Your Contract",
   hunter: () => "Your form, stats and army",
   lantern: () => mana().lantern || lanternLocal.lit ? "Everything is paused" : "Always here",
   guild: () => { const g = guildPick(); return g ? `Season ${g.season?.number || 1} · Week ${g.season?.week || 1} of ${g.season?.of || 4}` : "Compete with your friends"; } };
@@ -2166,7 +2205,7 @@ function heroHtml(L){
   const steps = FORMS.map((x, k) => `<span class="hp-step${k <= i ? " on" : ""}${k === i ? " now" : ""}" style="--k:${k}">${formPic(k, k > i ? "locked" : k === i ? "now" : "")}<small>Lv ${x.at}</small></span>${k < FORMS.length - 1 ? `<i class="hp-rail${k < i ? " on" : ""}" style="--k:${k}"></i>` : ""}`).join("");
   const segs = Array.from({ length: 20 }, (_, k) => `<i style="--k:${k};--f:${Math.max(0, Math.min(1, pct / 5 - k)).toFixed(3)}"><b></b></i>`).join("");
   return `<div class="hp-stage" style="--hp:${tint}">
-  <section class="hunter-card${play ? " hp-play" : ""}">
+  <section class="hunter-card${play ? " hp-play" : ""}"${wornFrame() ? ` data-frame="${wornFrame()}"` : ""}>
       <div class="hp-head">
         <div class="hp-crest">
           ${formPic(i, "big hp-form")}
@@ -2175,7 +2214,7 @@ function heroHtml(L){
         <div class="hp-id">
           <div class="hp-plate" style="--k:0">[ ${esc(f.rank)} ]</div>
           <div class="hp-name" style="--k:1">${esc(profile.name)}</div>
-          <div class="hp-title" style="--k:2">${esc(f.title)}</div>
+          <div class="hp-title" style="--k:2">${esc(f.title)}</div>${wornPlate() ? `<div class="hp-tplate" style="--k:3">${esc(wornPlate())}</div>` : ""}
         </div>
       </div>
       <p class="hp-sys" aria-label="${esc(line)}"><span aria-hidden="true">${chars}</span></p>
@@ -2320,7 +2359,7 @@ function publishCard(){
       if ((c.pids || []).includes(me)) titles.unshift(`Season ${c.season} Monarch of ${g.name}`.slice(0, 40));
     titles.splice(16);
     Guild.setCard(JSON.stringify({
-      name: profile.name, form: i, level: L.level, title: FORMS[i].title, shadows, bosses: defeated.filter(id => /^[a-z0-9-]{1,24}$/.test(id)).slice(0, 16),
+      name: profile.name, form: i, level: L.level, title: FORMS[i].title, frame: wornFrame(), plate: wornPlate(), shadows, bosses: defeated.filter(id => /^[a-z0-9-]{1,24}$/.test(id)).slice(0, 16),
       titles, showcase: (() => { const opts = showcaseOptions(), picks = (guildState()?.settings?.showcase || []).filter(x => opts.includes(x));
         return (picks.length ? picks : [...titles, ...shadows.map(id => Gates.cast(id)?.name || id)]).slice(0, 3); })(),
       objectives: Engine.todaysObjectives().length || null, since, focus, clears,
@@ -3784,10 +3823,88 @@ function comms(id, ev){
   return line ? `<div class="comms">${por(c)}<span><span class="dim">${esc(c.name)}</span><br>“${esc(line)}”</span></div>` : "";
 }
 
+/* ---------- the Shop (docs/15 T07): gold buys convenience and looks, never progress. Hold to buy (800 ms); Undo for 5 s. ---------- */
+const SHOP_ICON = {
+  key: `<svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></svg>`,
+  rune: `<svg viewBox="0 0 24 24"><path d="M12 3l8 9-8 9-8-9z"/></svg>`,
+  title: `<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`,
+};
+const FRAME_RGB = { iron: "142,154,166", gold: "230,184,74", monarch: "167,124,255" };
+/** The frame and the title plate on your card: the shop id without its prefix, or null. */
+const wornFrame = () => (Gates.state.equipped?.frame || "").slice(6) || null;
+const wornPlate = () => (Gates.state.equipped?.title || "").slice(6) || null;
+let shopGoldShown = null, snackT = 0;
+const onShop = () => pageKey === "shop" && cur === "shop";
+/** Why a shop item can't be bought now, in a few words; "" when it can. */
+function shopWhy(id){
+  const r = Gates.refusal(id); if (!r) return "";
+  const it = Gates.catalog(id), s = Gates.state;
+  if (r === "gold") return `${it.price - s.gold} more gold to go`;
+  if (r === "limit") return it.kind === "key" ? "Already bought today" : "Already yours";
+  if (it.needs && !s.owned.includes("frame-" + it.needs)) return `Needs the ${Gates.SHOP.FRAMES[it.needs].name} frame first`;
+  if (it.level && Gates.playerLevel() < it.level) return `Opens at Level ${it.level}`;
+  if (it.kind === "title") return "Earn it from a boss";
+  return "";
+}
+function shopHtml(){
+  const s = Gates.state, F = Gates.SHOP.FRAMES, P = Gates.SHOP.PORTALS;
+  const rolled = shopGoldShown !== null && shopGoldShown !== s.gold; shopGoldShown = s.gold;   // the gold figure rolls when it changes
+  const row = (id, icon, name, effect, swatch = "") => {
+    const it = Gates.catalog(id), owned = it.kind !== "key" && it.kind !== "rune" && s.owned.includes(id);
+    const worn = !!it.slot && s.equipped[it.slot] === id, why = owned ? "" : shopWhy(id);
+    const act = owned
+      ? `${worn ? `<span class="shop-on">On</span>` : ""}<button class="shop-wear" data-wear="${id}">${worn ? "Take off" : "Wear"}</button>`
+      : `<span class="shop-price">${it.price}</span><button class="shop-buy" data-buy="${id}"${why ? " disabled" : ""}>Hold to buy</button>`;
+    return `<div class="shop-row${why ? " no" : ""}">
+      <span class="shop-glyph${swatch}" aria-hidden="true">${icon}</span>
+      <div class="shop-text"><b>${esc(name)}</b><small>${esc(effect)}</small>${why ? `<small class="why">${esc(why)}</small>` : ""}</div>
+      <div class="shop-act">${act}</div></div>`;
+  };
+  const group = (title, rows) => `<p class="sechead">${title}</p><div class="shop-group">${rows.join("")}</div>`;
+  const frames = ["iron", "gold", "monarch"].map(k => row(`frame-${k}`, `<i class="sw-frame" style="--fc:${FRAME_RGB[k]}"></i>`, `${F[k].name} frame`,
+    k === "iron" ? "A frame on your Hunter card and Guild card." : k === "gold" ? "Needs the Iron frame." : "Needs the Gold frame and Level 20.", ""));
+  const titles = Gates.titlesEarned().map(t => row(`title:${t}`, SHOP_ICON.title, t, "A title under your name."));
+  const portals = Object.keys(P).map(k => row(`portal-${k}`, `<i class="sw-portal" style="--pc:${P[k].rgb.join(",")}"></i>`, `${P[k].name} arches`, "Recolours your Gate arches (not the Red Gate)."));
+  return `<div class="shop-gold"><b${rolled ? ' class="roll"' : ""}>${s.gold}</b><span>gold</span></div>
+    ${group("For Gates", [row("key", SHOP_ICON.key, "Dungeon Key", `One extra Gate today, past the daily cap. One a day. You have ${s.inv.key}.`),
+        row("rune", SHOP_ICON.rune, "Rune Stone", `Swap one Gate trial for another Daily Quest before you start. You have ${s.inv.rune}.`)])}
+    ${group("Your card", [...frames, ...(titles.length ? titles : [`<p class="shop-none">Titles come from the bosses you defeat.</p>`])])}
+    ${group("Your Gates", portals)}
+    <p class="secfoot">Gold buys keys, rune stones, looks and titles. It never buys XP, levels, shadows, boss damage or penalty relief.</p>`;
+}
+function bindShop(){
+  body.querySelectorAll("[data-buy]").forEach(b => holdButton(b, "Hold to buy", 800, () => buyShop(b.dataset.buy)));
+  body.querySelectorAll("[data-wear]").forEach(b => b.onclick = () => wearShop(b.dataset.wear));
+}
+function buyShop(id){
+  const it = Gates.catalog(id), r = Gates.buy(id);
+  if (!r.ok){ fx("glitch"); return rerenderShop(); }
+  fx("check"); publishCard();
+  snack(`${it.name} bought · −${r.price} gold`, () => { if (Gates.unbuy(id).ok){ fx("click"); publishCard(); } rerenderShop(); });
+  rerenderShop();
+}
+function wearShop(id){
+  const it = Gates.catalog(id), on = Gates.state.equipped[it.slot] === id;
+  Gates.equip(it.slot, on ? null : id); fx("click"); publishCard(); rerenderShop();
+}
+function rerenderShop(){ if (onShop()) rerender(); }
+/** The Undo snackbar: says what was bought, and takes it back for 5 seconds. */
+function snack(msg, undo){
+  document.querySelectorAll(".snack").forEach(el => el.remove()); clearTimeout(snackT);
+  const el = document.createElement("div"); el.className = "snack"; el.setAttribute("role", "status");
+  el.innerHTML = `<span>${esc(msg)}</span><button type="button">Undo</button>`;
+  el.querySelector("button").onclick = () => { clearTimeout(snackT); el.remove(); undo(); };
+  document.body.appendChild(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
+  snackT = setTimeout(() => { el.classList.remove("on"); setTimeout(() => el.remove(), 260); }, 5000);
+}
+
 /* Gates (docs 11 §1.1): the featured Gate gets a panel (its arch, rank plate, boss and the Enter or Return button);
    the others are cards. A gate is an arch of light in its rank's colour, drawn in CSS. */
 const GATE_MOTES = [[10, 0, 3.6], [22, 1.1, 4.4], [36, 0.4, 3.1], [50, 2.0, 4.9], [62, 0.8, 3.8], [76, 1.6, 3.3], [88, 2.5, 4.6], [30, 3.0, 4.0]];
 function gateArch(rgb, { size = "", live = false, locked = false, mark = "", scan = false } = {}){
+  const worn = Gates.state.equipped?.portal, tint = worn && Gates.SHOP.PORTALS[worn.slice(7)];   // a portal colour (docs/15 T07)
+  if (tint && String(rgb) !== String(Gates.RED)) rgb = tint.rgb;
   const motes = GATE_MOTES.slice(0, size === "mini" ? 3 : 8).map(([x, d, t]) => `<i class="ga-mote" style="--x:${x}%;--d:${d}s;--t:${t}s"></i>`).join("");
   return `<div class="ga-arch ga-${size}${live ? " ga-live" : ""}${locked ? " ga-locked" : ""}" style="--rk:${rgb.join(",")}" aria-hidden="true">
     <i class="ga-swirl"></i><i class="ga-swirl2"></i><i class="ga-core"></i><i class="ga-glow"></i>${motes}
@@ -3825,7 +3942,7 @@ function gatesHtml(){
   const entry = Gates.canEnter(), left = Math.max(0, Gates.entriesLeft()), cap = Gates.capToday(), hrs = Gates.hoursNow();
   const others = avail.filter(k => k !== featured);
   return `<div class="statgrid">
-      <div><b>${mana().crystals}</b><span>Mana</span></div><div><b>${s.gold}</b><span>Gold</span></div><div><b>${s.clears}</b><span>Cleared</span></div>
+      <div><b>${mana().crystals}</b><span>Mana</span></div><div class="gold-link" data-shop role="button" tabindex="0"><b>${s.gold}</b><span>Gold ›</span></div><div><b>${s.clears}</b><span>Cleared</span></div>
     </div>
     <section class="gate-hero" style="--rk:${frgb.join(",")};--tint:${frgb.join(",")}">
       <div class="ga-stage">${gateArch(frgb, { size: "hero", live: !!a, scan: true, mark })}</div>
@@ -3839,9 +3956,12 @@ function gatesHtml(){
       </div>
       ${a ? `<button class="pbtn primary wide" data-go>Return to the gate · ${clock(Gates.remainingMs())}</button>`
           : entry.ok ? `<button class="pbtn primary wide" data-type="${featured}">Enter</button>`
+          : entry.reason === "cap" && s.inv.key > 0 ? `<button class="pbtn primary wide" data-usekey>Use a Dungeon Key (you have ${s.inv.key})</button>`
           : `<button class="pbtn primary wide" disabled>${entry.reason === "hours" ? `Opens at ${esc(hrs.from)}` : "No Gates left today"}</button>`}
     </section>
     ${a ? "" : `<p class="secfoot">${left} of ${cap} Gates left today · Gate hours ${esc(hrs.from)}–${esc(hrs.to)}</p>`}
+    <p class="sechead">Shop</p>
+    <div class="gate-card tap shop-card" data-shop style="--i:0"><i class="shop-coin" aria-hidden="true"></i><div class="gc-text"><div class="gc-name">Shop</div><div class="gc-sub">Keys, rune stones, card frames, titles and portal colours. Gold only.</div></div>${chev}</div>
     <p class="sechead">Available</p>
     ${others.length ? others.map((k, i) => card(k, i, false)).join("") : `<p class="gate-none">No other gate is open yet.</p>`}
     <p class="sechead">Locked</p>
@@ -3851,13 +3971,24 @@ function gatesHtml(){
 }
 function bindGates(){
   body.querySelectorAll("[data-type]").forEach(el => el.onclick = () => { fx("click"); G.type = el.dataset.type; close(() => show("brief")); });
+  body.querySelectorAll("[data-shop]").forEach(el => el.onclick = () => { fx("click"); show("shop"); });
+  body.querySelector("[data-usekey]")?.addEventListener("click", () => { const r = Gates.useKey(); fx(r.ok ? "check" : "glitch"); rerender(); });
   body.querySelector("[data-go]")?.addEventListener("click", () => { fx("click"); close(() => show("dungeon")); });
 }
 
 function briefHtml(){
   if (!Gates.rankOpen(G.rank)) G.rank = Gates.topRankOpen();
   const t = Gates.TYPES[G.type], b = Gates.nextBoss(), R = Gates.RANKS[G.rank], hp = Gates.bossHp(b);
-  const plan = Gates.buildTrials(G.rank, gateSources()), focusOnly = plan.every(p => p.kind === "focus");
+  const swap = Gates.pendingSwap(G.rank), sources = gateSources(), plan = Gates.buildTrials(G.rank, sources, swap), focusOnly = plan.every(p => p.kind === "focus");
+  const alts = Gates.eligibleSources(sources).filter(s => !plan.some(p => p.id === s.id)), runes = Gates.state.inv.rune;
+  // A Rune Stone swaps one quest trial for another Daily Quest (docs/15 T07). One swap per Gate, spent when it starts.
+  const swapRow = (p, i) => {
+    if (p.kind !== "quest") return "";
+    if (swap) return swap.index === i ? `<p class="gd">A Rune Stone is set here, spent when you Enter. <button class="rowbtn quiet" data-unswap>Take it back</button></p>` : "";
+    if (!runes) return "";
+    return `<button class="rowbtn" data-swap="${i}">Swap · Rune Stone (${runes})</button>` + (G.swapAt === i
+      ? `<div class="opts">${alts.map(s => `<span class="opt" data-pick="${esc(s.id)}" role="button" tabindex="0">${esc(s.name)}</span>`).join("") || `<span class="gd">No other Daily Quest can take this place.</span>`}</div>` : "");
+  };
   const dmg = Math.min(R.min * t.lootX * (focusOnly ? .5 : 1), Gates.woundCap(b) - (Gates.state.damage[b.id] || 0), Gates.dayLeft(b));
   const open = Gates.bossOpen(), xp = Gates.GATE_XP * (Object.keys(Gates.RANKS).indexOf(G.rank) + 1);
   // A rank above your level is shown dimmed with the level it needs (docs/15 T06).
@@ -3866,7 +3997,7 @@ function briefHtml(){
   return `<p class="row"><span class="dim">${esc(t.name.toUpperCase())}</span>${badge(G.rank, briefRgb())}</p>
   <div class="scroll">
    <div class="f"><div class="k">Rank · time box</div><div class="opts">${Object.keys(Gates.RANKS).map(rankOpt).join("")}</div></div>
-   <div class="f"><div class="k">Trials</div>${plan.map(p => `<span class="seal">${trialLine(p)}</span>`).join("")}
+   <div class="f"><div class="k">Trials</div>${plan.map((p, i) => `<span class="seal">${trialLine(p)}</span>${swapRow(p, i)}`).join("")}
      ${focusOnly ? `<p class="gd r">Forge a counted quest to fight here at full strength.</p><p class="gd">“Still here?” every 20 minutes. A block you don't answer doesn't count.</p>` : `<p class="gd">Do them inside the time box. Boss damage follows what you finish.</p>`}</div>
    <div class="f"><div class="k">Sealed inside</div>${drainApps().map(app => `<span class="seal">${esc(app)} · ${esc(Gates.guardFor(app).minion)}</span>`).join("")}</div>
    <div class="f"><div class="k">Boss</div><div class="boss">${por(b, briefRgb())}<div class="gt"><div class="gn">${esc(b.name)}</div><div class="gd">${esc(b.represents)}</div>
@@ -3880,12 +4011,15 @@ function briefHtml(){
   </div>${comms("choi", "brief")}`;
 }
 function bindBrief(){
-  body.querySelectorAll("[data-rank]").forEach(el => el.onclick = () => { fx("click"); G.rank = el.dataset.rank; setAccent(briefRgb()); portalRgb = briefRgb(); rerender(); });
+  body.querySelectorAll("[data-rank]").forEach(el => el.onclick = () => { fx("click"); Gates.cancelSwap(); G.swapAt = null; G.rank = el.dataset.rank; setAccent(briefRgb()); portalRgb = briefRgb(); rerender(); });
+  body.querySelectorAll("[data-swap]").forEach(el => el.onclick = () => { fx("click"); G.swapAt = +el.dataset.swap; rerender(); });
+  body.querySelectorAll("[data-pick]").forEach(el => el.onclick = () => { const r = Gates.useRune(G.swapAt, el.dataset.pick, gateSources(), G.rank); fx(r.ok ? "check" : "glitch"); G.swapAt = null; rerender(); });
+  body.querySelector("[data-unswap]")?.addEventListener("click", () => { fx("click"); Gates.cancelSwap(); rerender(); });
   body.querySelectorAll("[data-speed]").forEach(el => el.onclick = () => { fx("click"); G.speed = +el.dataset.speed; rerender(); });
 }
 function enterGate(){
   const r = Gates.tryEnter(G.type, G.rank, BROWSER_PREVIEW ? G.speed : 1, gateSources());
-  if (!r.ok){ fx("glitch"); show("gates"); return; }    // outside Gate hours, or the day's Gates are used up
+  if (!r.ok){ fx("glitch"); Gates.cancelSwap(); show("gates"); return; }    // outside Gate hours, or the day's Gates are used up
   reportGate(); show("entered");
 }
 /** Today's Daily Quests as Gate trial sources. Quests locked right now are left out; reminders (repeat) and yes/no quests are

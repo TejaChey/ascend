@@ -453,3 +453,146 @@ test("a cleared Gate gives XP by rank: E 10 up to S 60; a retreat gives none", (
   Gates.retreat();
   assert.equal(awards.length, 6, "the retreat gave no XP");
 });
+
+/* ---------- the Shop (docs/15 T07): gold buys convenience and looks, never progress ---------- */
+const withGold = (gold, extra = {}) => ({ gold, ...extra });
+const noon2 = at(12);
+
+test("buying with too little gold says so, and changes neither the gold nor the inventory", () => {
+  const Gates = load(withGold(59));
+  const before = plain(Gates.state);
+  assert.deepEqual(plain(Gates.buy("key", 1, noon2)), { ok: false, reason: "gold" });
+  assert.equal(Gates.state.gold, 59);
+  assert.deepEqual(plain(Gates.state), before, "nothing else moved");
+});
+
+test("gold never goes below 0: a purchase of exactly your gold empties the purse", () => {
+  const Gates = load(withGold(60));
+  assert.equal(Gates.buy("key", 1, noon2).ok, true);
+  assert.equal(Gates.state.gold, 0);
+  assert.equal(Gates.state.inv.key, 1);
+});
+
+test("one Dungeon Key per game day: a second on the same day is refused, the next day is fine", () => {
+  const Gates = load(withGold(500));
+  assert.equal(Gates.buy("key", 1, noon2).ok, true, "the first");
+  assert.deepEqual(plain(Gates.buy("key", 1, at(15))), { ok: false, reason: "limit" }, "the second, same day");
+  assert.equal(Gates.state.gold, 440, "the refused one cost nothing");
+  assert.equal(Gates.buy("key", 1, at(12, 0, 29)).ok, true, "the next game day");
+  assert.equal(Gates.state.inv.key, 2);
+});
+
+test("a Dungeon Key is used past the daily cap, once a day, and only from the bag", () => {
+  const Gates = load(withGold(200));
+  assert.deepEqual(plain(Gates.useKey(noon2)), { ok: false, reason: "none" }, "no key in the bag");
+  Gates.buy("key", 1, noon2);
+  assert.deepEqual(plain(Gates.useKey(noon2)), { ok: false, reason: "not-needed" }, "the cap is not reached yet: keep the key");
+  for (let i = 0; i < 3; i++) assert.equal(Gates.tryEnter("instant", "E", 1, [], noon2).ok, true);
+  assert.deepEqual(plain(Gates.useKey(noon2)), { ok: true }, "the cap is reached: the key opens one more");
+  assert.equal(Gates.state.inv.key, 0, "the key is spent");
+  assert.equal(Gates.tryEnter("instant", "E", 1, [], noon2).ok, true, "the fourth Gate");
+  assert.deepEqual(plain(Gates.useKey(noon2)), { ok: false, reason: "none" }, "no second key");
+});
+
+test("the card frames come in order, and Monarch needs Gold and Level 20", () => {
+  const Gates = load(withGold(5000));
+  assert.deepEqual(plain(Gates.buy("frame-gold", 20, noon2)), { ok: false, reason: "locked" }, "Gold needs Iron first");
+  assert.equal(Gates.buy("frame-iron", 1, noon2).ok, true);
+  assert.equal(Gates.buy("frame-gold", 1, noon2).ok, true, "Gold after Iron");
+  assert.deepEqual(plain(Gates.buy("frame-monarch", 12, noon2)), { ok: false, reason: "locked" }, "Monarch at Level 12 is locked");
+  assert.equal(Gates.buy("frame-monarch", 20, noon2).ok, true, "Monarch at Level 20");
+  assert.equal(Gates.buy("frame-iron", 20, noon2).reason, "limit", "a frame is bought once");
+  assert.deepEqual(plain(Gates.state.owned), ["frame-iron", "frame-gold", "frame-monarch"]);
+});
+
+test("a title plate needs a title you have earned from a boss drop, and is bought once", () => {
+  const Gates = load(withGold(1000));
+  assert.deepEqual(plain(Gates.buy("title:Wolf Slayer", 1, noon2)), { ok: false, reason: "locked" }, "not earned yet");
+  Gates.claim("raikan");
+  assert.deepEqual(plain(Gates.titlesEarned()), ["Wolf Slayer"]);
+  assert.equal(Gates.buy("title:Wolf Slayer", 1, noon2).price, 200);
+  assert.equal(Gates.buy("title:Wolf Slayer", 1, noon2).reason, "limit");
+});
+
+test("the Undo snackbar refunds a purchase exactly: gold and inventory are as they were", () => {
+  const Gates = load(withGold(500));
+  Gates.buy("frame-iron", 1, noon2);
+  const before = plain(Gates.state);
+  assert.equal(Gates.buy("key", 1, noon2).ok, true);
+  assert.deepEqual(plain(Gates.unbuy("key", noon2)), { ok: true, price: 60 });
+  assert.deepEqual(plain(Gates.state), before, "the key, its day and the 60 gold are all back");
+  assert.equal(Gates.buy("key", 1, noon2).ok, true, "and the day's key can be bought again");
+});
+
+test("a purchase that has been used can't be undone", () => {
+  const Gates = load(withGold(200));
+  Gates.buy("key", 1, noon2);
+  for (let i = 0; i < 3; i++) Gates.tryEnter("instant", "E", 1, [], noon2);
+  Gates.useKey(noon2);
+  assert.deepEqual(plain(Gates.unbuy("key", noon2)), { ok: false, reason: "used" }, "the key was used, so it stays spent");
+  assert.equal(Gates.state.gold, 140);
+});
+
+test("a Rune Stone swaps one trial for another Daily Quest, once per Gate, and is spent when the Gate starts", () => {
+  const Gates = load(withGold(100));
+  Gates.buy("rune", 1, noon2);
+  const sources = [pushups, reading, stretch];          // C rank: 2 trials, the two best by effort are reading (30) and pushups (10)
+  const plan = Gates.buildTrials("C", sources);
+  assert.deepEqual(plan.map(t => t.name), ["Reading", "Push-ups"]);
+  assert.deepEqual(plain(Gates.useRune(0, "st", sources, "C")), { ok: true }, "swap trial 1 for Stretch");
+  assert.equal(Gates.state.inv.rune, 0);
+  assert.deepEqual(plain(Gates.useRune(1, "st", sources, "C")), { ok: false, reason: "limit" }, "one swap per Gate");
+  const swapped = Gates.buildTrials("C", sources, Gates.pendingSwap("C"));
+  assert.deepEqual(swapped.map(t => t.name), ["Stretch", "Push-ups"], "the first trial is now Stretch");
+  Gates.enter("instant", "C", 1, sources);
+  assert.equal(Gates.state.swap, null, "the swap is spent once the Gate starts");
+  assert.deepEqual(Gates.state.active.trials.map(t => t.name), ["Stretch", "Push-ups"]);
+});
+
+test("a Rune Stone swap that is cancelled gives the stone back; a swap needs a quest that isn't already a trial", () => {
+  const Gates = load(withGold(100));
+  Gates.buy("rune", 1, noon2);
+  const sources = [pushups, reading, stretch];
+  assert.deepEqual(plain(Gates.useRune(0, "pu", sources, "C")), { ok: false, reason: "invalid" }, "already a trial");
+  assert.deepEqual(plain(Gates.useRune(0, "st", sources, "C")), { ok: true });
+  assert.equal(Gates.cancelSwap(), true);
+  assert.equal(Gates.state.inv.rune, 1, "the stone is back");
+  assert.equal(Gates.state.swap, null);
+  assert.equal(Gates.cancelSwap(), false, "nothing to cancel the second time");
+  assert.deepEqual(plain(Gates.useRune(0, "pu", sources, "C")), { ok: false, reason: "invalid" }, "with the stone back, the rule still holds");
+  assert.deepEqual(plain(Gates.useRune(0, "st", sources, "C")), { ok: true }, "and the stone can be used again");
+  assert.equal(Gates.state.inv.rune, 0);
+});
+
+test("equipping: only what you own goes on its slot, and taking it off leaves the rest", () => {
+  const Gates = load(withGold(1000));
+  Gates.buy("frame-iron", 1, noon2);
+  Gates.buy("portal-rose", 1, noon2);
+  assert.equal(Gates.equip("frame", "frame-gold"), false, "not owned");
+  assert.equal(Gates.equip("frame", "portal-rose"), false, "wrong slot");
+  assert.equal(Gates.equip("frame", "frame-iron"), true);
+  assert.equal(Gates.equip("portal", "portal-rose"), true);
+  assert.deepEqual(plain(Gates.state.equipped), { frame: "frame-iron", title: null, portal: "portal-rose" });
+  assert.equal(Gates.equip("frame", null), true);
+  assert.equal(Gates.state.equipped.frame, null);
+});
+
+test("an old save with no shop fields loads with an empty bag, no cosmetics and nothing worn", () => {
+  const Gates = load({ clears: 2, gold: 75, defeated: [] });
+  assert.equal(Gates.state.gold, 75, "the gold stays");
+  assert.deepEqual(plain(Gates.state.inv), { key: 0, rune: 0 });
+  assert.deepEqual(plain(Gates.state.owned), []);
+  assert.deepEqual(plain(Gates.state.equipped), { frame: null, title: null, portal: null });
+  assert.equal(Gates.buy("key", 1, noon2).ok, true, "and the shop works from it");
+});
+
+test("the Shop never sells progress: no XP, level, shadow, boss or penalty item exists", () => {
+  const Gates = load(withGold(10000));
+  const ids = ["key", "rune", "frame-iron", "frame-gold", "frame-monarch", "portal-cyan", "portal-gold", "portal-green", "portal-rose", "portal-ivory", "title:Wolf Slayer"];
+  for (const id of ids) assert.ok(Gates.catalog(id), `${id} is a shop item`);
+  assert.equal(Gates.catalog("xp"), null);
+  assert.equal(Gates.catalog("shadow:igris"), null);
+  assert.equal(Gates.catalog("boss:raikan"), null);
+  assert.equal(Gates.catalog("penalty"), null);
+  assert.deepEqual(plain(Gates.buy("xp")), { ok: false, reason: "unknown" });
+});
