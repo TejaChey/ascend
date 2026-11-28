@@ -360,6 +360,12 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .taskgrid-empty{grid-column:1/-1;margin:8px 0}
 #pgBody .rowbtn{all:unset;font:600 16px/22px var(--sys);color:rgb(var(--tint));cursor:pointer;padding:6px 2px;margin-left:12px}
 #pgBody .rowbtn.quiet{color:var(--label2)}
+/* Icon buttons for a row (Edit, Retire): 48 px touch targets, a clear glass square with rounded corners. */
+#pgBody .rowicon{display:inline-grid;place-items:center;width:48px;height:48px;margin-left:6px;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:16px;
+  background:rgba(255,255,255,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:rgb(var(--tint));cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18);transition:transform .15s ease-out,background .2s ease-out}
+#pgBody .rowicon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pgBody .rowicon:active{transform:scale(.94);background:rgba(255,255,255,.14)}
 #pgBody .aibar{position:relative;isolation:isolate;display:flex;align-items:center;gap:10px;height:60px;margin:0 0 10px;padding:0 6px 0 18px;border-radius:30px;background:rgba(18,12,36,.6);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 0 24px -8px rgba(150,90,255,.5),inset 0 1px 0 rgba(220,200,255,.1)}
 #pgBody .aibar > :not(.aibar-ring){position:relative;z-index:1}
 #pgBody .aibar-ring{position:absolute;inset:0;z-index:0;border-radius:inherit;padding:1.5px;overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
@@ -4176,7 +4182,7 @@ function questListHtml(){
   const active = all.filter(t => t.lifecycle === "active" && !t.retiredFrom);
   const retiring = all.filter(t => t.lifecycle === "active" && t.retiredFrom && t.retiredFrom > today);
   const retired = all.filter(t => t.lifecycle === "archived" || (t.retiredFrom && t.retiredFrom <= today));
-  return section("Your quests", active, t => `<button class="rowbtn" data-edit="${t.id}">Edit</button><button class="rowbtn" data-retire="${t.id}">Retire</button>`,
+  return section("Your quests", active, t => `<button class="rowicon" data-edit="${t.id}" aria-label="Edit" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="rowicon" data-retire="${t.id}" aria-label="Retire" title="Retire"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></svg></button>`,
             "Retiring takes effect at 04:00 tomorrow. Today's Daily Quest stays as it is.")
     + section("Retiring tomorrow", retiring, t => `<button class="rowbtn quiet" data-restore="${t.id}">Undo</button>`, "")
     + section("Retired", retired, t => `<button class="rowbtn" data-restore="${t.id}">Restore</button>`,
