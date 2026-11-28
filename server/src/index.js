@@ -6,6 +6,7 @@
  * Live boards are computed on read (a Guild is ≤ 12 people); finished weeks are stored once.
  */
 import * as S from './score.js';
+import { cleanStyle } from './style.js';
 
 const API = 1;
 const VIEW = 2;                                 // shape of a Guild view; bump when fields are added
@@ -310,7 +311,7 @@ async function guildView(env, g, me, now) {
   }
 
   return {
-    id: g.id, name: g.name, colour: g.colour, founder: g.founder, rev: g.rev, seasonChampions, raid,
+    id: g.id, name: g.name, colour: g.colour, style: cleanStyle(g.style), founder: g.founder, rev: g.rev, seasonChampions, raid,
     week, closesAt: S.weekClosesAt(week, me.tz),
     members: members.map(m => ({ id: m.id, name: m.name, rank: m.rank, card: JSON.parse(m.card || '{}'), joined: m.joined })),
     board: board.map(({ pid, place, cleared, counted, focus, streak, todayTime }) => ({ pid, place, cleared, counted, focus, streak, todayTime })),
@@ -484,6 +485,7 @@ const routes = {
   'POST /v1/guild': async (env, req, body, text, me) => {
     const gid = id(body.id, 'guild id'), name = str(body.name, 24, 'Guild name');
     const colour = COLOURS.includes(body.colour) ? body.colour : 'blue';
+    const style = JSON.stringify(cleanStyle(body.style));
     const existing = await env.DB.prepare('SELECT * FROM guilds WHERE id = ?').bind(gid).first();
     if (existing) {
       if (existing.founder !== me.id) fail(409, 'taken', 'That Guild id is taken');
@@ -492,7 +494,7 @@ const routes = {
       if (n.n >= MAX_GUILDS) fail(409, 'too_many_guilds', `You can be in at most ${MAX_GUILDS} Guilds`);
       const now = Date.now();
       await env.DB.batch([
-        env.DB.prepare('INSERT INTO guilds (id, name, colour, founder, created) VALUES (?, ?, ?, ?, ?)').bind(gid, name, colour, me.id, now),
+        env.DB.prepare('INSERT INTO guilds (id, name, colour, style, founder, created) VALUES (?, ?, ?, ?, ?, ?)').bind(gid, name, colour, style, me.id, now),
         env.DB.prepare('INSERT INTO members (gid, pid, joined) VALUES (?, ?, ?)').bind(gid, me.id, now),
       ]);
     }

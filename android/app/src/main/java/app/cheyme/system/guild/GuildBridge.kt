@@ -22,7 +22,7 @@ class GuildBridge(private val context: Context) {
         .toString()
 
     @JavascriptInterface fun setCard(json: String) = runCatching { g.setCard(JSONObject(json)) }.isSuccess
-    @JavascriptInterface fun create(name: String, colour: String): String = g.createGuild(name.trim().take(24), colour)
+    @JavascriptInterface fun create(name: String, colour: String, style: String): String = g.createGuild(name.trim().take(24), colour, style)
     @JavascriptInterface fun join(code: String) = g.join(code)
     @JavascriptInterface fun invite(gid: String) = g.invite(gid)
     @JavascriptInterface fun leave(gid: String) = g.leave(gid)

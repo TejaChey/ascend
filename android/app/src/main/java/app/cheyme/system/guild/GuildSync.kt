@@ -390,14 +390,16 @@ class GuildSync private constructor(private val ctx: Context) {
         changed(); kick()
     }
 
-    fun createGuild(name: String, colour: String): String {
+    fun createGuild(name: String, colour: String, style: String = "{}"): String {
         val id = newId()
+        // The crest, frame and motto as the web form sent them; the server keeps only the values it knows.
+        val look = runCatching { JSONObject(style) }.getOrElse { JSONObject() }
         val me = store.json("card").optString("name", "You")
         // Shown straight away as pending; the invite code arrives when the server confirms.
-        store.putGuild(JSONObject().put("id", id).put("name", name).put("colour", colour).put("founder", pid ?: "me").put("pending", true)
+        store.putGuild(JSONObject().put("id", id).put("name", name).put("colour", colour).put("style", look).put("founder", pid ?: "me").put("pending", true)
             .put("members", JSONArray().put(JSONObject().put("id", pid ?: "me").put("name", me).put("rank", store.get("rank") ?: "E").put("card", JSONObject())))
             .put("board", JSONArray()), null)
-        queue("create", "/v1/guild", JSONObject().put("id", id).put("name", name).put("colour", colour), "Creating $name")
+        queue("create", "/v1/guild", JSONObject().put("id", id).put("name", name).put("colour", colour).put("style", look), "Creating $name")
         return id
     }
     fun join(code: String) = queue("join", "/v1/guild/join", JSONObject().put("code", code.uppercase().filter { it.isLetterOrDigit() }), "Joining with ${code.uppercase()}")

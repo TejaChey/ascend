@@ -563,6 +563,25 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .brief-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font:500 11px/16px var(--display);letter-spacing:.06em;text-transform:uppercase;color:rgba(190,230,255,.6)}
 #pgBody .brief-refresh{min-height:48px;padding:0 12px;border:1px solid rgba(100,210,255,.8);border-radius:0;background:transparent;color:#dff6ff;font:600 12px/16px var(--display);letter-spacing:.14em;text-transform:uppercase;text-shadow:0 0 6px rgba(100,210,255,.8)}
 #pgBody .brief-refresh:disabled{opacity:.4}
+/* The Guild's crest: a wiki picture inside one of three frames, in the Guild's colour. */
+#pgBody .crest{position:relative;display:inline-grid;place-items:center;flex:none;width:56px;height:56px;overflow:hidden;color:rgb(var(--g));background:rgba(4,16,31,.85)}
+#pgBody .crest img{display:block;width:100%;height:100%;object-fit:cover}
+#pgBody .crest svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:1.5}
+#pgBody .crest.crest-sm{width:48px;height:48px}
+#pgBody .crest.crest-lg{width:96px;height:96px}
+#pgBody .crest.f-ornate{box-shadow:inset 0 0 0 1px rgba(var(--g),.85),inset 0 0 0 4px rgba(4,16,31,.9),inset 0 0 0 5px rgba(var(--g),.5),0 0 14px rgba(var(--g),.35)}
+#pgBody .crest.f-ornate::before,#pgBody .crest.f-ornate::after{content:"";position:absolute;width:12px;height:12px;border:0 solid rgb(var(--g));z-index:1}
+#pgBody .crest.f-ornate::before{top:0;left:0;border-top-width:2px;border-left-width:2px}
+#pgBody .crest.f-ornate::after{bottom:0;right:0;border-bottom-width:2px;border-right-width:2px}
+#pgBody .crest.f-sigil{border-radius:50%;box-shadow:0 0 0 2px rgba(4,16,31,1),0 0 0 3px rgba(var(--g),.9),0 0 0 6px rgba(4,16,31,1),0 0 0 7px rgba(var(--g),.45),0 0 18px rgba(var(--g),.4)}
+#pgBody .crest.f-plain{border:1px solid rgba(var(--g),.6)}
+#pgBody .crest-picks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+#pgBody .crest-pick{min-height:64px;padding:4px;border:1px solid rgba(100,210,255,.25);border-radius:0;background:rgba(4,16,31,.6);color:inherit;overflow:hidden}
+#pgBody .crest-pick img{display:block;width:100%;height:52px;object-fit:cover}
+#pgBody .crest-pick.on{border-color:rgb(100,210,255);box-shadow:0 0 10px rgba(100,210,255,.5),inset 0 0 0 1px rgb(100,210,255)}
+#pgBody .crest-pick:active{transform:scale(.97)}
+#pgBody .crest-preview{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 0 4px}
+#pgBody .gmotto{font-style:normal;color:rgba(214,238,255,.75)}
 #pgBody .lrow{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;position:relative}
 #pgBody .lrow+.lrow::before{content:"";position:absolute;top:0;right:0;left:68px;border-top:.5px solid var(--sep)}
 #pgBody .lrow.tap{cursor:pointer}
@@ -2689,7 +2708,7 @@ function guildDemo(){
   ];
   const board = [row("arjun", 1, 7, 7, 215, 23, "05:58"), row("me", 2, 6, 7, 140, 6, "19:40"), row("meera", 3, 5, 6, 95, 14, "21:05"),
     row("kabir", 4, 3, 7, 40, 2, null), row("jin", null, 0, 7, 0, 0, null), row("sora", null, 0, 3, 0, 0, null)];
-  const g1 = { id: "g-night", name: "Night Shift", colour: "violet", founder: "me", rev: 12, week: monday,
+  const g1 = { id: "g-night", name: "Night Shift", colour: "violet", style: { crest: "raikan", frame: "sigil", motto: "Clear more days than the rest" }, founder: "me", rev: 12, week: monday,
     invite: { code: "K7PQM2", expires: now + 20 * 3600000 }, pending: false, members, board, crown: ["arjun"], mostImproved: "me", firstBlood: "arjun",
     focus: [{ pid: "arjun", name: "Arjun", focus: 215, place: 1 }, { pid: "me", name: profile.name, focus: 140, place: 2 },
       { pid: "kabir", name: "Kabir", focus: 95, place: 3 }, { pid: "meera", name: "Meera", focus: 60, place: 4 }],
@@ -2721,7 +2740,14 @@ function guildDemo(){
 if (!window.Guild) window.Guild = new Proxy({ state: () => JSON.stringify(guildDemo()), settings: () => JSON.stringify(guildDemo().settings),
   recoveryCode: () => "K7PQ-M2XD-9RTA-WB4N", markRecoverySaved: () => { demoSaved = true; },
   logout: () => { demoOut = true; return ""; } }, { get: (t, p) => (p in t ? t[p] : () => "{}") });
-const GD = { gid: null, tab: "board", open: null, form: null, msg: "" };
+const GD = { gid: null, tab: "board", open: null, form: null, msg: "", style: null };
+/* A Guild's look: the crest (from the wiki art), the frame and the motto. The server keeps the same three values. */
+const GUILD_CRESTS = ["igris", "raikan", "cerberus", "kargalgan", "vulcan", "antking", "baran", "baruka"];
+const GUILD_FRAMES = { ornate: "Ornate", sigil: "Sigil", plain: "Plain" };
+const guildStyle = (s) => ({ crest: GUILD_CRESTS.includes(s?.crest) ? s.crest : "igris", frame: GUILD_FRAMES[s?.frame] ? s.frame : "ornate", motto: String(s?.motto || "").slice(0, 40) });
+const crestArt = id => (window.SKIN_ART || {})[id] || (window.SKIN_ART_BACKUP || {})[id] || null;
+const crestImg = id => { const src = crestArt(id); return src ? `<img src="${src}" alt="" draggable="false">` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg>`; };
+const guildCrestHtml = (s, colour, size = "") => { const st = guildStyle(s); return `<span class="crest f-${st.frame} ${size ? "crest-" + size : ""}" style="--g:${GCOL[colour] || GCOL.blue}" aria-hidden="true">${crestImg(st.crest)}</span>`; };
 const guildState = () => { try { return window.Guild ? JSON.parse(Guild.state()) : null; } catch { return null; } };
 const guildPick = (st = guildState()) => { const gs = st?.guilds || []; return gs.find(g => g.id === GD.gid) || gs[0] || null; };
 const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
@@ -2797,8 +2823,15 @@ function guildSyncLine(st){
 
 function guildStartHtml(st){
   const f = GD.form;
+  const st0 = guildStyle(GD.style || {}), colour0 = GD.colour || "blue";
   const create = `<div class="f"><div class="k">Name your Guild</div><input class="in" id="gName" maxlength="24" placeholder="Night Shift" autocomplete="off">
-      <div class="opts" style="margin-top:10px">${Object.keys(GCOL).map(c => `<button class="swatch ${c === (GD.colour || "blue") ? "on" : ""}" data-col="${c}" style="--g:${GCOL[c]}" aria-label="${c}"></button>`).join("")}</div></div>
+      <div class="opts" style="margin-top:10px">${Object.keys(GCOL).map(c => `<button class="swatch ${c === colour0 ? "on" : ""}" data-col="${c}" style="--g:${GCOL[c]}" aria-label="${c}"></button>`).join("")}</div></div>
+    <div class="f"><div class="k">Crest</div>
+      <div class="crest-picks" role="group" aria-label="Crest">${GUILD_CRESTS.map(c => `<button type="button" class="crest-pick ${c === st0.crest ? "on" : ""}" data-crest="${c}" aria-label="Crest: ${c}" aria-pressed="${c === st0.crest}">${crestImg(c)}</button>`).join("")}</div></div>
+    <div class="f"><div class="k">Frame</div>
+      <div class="segc" role="group" aria-label="Frame">${Object.keys(GUILD_FRAMES).map(f => `<button type="button" class="${f === st0.frame ? "on" : ""}" data-frame="${f}" aria-pressed="${f === st0.frame}">${GUILD_FRAMES[f]}</button>`).join("")}</div></div>
+    <div class="f"><div class="k">Motto</div><input class="in" id="gMotto" maxlength="40" placeholder="Who clears the most, wins" autocomplete="off" value="${esc(st0.motto)}"></div>
+    <div class="crest-preview" id="gPreview">${guildCrestHtml(st0, colour0, "lg")}<div class="ln" id="gPreviewName">Your Guild</div></div>
     <button class="pbtn primary wide" id="gCreate">Create the Guild</button>`;
   const join = `<div class="f"><div class="k">Invite code</div><input class="in code" id="gCode" maxlength="7" placeholder="K7PQM2" autocomplete="off" autocapitalize="characters"></div>
     <button class="pbtn primary wide" id="gJoin">Join</button>`;
@@ -2950,8 +2983,8 @@ function guildHtml(){
   const inv = g.invite && g.invite.expires > Date.now() ? g.invite : null;
   return `${recoverySaveHtml(st)}${guildSyncLine(st)}
     ${gs.length > 1 ? `<div class="segc">${gs.map(x => `<button class="${x.id === g.id ? "on" : ""}" data-gsel="${x.id}">${esc(x.name)}</button>`).join("")}</div>` : ""}
-    <div class="ghead" style="--g:${GCOL[g.colour] || GCOL.blue}"><div><div class="ln">${esc(g.name)}${g.pending ? ' <span class="pill">pending</span>' : ""}</div>
-      <div class="ls">${(g.members || []).length} Hunters · week of ${new Date((g.week || st.today) + "T00:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" })} · resets Monday 04:00</div></div>
+    <div class="ghead" style="--g:${GCOL[g.colour] || GCOL.blue}">${guildCrestHtml(guildStyle(g.style || {}), g.colour, "sm")}<div><div class="ln">${esc(g.name)}${g.pending ? ' <span class="pill">pending</span>' : ""}</div>
+      <div class="ls">${(g.members || []).length} Hunters · week of ${new Date((g.week || st.today) + "T00:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" })} · resets Monday 04:00</div>${guildStyle(g.style || {}).motto ? `<div class="ls gmotto">“${esc(guildStyle(g.style || {}).motto)}”</div>` : ""}</div>
       ${(g.crown || []).length ? `<div class="gcrown"><span class="crown">Monarch</span><div class="ls">${esc((g.members || []).filter(m => g.crown.includes(m.id)).map(m => m.name).join(", "))}</div></div>` : ""}</div>
     <div class="segc"><button class="${GD.tab === "board" ? "on" : ""}" data-gtab="board">This week</button><button class="${GD.tab === "focus" ? "on" : ""}" data-gtab="focus">Focus</button><button class="${GD.tab === "season" ? "on" : ""}" data-gtab="season">Season</button></div>
     ${GD.tab === "focus" ? guildFocusHtml(g, st) : GD.tab === "season" ? guildSeasonHtml(g, st) : guildBoardHtml(g, st)}
@@ -2970,10 +3003,21 @@ function bindGuild(){
   const st = guildState(), say = m => { GD.msg = m; rerender(); };
   if (!st) return;
   GD.msg = "";
+  const paintGuildPreview = () => {
+    const p = body.querySelector("#gPreview"); if (!p) return;
+    const name = body.querySelector("#gName")?.value.trim() || "Your Guild";
+    p.innerHTML = guildCrestHtml(guildStyle(GD.style || {}), GD.colour || "blue", "lg") + `<div class="ln" id="gPreviewName">${esc(name)}</div>`;
+  };
+  body.querySelectorAll("[data-crest]").forEach(el => el.onclick = () => { fx("click"); GD.style = { ...guildStyle(GD.style || {}), crest: el.dataset.crest };
+    body.querySelectorAll("[data-crest]").forEach(x => { const on = x === el; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); paintGuildPreview(); });
+  body.querySelectorAll("[data-frame]").forEach(el => el.onclick = () => { fx("click"); GD.style = { ...guildStyle(GD.style || {}), frame: el.dataset.frame };
+    body.querySelectorAll("[data-frame]").forEach(x => { const on = x === el; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); paintGuildPreview(); });
+  body.querySelectorAll("[data-col]").forEach(el => el.addEventListener("click", () => setTimeout(paintGuildPreview, 0)));
+  body.querySelector("#gName")?.addEventListener("input", paintGuildPreview);
   body.querySelectorAll("[data-gf]").forEach(el => el.onclick = () => { fx("click"); GD.form = el.dataset.gf || null; rerender(); });
   body.querySelectorAll("[data-col]").forEach(el => el.onclick = () => { fx("click"); GD.colour = el.dataset.col; body.querySelectorAll("[data-col]").forEach(x => x.classList.toggle("on", x === el)); });
   $("gCreate")?.addEventListener("click", () => { const n = $("gName").value.trim(); if (!n) return say("Give your Guild a name.");
-    fx("check"); GD.gid = Guild.create(n, GD.colour || "blue"); GD.form = null; publishCard(); rerender(); });
+    fx("check"); GD.gid = Guild.create(n, GD.colour || "blue", JSON.stringify({ ...guildStyle(GD.style || {}), motto: body.querySelector("#gMotto")?.value || "" })); GD.form = null; publishCard(); rerender(); });
   $("gJoin")?.addEventListener("click", () => { const c = $("gCode").value.trim(); if (c.replace(/[^A-Za-z0-9]/g, "").length !== 6) return say("Codes are 6 letters and numbers.");
     fx("check"); publishCard(); Guild.join(c); GD.form = null; rerender(); });
   $("gRecReveal")?.addEventListener("click", () => { fx("click"); const el = $("gRecShow"); el.textContent = Guild.recoveryCode() || "Not available on this phone"; el.style.display = ""; });
