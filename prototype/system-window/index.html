@@ -1108,10 +1108,6 @@ body.hunterpage #page .smk-b{opacity:.14}
 #pgBody .swatch.on{box-shadow:0 0 0 2px #000,0 0 0 4px rgb(var(--g))}
 #pgBody .pbtn.wide{display:block;width:100%;margin:0 0 16px}
 #pgBody .in.code{font:600 22px/28px var(--display);letter-spacing:.3em;text-transform:uppercase;text-align:center}
-#pgBody .ghead{display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(135deg,rgba(var(--g),.28),rgba(var(--g),.06) 60%),var(--material);
-  border-radius:16px;padding:16px;margin:0 0 14px}
-#pgBody .ghead .ln{font:600 22px/28px var(--display);color:var(--label)} #pgBody .ghead .ls{white-space:normal}
-#pgBody .gcrown{text-align:right;flex:none;max-width:45%}
 #pgBody .brow{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 16px;position:relative}
 #pgBody .brow+.brow::before,#pgBody .hcard+.brow::before{content:"";position:absolute;top:0;right:0;left:56px;border-top:.5px solid var(--sep)}
 #pgBody .brow.tap{cursor:pointer} #pgBody .brow.tap:active{background:rgba(255,255,255,.06)}
@@ -1609,7 +1605,97 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 #pgBody .bplace{font:600 18px/24px var(--display)}
 #pgBody .form b{font:600 13px/16px var(--display)}
 #pgBody .invite{letter-spacing:.14em}
-#pgBody .ghead .ln{font:600 24px/30px var(--display);letter-spacing:-.01em}
+/* ============ The Guild Hall ============
+   The Hunter Association: the same materials as the Hunter and System pages (#111B2A surfaces, a #26354A hairline, text #F1F5FA,
+   muted #A4ACBC, gold #D9B779, cyan #54C7F3). A guild's own colour appears only as a thin accent and in its emblem. */
+body.guildpage #pgBody .group{background:#111B2A;border:1px solid #26354A;border-radius:14px;box-shadow:none}
+/* the guild switcher: your guilds as tabs with their emblem; the selected one takes its colour */
+#pgBody .gsw{display:flex;gap:8px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
+#pgBody .gsw::-webkit-scrollbar{display:none}
+#pgBody .gsw button{all:unset;box-sizing:border-box;flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;border-radius:12px;
+  border:1px solid #26354A;background:#0D1624;color:#A4ACBC;font:500 15px/20px var(--sys);cursor:pointer}
+#pgBody .gsw button.on{background:#162235;border-color:rgb(var(--g));color:#F1F5FA}
+#pgBody .gsw button:active{transform:scale(.97)}
+#pgBody .gsw button:focus-visible{outline:2px solid #54C7F3;outline-offset:2px}
+#pgBody .hp-emb.xs{width:22px;height:26px}#pgBody .hp-emb.xs svg{width:12px;height:12px;margin-top:-3px}
+#pgBody .hp-emb.xs::before{inset:1.5px}#pgBody .hp-emb.xs::after{inset:2.5px}
+#pgBody .hp-emb.lg{width:60px;height:70px}#pgBody .hp-emb.lg svg{width:30px;height:30px;margin-top:-9px}
+/* the identity panel */
+#pgBody .gh{position:relative;margin:0 0 20px;padding:16px 16px 14px 18px;border-radius:14px;background:#111B2A;border:1px solid #26354A;box-shadow:0 10px 24px rgba(0,0,0,.28);overflow:hidden}
+#pgBody .gh::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:rgb(var(--g))}
+#pgBody .gh-top{display:flex;align-items:center;gap:16px}
+#pgBody .gh-id{min-width:0}
+#pgBody .gh-name{font:600 24px/30px var(--display);letter-spacing:-.01em;color:#F1F5FA;overflow-wrap:anywhere}
+#pgBody .gh-motto{margin-top:2px;font:400 14px/20px var(--text);font-style:italic;color:#A4ACBC}
+#pgBody .gh-facts{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:16px;padding-top:14px;border-top:1px solid #1E2B3E}
+#pgBody .gh-f{min-width:0}
+#pgBody .gh-f span{display:block;font:400 13px/18px var(--sys);color:#8592A6}
+#pgBody .gh-f b{display:block;margin-top:1px;font:600 20px/26px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pgBody .gh-f b small{font:500 14px/20px var(--sys);color:#8592A6}
+#pgBody .gh-f>small{display:block;font:400 12px/16px var(--sys);color:#7F8BA0}
+#pgBody .gh-monarch{display:flex;align-items:center;gap:8px;margin-top:14px;font:400 13px/18px var(--sys);color:#A4ACBC}
+#pgBody .gh-status{margin:0 0 12px}
+#pgBody .gh-board .pill,#pgBody .gh-board .ln .crown{margin:0 4px 0 0;padding:0 6px;border-radius:5px;font:500 11px/16px var(--sys);letter-spacing:.02em;vertical-align:baseline}
+#pgBody .gh-board .pill{color:#A9BCD3;background:rgba(84,120,160,.2)}
+#pgBody .gh-board .ln .crown{color:#D9B779;background:rgba(217,183,121,.1);border:1px solid rgba(217,183,121,.35)}
+#pgBody .gh-monarch .crown{margin:0;padding:0 6px;border-radius:5px;font:500 11px/16px var(--sys);letter-spacing:.02em;color:#D9B779;background:rgba(217,183,121,.1);border:1px solid rgba(217,183,121,.35)}
+/* the leaderboard: the page's centre. Its tabs are underline tabs, nothing like the guild switcher above. */
+#pgBody .gl-head{margin:0 0 10px}
+#pgBody .gl-title{margin:0;font:600 22px/28px var(--display);color:#F1F5FA}
+#pgBody .gtabs{display:flex;gap:2px;margin-top:4px;border-bottom:1px solid #26354A}
+#pgBody .gtabs button{all:unset;box-sizing:border-box;flex:1;min-height:44px;display:grid;place-items:center;font:500 15px/20px var(--sys);color:#7F8BA0;cursor:pointer;
+  border-bottom:2px solid transparent;margin-bottom:-1px}
+#pgBody .gtabs button.on{color:#F1F5FA;border-bottom-color:#54C7F3}
+#pgBody .gtabs button:active{background:rgba(255,255,255,.04)}
+#pgBody .gtabs button:focus-visible{outline:2px solid #54C7F3;outline-offset:-2px}
+#pgBody .gh-board{overflow:hidden}
+#pgBody .gh-board .brow{gap:10px;min-height:64px;padding:10px 14px}
+#pgBody .gh-board .brow+.brow::before{left:14px;border-top:1px solid #1E2B3E}
+#pgBody .gh-board .brow.tap:active{background:#16233A}
+#pgBody .gh-board .brow.me{background:rgba(84,120,160,.2)}
+#pgBody .gh-board .form{width:38px;height:38px;border-radius:9px;border:1px solid #26354A;background:#0B1422}
+#pgBody .gh-board .lt{min-width:0;flex:1}
+#pgBody .gh-board .ln{font:600 16px/22px var(--display);color:#F1F5FA;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pgBody .gh-board .you{font:500 12px/16px var(--sys);color:#A4ACBC;margin-left:2px}
+#pgBody .gh-board .ls{margin-top:1px;font:400 12.5px/17px var(--sys);color:#7F8BA0;white-space:normal}
+/* badges: small, quiet, on their own line so they never crowd the name */
+#pgBody .bbadges{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+#pgBody .bbadges .crown,#pgBody .bbadges .fb,#pgBody .bbadges .mi,#pgBody .bbadges .pledge-tag{margin:0;padding:0 6px;border-radius:5px;font:500 11px/16px var(--sys);letter-spacing:.02em;vertical-align:baseline}
+#pgBody .bbadges .crown{color:#D9B779;background:rgba(217,183,121,.1);border:1px solid rgba(217,183,121,.35)}
+#pgBody .bbadges .fb{color:#D58A82;background:rgba(194,97,90,.12)}
+#pgBody .bbadges .mi{color:#8FD0A6;background:rgba(98,176,128,.12)}
+/* rank: a medal for the top three (gold, silver, bronze), a plain number for the rest */
+#pgBody .gh-board .bplace{flex:none;width:30px;display:grid;place-items:center}
+#pgBody .gh-board .bplace i{font:600 17px/1 var(--display);font-style:normal;color:#7F8BA0;font-variant-numeric:tabular-nums}
+#pgBody .gh-board .brow.p1 .bplace i,#pgBody .gh-board .brow.p2 .bplace i,#pgBody .gh-board .brow.p3 .bplace i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:15px;color:#111B2A}
+#pgBody .gh-board .brow.p1 .bplace i{background:linear-gradient(145deg,#E6CB93,#B8975A);box-shadow:0 0 0 1px #8A6E3C}
+#pgBody .gh-board .brow.p2 .bplace i{background:linear-gradient(145deg,#D9E0EA,#97A3B3);box-shadow:0 0 0 1px #6C7787}
+#pgBody .gh-board .brow.p3 .bplace i{background:linear-gradient(145deg,#CE9A6C,#98643A);box-shadow:0 0 0 1px #6F4A2A}
+#pgBody .gh-board .brow.p1{background:linear-gradient(#D9B779,#D9B779) left/2px 60% no-repeat,rgba(217,183,121,.05)}
+#pgBody .gh-board .brow.me.p1{background:linear-gradient(#D9B779,#D9B779) left/2px 60% no-repeat,rgba(84,120,160,.2)}
+/* score: the largest thing in the row */
+#pgBody .gh-board .bscore{flex:none;min-width:58px;text-align:right}
+#pgBody .gh-board .bscore b{font:600 21px/26px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums}
+#pgBody .gh-board .brow.p1 .bscore b{color:#E6CB93}
+#pgBody .gh-board .brow.p2 .bscore b{color:#D9E0EA}
+#pgBody .gh-board .brow.p3 .bscore b{color:#D3A27B}
+#pgBody .gh-board .bbar{height:3px;margin-top:4px;background:#1B2A3F}
+#pgBody .gh-board .bbar i{background:#54C7F3}
+#pgBody .gh-board .brow.p1 .bbar i{background:#D9B779}#pgBody .gh-board .brow.p2 .bbar i{background:#B7C1CF}#pgBody .gh-board .brow.p3 .bbar i{background:#B07A4E}
+/* Guild activity: a compact log, not a feed. A state dot and word say where each item is: sending, retrying (with the reason), waiting for the network, or an update that came in. */
+#pgBody .gh-act{overflow:hidden}
+#pgBody .gact-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px}
+#pgBody .gact-row+.gact-row{border-top:1px solid #1E2B3E}
+#pgBody .gact-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#3A4B63}
+#pgBody .gact-row.wait .gact-dot{background:#54C7F3}
+#pgBody .gact-row.fail .gact-dot{background:#C2615A}
+#pgBody .gact-row.off .gact-dot{background:#D9B779}
+#pgBody .gact-t{flex:1;min-width:0}
+#pgBody .gact-k{font:500 12px/16px var(--sys);letter-spacing:.03em;color:#7F8BA0}
+#pgBody .gact-x{font:400 14px/20px var(--text);color:#D6DCE6;overflow-wrap:anywhere}
+#pgBody .gact-s{flex:none;max-width:42%;text-align:right;font:500 12px/16px var(--sys);color:#7F8BA0}
+#pgBody .gact-row.wait .gact-s{color:#7FCDEB}#pgBody .gact-row.fail .gact-s{color:#D58A82}#pgBody .gact-row.off .gact-s{color:#D9B779}
+@media (max-width:360px){#pgBody .gh-name{font-size:21px;line-height:26px}#pgBody .hp-emb.lg{width:52px;height:61px}#pgBody .gh-top{gap:12px}#pgBody .gh-board .brow{padding:10px 12px}#pgBody .gh-board .bscore b{font-size:19px}}
 /* The Gates' stat row: a gem for Mana and a coin for Gold (Lucide and Tabler, outlined on the app's 2px stroke). */
 #pgBody .sg-ic{display:grid;place-items:center;width:32px;height:32px;margin-bottom:2px;border-radius:10px;background:rgba(255,255,255,.06)}
 #pgBody .sg-ic svg,#pgBody .coin-mini svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -2073,7 +2159,7 @@ const V = {
     html: `<p class="li"><span class="dot">•</span><span class="t">[You’ve become a Player.]</span><span class="box" data-tick></span></p>
            <p class="li"><span class="dot">•</span><span class="t">[Daily Quest: <em>Preparation of the Bearer has arrived.</em>]</span><span class="box" data-tick></span></p>`,
     after: () => { ticks(); later(() => close(() => show("status")), 3400); } },
-  guild: { label: "Guild", title: "GUILD", accent: [48,190,255], noType: true,
+  guild: { label: "Guild", title: "GUILD HALL", accent: [48,190,255], noType: true,
     html: guildHtml, after: bindGuild, buttons: () => [] },
   /* A Guild alert: an overtake, First Blood, a salute, a duel, a weekly result (doc 12 §10). Over other apps it
      closes itself; in the app it offers the Guild page. */
@@ -2274,7 +2360,7 @@ function placeNavPill(){
 /* T14: the smoke behind every section. Each section tints it (--smoke on #page; the layers' background-color
    transition crossfades the change). The smoke and grain are drawn once by initSmoke, then only moved by CSS. */
 /* Literals, not GCOL: GCOL is declared further down this script, and this runs before it. */
-const SMOKE_RGB = { status: "10,132,255", forge: "255,196,70", gates: "232,23,60", guild: "48,209,88", hunter: "100,210,255", settings: "120,130,150", lantern: "255,170,80" };
+const SMOKE_RGB = { status: "10,132,255", forge: "255,196,70", gates: "232,23,60", guild: "84,120,160", hunter: "100,210,255", settings: "120,130,150", lantern: "255,170,80" };
 let smokeIdle = false;
 function setSmoke(key){ document.getElementById("page")?.style.setProperty("--smoke", SMOKE_RGB[TAB(key)] || SMOKE_RGB.status); }
 function applySmokePause(){ document.getElementById("page")?.classList.toggle("smk-paused", document.hidden || smokeIdle); }
@@ -2467,7 +2553,8 @@ function showPage(key, keep = false){
   document.body.classList.toggle("lanternpage", key === "lantern");   // warm, quiet, no game art
   document.body.classList.toggle("gatepage", key === "gates" || key === "shop");   // T13: the ornate red Gate style
   document.body.classList.toggle("statuspage", TAB(key) === "status" || key === "lantern");
-  document.body.classList.toggle("hunterpage", key === "hunter");   // the dossier's page: the smoke at half strength   // the System's own HUD texture, not a flat navy
+  document.body.classList.toggle("hunterpage", key === "hunter" || key === "guild");   // the dossier pages: the smoke at half strength
+  document.body.classList.toggle("guildpage", key === "guild");   // the dossier's page: the smoke at half strength   // the System's own HUD texture, not a flat navy
   syncNavActive(key);
   setSmoke(key); smokeIdle = false; applySmokePause();
   setAccent(val(v.accent)); portalRgb = null;
@@ -2713,6 +2800,9 @@ const HP_ICON = {
 const GUILD_SHIELD = "M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z";
 /* The charge on a guild's shield, one per crest a guild can choose (Guild page): its colour fills the field, its crest
    picks the charge, so each guild reads as its own colour and sign. */
+/** A guild's emblem: the heraldic shield (struck metal, the guild's colour as its field, its crest's charge). Hunter card, Guild
+    Hall and the guild switcher all draw it from here, so a guild looks the same everywhere. */
+const guildEmblem = (g, cls = "") => `<span class="hp-emb ${cls}" style="--g:${GUILD_COLOURS[g.colour] || GUILD_COLOURS.blue}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${GUILD_CHARGES[guildStyle(g.style || {}).crest]}"/></svg></span>`;
 const GUILD_CHARGES = {
   igris: "M11 2h2l1 3v9h3v2h-3v3.5l1 1.5h-6l1-1.5V16H7v-2h3V5z",                                  // a sword
   raikan: "M14 2L5 13.5h6L9.5 22 19 9.5h-6z",                                                   // a bolt
@@ -2734,7 +2824,7 @@ function heroGuild(){
   const row = (g.board || []).find(r => r.pid === st.pid), crown = (g.crown || []).includes(st.pid);
   const place = row?.place ? `${ordinal(row.place)} this week` : g.pending ? "Waiting for the server…" : "Not on the board yet";
   return `<div class="hp-guild tap" data-go-guild>
-      <span class="hp-emb" style="--g:${GUILD_COLOURS[g.colour] || GUILD_COLOURS.blue}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${GUILD_CHARGES[guildStyle(g.style || {}).crest]}"/></svg></span>
+      ${guildEmblem(g)}
       <div class="hp-gt"><div class="hp-gn">${esc(g.name)}${crown ? ' <span class="crown">Monarch</span>' : ""}</div>
         <div class="hp-gs">${place} · ${(g.members || []).length} Hunters</div></div>${hpChev}</div>`;
 }
@@ -2983,6 +3073,23 @@ function guildSyncLine(st){
     ${pend.length ? `<div class="group pend">${pend.map(p => `<div class="lrow"><span class="spin"></span><div class="lt"><div class="ln">${esc(p.label || p.kind)}</div><div class="ls">${p.attempts ? `Retrying (${p.attempts}) · ${esc(p.error || "")}` : st.online ? "Sending…" : "Will send when you're back online"}</div></div></div>`).join("")}</div>` : ""}`;
 }
 
+/* The update status alone (the Guild Hall shows it under its title); the waiting items belong to Guild activity. */
+function guildStatusLine(st){
+  const net = !st.online ? "Offline · showing the last board" : st.syncing ? "Syncing…" : st.lastError && st.lastError !== "offline" ? `Couldn't reach the server · ${esc(st.lastError)}` : `Updated ${ago(st.lastSync)}`;
+  return `<p class="syncline gh-status ${!st.online || (st.lastError && !st.syncing) ? "warn" : ""}"><span class="dotlive ${st.online && !st.lastError ? "on" : ""}"></span>${net}</p>`;
+}
+/* Guild activity: what is going out (a salute still sending, retrying, or waiting for the network) and what came in. */
+function guildActivityHtml(st){
+  const pend = st.pending || [], alerts = (st.alerts || []).slice(0, 5);
+  if (!pend.length && !alerts.length) return "";
+  const kind = k => esc(String(k || "update").replace(/^./, c => c.toUpperCase()));
+  const out = pend.map(p => { const state = p.attempts ? "fail" : st.online ? "wait" : "off";
+    const stateText = p.attempts ? `Retrying (${p.attempts})` : st.online ? "Sending" : "Waiting for network";
+    return `<div class="gact-row ${state}"><span class="gact-dot" aria-hidden="true"></span><div class="gact-t"><div class="gact-k">${kind(p.kind)}</div><div class="gact-x">${esc(p.label || p.kind)}${p.attempts && p.error ? ` · ${esc(p.error)}` : ""}</div></div><span class="gact-s">${stateText}</span></div>`; });
+  const inn = alerts.map(a => `<div class="gact-row"><span class="gact-dot" aria-hidden="true"></span><div class="gact-t"><div class="gact-k">Update</div><div class="gact-x">${esc(a.text)}</div></div><span class="gact-s">${ago(a.created)}</span></div>`);
+  return `<p class="sechead">Guild activity</p><div class="group gh-act">${out.concat(inn).join("")}</div>`;
+}
+
 function guildStartHtml(st){
   const f = GD.form;
   const st0 = guildStyle(GD.style || {}), colour0 = GD.colour || "blue";
@@ -3029,26 +3136,29 @@ function hunterCardHtml(m, g, st){
   </div>`;
 }
 
+const placeCell = n => `<span class="bplace"><i>${n ?? ""}</i></span>`, placeCls = n => n && n <= 3 ? " p" + n : "";
 function guildBoardHtml(g, st){
   const names = Object.fromEntries((g.members || []).map(m => [m.id, m]));
   const ranked = (g.board || []).filter(r => r.place), unranked = (g.board || []).filter(r => !r.place);
   const row = r => { const m = names[r.pid] || { name: "?" }, me = r.pid === st.pid, open = GD.open === r.pid;
-    return `<div class="brow tap ${me ? "me" : ""} ${r.place && r.place <= 3 ? "p" + r.place : ""}" data-open="${r.pid}">
-      <span class="bplace">${r.place || ""}</span>${formPic(m.card?.form || 0)}
-      <div class="lt"><div class="ln">${esc(m.name)}${sigilBadge(m.card)}${me ? " (you)" : ""}${(g.crown || []).includes(r.pid) ? ' <span class="crown">Monarch</span>' : ""}</div>
-        <div class="ls">${pledgeTag(m.card)}${g.firstBlood === r.pid ? '<span class="fb">First Blood</span> ' : ""}${g.mostImproved === r.pid ? '<span class="mi">Most improved</span> ' : ""}${r.todayTime ? `cleared ${r.todayTime}` : "not yet today"} · ${esc(m.rank || "E")} · ${r.streak || 0}-day streak</div></div>
+    const badges = `${pledgeTag(m.card)}${(g.crown || []).includes(r.pid) ? '<span class="crown">Monarch</span> ' : ""}${g.firstBlood === r.pid ? '<span class="fb">First Blood</span> ' : ""}${g.mostImproved === r.pid ? '<span class="mi">Most improved</span> ' : ""}`;
+    return `<div class="brow tap ${me ? "me" : ""}${placeCls(r.place)}" data-open="${r.pid}">
+      ${placeCell(r.place)}${formPic(m.card?.form || 0)}
+      <div class="lt"><div class="ln">${esc(m.name)}${sigilBadge(m.card)}${me ? ' <span class="you">you</span>' : ""}</div>
+        ${badges.trim() ? `<div class="bbadges">${badges}</div>` : ""}
+        <div class="ls">${r.todayTime ? `cleared ${r.todayTime}` : "not yet today"} · ${esc(m.rank || "E")} · ${r.streak || 0}-day streak</div></div>
       <div class="bscore"><b>${r.cleared}/${r.counted}</b><div class="bbar"><i style="width:${r.counted ? Math.round(r.cleared / r.counted * 100) : 0}%"></i></div></div></div>
       ${open ? hunterCardHtml(m, g, st) : ""}`; };
-  return `<div class="group board">${ranked.map(row).join("") || `<div class="lrow"><div class="lt"><div class="ls">Nobody has cleared a day yet this week. <em class='w-pos'>Be first.</em></div></div></div>`}</div>
-    ${unranked.length ? `<p class="sechead">Not ranked yet</p><div class="group board">${unranked.map(row).join("")}</div>` : ""}
+  return `<div class="group board gh-board">${ranked.map(row).join("") || `<div class="lrow"><div class="lt"><div class="ls">Nobody has cleared a day yet this week. <em class='w-pos'>Be first.</em></div></div></div>`}</div>
+    ${unranked.length ? `<p class="sechead">Not ranked yet</p><div class="group board gh-board">${unranked.map(row).join("")}</div>` : ""}
     <p class="secfoot">Ranked by <em class='w-pos'>days cleared</em> out of days counted. Today counts once you clear it. <em class='w-info'>Rest days and the Lantern</em> are <em class='w-neg'>never</em> counted.</p>`;
 }
 
 function guildFocusHtml(g, st){
   const names = Object.fromEntries((g.members || []).map(m => [m.id, m.name]));
   const top = (g.focus || [])[0]?.focus || 1;
-  return (g.focus || []).length ? `<div class="group board">${g.focus.map(r => `<div class="brow ${r.pid === st.pid ? "me" : ""}"><span class="bplace">${r.place}</span>
-      <div class="lt"><div class="ln">${esc(names[r.pid] || r.name)}</div></div><div class="bscore"><b>${Math.floor(r.focus / 60)}h ${r.focus % 60}m</b><div class="bbar"><i style="width:${Math.round(r.focus / top * 100)}%"></i></div></div></div>`).join("")}</div>
+  return (g.focus || []).length ? `<div class="group board gh-board">${g.focus.map(r => `<div class="brow ${r.pid === st.pid ? "me" : ""}${placeCls(r.place)}">${placeCell(r.place)}
+      <div class="lt"><div class="ln">${esc(names[r.pid] || r.name)}${r.pid === st.pid ? ' <span class="you">you</span>' : ""}</div></div><div class="bscore"><b>${Math.floor(r.focus / 60)}h ${r.focus % 60}m</b><div class="bbar"><i style="width:${Math.round(r.focus / top * 100)}%"></i></div></div></div>`).join("")}</div>
     <p class="secfoot">Minutes in Instant Dungeons and Red Gates this week, timed by the app. Up to <em class='w-warn'>3 hours</em> a day count.</p>`
     : `<div class="group"><div class="lrow"><div class="lt"><div class="ls">No Gate time yet this week. Enter a Gate to get on this board.</div></div></div></div>`;
 }
@@ -3057,11 +3167,11 @@ function guildSeasonHtml(g, st){
   const names = Object.fromEntries((g.members || []).map(m => [m.id, m.name]));
   const pts = Object.entries(g.season?.points || {}).sort((a, b) => b[1] - a[1]);
   const lw = g.lastWeek;
-  return `<div class="group board">${pts.length ? pts.map(([pid, p], i) => `<div class="brow ${pid === st.pid ? "me" : ""}"><span class="bplace">${i + 1}</span><div class="lt"><div class="ln">${esc(names[pid] || "A Hunter")}</div></div><div class="bscore"><b>${p} pts</b></div></div>`).join("")
+  return `<div class="group board gh-board">${pts.length ? pts.map(([pid, p], i) => `<div class="brow ${pid === st.pid ? "me" : ""}${placeCls(i + 1)}">${placeCell(i + 1)}<div class="lt"><div class="ln">${esc(names[pid] || "A Hunter")}${pid === st.pid ? ' <span class="you">you</span>' : ""}</div></div><div class="bscore"><b>${p} pts</b></div></div>`).join("")
       : `<div class="lrow"><div class="lt"><div class="ls">Points arrive when the first week of the Season ends.</div></div></div>`}</div>
     <p class="secfoot">Season ${g.season?.number || 1}, week ${g.season?.week || 1} of ${g.season?.of || 4}. Each week: 1st 10 points, 2nd 7, 3rd 5, anyone else ranked 2. The Season's winner keeps a title.</p>
     ${(g.seasonChampions || []).length ? `<p class="sechead">Past Seasons</p><div class="group">${g.seasonChampions.map(c => `<div class="lrow"><span class="gico" style="--g:255,196,70"><svg viewBox="0 0 24 24"><path d="M4 8l4 3 4-6 4 6 4-3-2 10H6z"/></svg></span><div class="lt"><div class="ln">Season ${c.season}</div><div class="ls">${esc((c.names || []).join(", "))} · ${c.points} pts</div></div></div>`).join("")}</div>` : ""}
-    ${lw ? `<p class="sechead">Last week</p><div class="group board">${(lw.standings || []).filter(e => e.place).map(e => `<div class="brow ${e.pid === st.pid ? "me" : ""}"><span class="bplace">${e.place}</span><div class="lt"><div class="ln">${esc(names[e.pid] || e.name)}</div></div><div class="bscore"><b>${e.cleared}/${e.counted}</b></div></div>`).join("")}</div>` : ""}`;
+    ${lw ? `<p class="sechead">Last week</p><div class="group board gh-board">${(lw.standings || []).filter(e => e.place).map(e => `<div class="brow ${e.pid === st.pid ? "me" : ""}${placeCls(e.place)}">${placeCell(e.place)}<div class="lt"><div class="ln">${esc(names[e.pid] || e.name)}</div></div><div class="bscore"><b>${e.cleared}/${e.counted}</b></div></div>`).join("")}</div>` : ""}`;
 }
 
 /* The Guild Raid (doc 12 §2.5): one boss, everyone's cleared days are the damage, nobody loses for sitting out. */
@@ -3101,7 +3211,7 @@ function guildDuelsHtml(st){
 function guildMembersHtml(g, st){
   const order = [...(g.members || [])].sort((a, b) => (b.id === g.founder) - (a.id === g.founder) || a.joined - b.joined);
   const when = ms => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  return `<p class="sechead">Members · ${order.length} of 12</p><div class="group board">${order.map(m => {
+  return `<p class="sechead">Members · ${order.length} of 12</p><div class="group board gh-board">${order.map(m => {
     const me = m.id === st.pid, crown = (g.crown || []).includes(m.id), open = GD.open === m.id;
     return `<div class="brow tap ${me ? "me" : ""}" data-open="${m.id}">${formPic(m.card?.form || 0)}
       <div class="lt"><div class="ln">${esc(m.name)}${sigilBadge(m.card)}${me ? " (you)" : ""}${crown ? ' <span class="crown">Monarch</span>' : ""}</div>
@@ -3143,12 +3253,18 @@ function guildHtml(){
   const g = guildPick(st);
   GD.gid = g.id;
   const inv = g.invite && g.invite.expires > Date.now() ? g.invite : null;
-  return `${recoverySaveHtml(st)}${guildSyncLine(st)}
-    ${gs.length > 1 ? `<div class="segc">${gs.map(x => `<button class="${x.id === g.id ? "on" : ""}" data-gsel="${x.id}">${esc(x.name)}</button>`).join("")}</div>` : ""}
-    <div class="ghead" style="--g:${GUILD_COLOURS[g.colour] || GUILD_COLOURS.blue}">${guildCrestHtml(guildStyle(g.style || {}), g.colour, "sm")}<div><div class="ln">${esc(g.name)}${g.pending ? ' <span class="pill">pending</span>' : ""}</div>
-      <div class="ls">${(g.members || []).length} Hunters · week of ${new Date((g.week || st.today) + "T00:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" })} · resets Monday 04:00</div>${guildStyle(g.style || {}).motto ? `<div class="ls gmotto">“${esc(guildStyle(g.style || {}).motto)}”</div>` : ""}</div>
-      ${(g.crown || []).length ? `<div class="gcrown"><span class="crown">Monarch</span><div class="ls">${esc((g.members || []).filter(m => g.crown.includes(m.id)).map(m => m.name).join(", "))}</div></div>` : ""}</div>
-    <div class="segc"><button class="${GD.tab === "board" ? "on" : ""}" data-gtab="board">This week</button><button class="${GD.tab === "focus" ? "on" : ""}" data-gtab="focus">Focus</button><button class="${GD.tab === "season" ? "on" : ""}" data-gtab="season">Season</button></div>
+  const bd = g.board || [], got = bd.reduce((n, r) => n + (r.cleared || 0), 0), of = bd.reduce((n, r) => n + (r.counted || 0), 0);
+  const leader = (g.members || []).find(m => m.id === g.founder), mine = bd.find(r => r.pid === st.pid);
+  const st1 = guildStyle(g.style || {}), cell = (k, v, sub = "") => `<div class="gh-f"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
+  return `${recoverySaveHtml(st)}${guildStatusLine(st)}
+    ${gs.length > 1 ? `<div class="gsw" role="tablist" aria-label="Your Guilds">${gs.map(x => `<button type="button" role="tab" aria-selected="${x.id === g.id}" class="${x.id === g.id ? "on" : ""}" style="--g:${GUILD_COLOURS[x.colour] || GUILD_COLOURS.blue}" data-gsel="${x.id}">${guildEmblem(x, "xs")}<span>${esc(x.name)}</span></button>`).join("")}</div>` : ""}
+    <section class="gh" style="--g:${GUILD_COLOURS[g.colour] || GUILD_COLOURS.blue}" aria-label="${esc(g.name)}">
+      <div class="gh-top">${guildEmblem(g, "lg")}<div class="gh-id"><div class="gh-name">${esc(g.name)}${g.pending ? ' <span class="pill">pending</span>' : ""}</div>
+        ${st1.motto ? `<div class="gh-motto">“${esc(st1.motto)}”</div>` : ""}</div></div>
+      <div class="gh-facts">${cell("Leader", esc(leader?.name || "—"))}${cell("Your place", mine?.place ? ordinal(mine.place) : "Unranked", "this week")}${cell("Members", `${(g.members || []).length}<small> of 12</small>`)}${cell("This week", of ? `${Math.round(got / of * 100)}%` : "—", of ? `${got} of ${of} days cleared` : "no days counted yet")}</div>
+      ${(g.crown || []).length ? `<div class="gh-monarch"><span class="crown">Monarch</span><span>${esc((g.members || []).filter(m => g.crown.includes(m.id)).map(m => m.name).join(", "))}</span></div>` : ""}
+    </section>
+    <div class="gl-head"><h3 class="gl-title">Leaderboard</h3><div class="gtabs" role="tablist" aria-label="Leaderboard"><button type="button" role="tab" aria-selected="${GD.tab === "board"}" class="${GD.tab === "board" ? "on" : ""}" data-gtab="board">This week</button><button type="button" role="tab" aria-selected="${GD.tab === "focus"}" class="${GD.tab === "focus" ? "on" : ""}" data-gtab="focus">Focus</button><button type="button" role="tab" aria-selected="${GD.tab === "season"}" class="${GD.tab === "season" ? "on" : ""}" data-gtab="season">Season</button></div></div>
     ${GD.tab === "focus" ? guildFocusHtml(g, st) : GD.tab === "season" ? guildSeasonHtml(g, st) : guildBoardHtml(g, st)}
     ${guildMembersHtml(g, st)}
     ${guildRaidHtml(g, st)}
@@ -3156,7 +3272,7 @@ function guildHtml(){
     <p class="sechead">Invite friends</p><div class="group"><div class="lrow">${inv
       ? `<div class="lt"><div class="ln invite">${esc(inv.code)}</div><div class="ls">Works for ${Math.max(1, Math.round((inv.expires - Date.now()) / 3_600_000))} more hours.</div></div><button class="mini ghost" data-newinv>New code</button><button class="mini" data-shareinv="${esc(inv.code)}">Share</button>`
       : `<div class="lt"><div class="ln">Get an invite code</div><div class="ls">Codes last <em class='w-info'>48 hours</em>. Up to <em class='w-warn'>12 Hunters</em> per Guild.</div></div><button class="mini" data-newinv ${g.pending ? "disabled" : ""}>Get code</button>`}</div></div>
-    ${(st.alerts || []).length ? `<p class="sechead">Recent</p><div class="group">${st.alerts.slice(0, 5).map(a => `<div class="lrow"><div class="lt"><div class="ls">${esc(a.text)}</div></div><span class="when">${ago(a.created)}</span></div>`).join("")}</div>` : ""}
+    ${guildActivityHtml(st)}
     <div class="gfoot"><button class="plainbtn" data-gf="join">Join another Guild</button>${gs.length < 3 ? `<button class="plainbtn" data-gf="create">Create another</button>` : ""}<button class="plainbtn danger" data-gleave="${g.id}">Leave ${esc(g.name)}</button></div>
     <div class="msg center" id="gMsg">${esc(GD.msg)}</div>`;
 }
