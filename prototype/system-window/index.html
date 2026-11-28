@@ -859,7 +859,7 @@ body.app #page .bg{animation:none}
 #pgBody .hunter-card[data-frame="iron"]{--m1:#E6EAEE;--m2:#4B5561}
 #pgBody .hunter-card[data-frame="gold"]{--m1:#F1D9A0;--m2:#8A6A2E}
 #pgBody .hunter-card[data-frame="monarch"]{--m1:#CFC2F2;--m2:#45366F}
-#pgBody .hunter-card[data-cracked] .hp-lv{filter:grayscale(.85) brightness(.75)}
+#pgBody .hunter-card[data-cracked] .hp-lv{filter:grayscale(.85) brightness(.75) drop-shadow(0 4px 6px rgba(0,0,0,.55))}
 /* The Hunter page's atmosphere: the same smoke, at about half strength, so the dossier is what you see. */
 body.hunterpage #page .smk-a{opacity:.26}
 body.hunterpage #page .smk-b{opacity:.14}
@@ -872,12 +872,14 @@ body.hunterpage #page .smk-b{opacity:.14}
 @keyframes hpSweep{to{transform:translateX(320%)}}
 @media (prefers-reduced-motion:reduce){#pgBody .hp-sweep::after{animation:none;transform:none;opacity:0}}
 #pgBody .hp-stage{position:relative;margin:0 0 24px}
-/* The header: portrait, identity and insignia on one row, all centred on the portrait. */
-#pgBody .hp-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:18px}
+/* The header: the portrait, with the level insignia set into its right edge like a medallion, then the identity, all centred
+   on the portrait. The text starts just past the insignia, so nothing floats in the middle of the row. */
+#pgBody .hp-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:44px}
 #pgBody .hp-crest{position:relative;flex:none;width:118px;height:138px}
 #pgBody .hp-crest .form.big{position:absolute;inset:0;width:118px;height:138px;border-radius:12px;border:1px solid #34465E;background:#0B1422;box-shadow:none}
 /* The level insignia: a struck-metal hexagon. A bevelled rim (--m1 to --m2, set by the worn frame), a dark keyline, a sunk face. */
-#pgBody .hp-lv{position:relative;width:56px;height:64px;display:grid;place-content:center;justify-items:center;align-self:center;
+#pgBody .hp-lv{position:absolute;right:-30px;bottom:16px;z-index:2;width:56px;height:64px;display:grid;place-content:center;justify-items:center;
+  filter:drop-shadow(0 4px 6px rgba(0,0,0,.55));
   background:linear-gradient(155deg,var(--m1) 0%,var(--m2) 48%,var(--m1) 78%,var(--m2) 100%);
   clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 #pgBody .hp-lv::before,#pgBody .hp-lv::after{content:"";position:absolute;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
@@ -895,26 +897,35 @@ body.hunterpage #page .smk-b{opacity:.14}
 #pgBody .hp-track i{display:block;height:100%;border-radius:3px;background:#54C7F3}
 #pgBody .hp-xpn{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font:400 14px/20px var(--sys);color:#A4ACBC;font-variant-numeric:tabular-nums}
 #pgBody .hp-xpn>span:first-child{color:#E8EEF7;font-weight:500}
-/* The milestones: the forms as tier tiles on a track. The track fills up to the form you hold; the next tiles wait, dimmed. */
+/* The progression: each form a tier tile on one track. Cleared tiers keep their colour on a steel rim and the track behind
+   them is lit; the tier you hold is larger, rimmed in the accent; the tiers ahead are the same art in muted monochrome. */
 #pgBody .hp-ladder{display:flex;align-items:flex-start;margin-top:20px}
 #pgBody .hp-step{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px}
-#pgBody .hp-step .form{width:32px;height:32px;border-radius:7px;border:1px solid #26354A;background:#0B1422}
-#pgBody .hp-step.on .form{border-color:#4D6584}
-#pgBody .hp-step.now .form{border:1.5px solid #54C7F3}
+#pgBody .hp-step .form{width:30px;height:30px;margin:5px 0;border-radius:7px;border:1px solid #26354A;background:#0B1422}
+#pgBody .hp-step .form.locked img{filter:grayscale(1) brightness(.6) contrast(.9);opacity:.75}
+#pgBody .hp-step .form.locked b{color:#5F6B80}
+#pgBody .hp-step.on .form{border-color:#6F87A6}
+#pgBody .hp-step.now .form{width:40px;height:40px;margin:0;border:2px solid #54C7F3;border-radius:9px;box-shadow:0 0 0 3px #111B2A,0 0 0 4px rgba(84,199,243,.28)}
 #pgBody .hp-step small{font:500 11px/14px var(--sys);color:#5F6B80;font-variant-numeric:tabular-nums}
 #pgBody .hp-step.on small{color:#A4ACBC}
-#pgBody .hp-step.now small{color:#fff;font-weight:600}
-#pgBody .hp-rail{flex:1;height:2px;margin:15px 3px 0;border-radius:1px;background:#1B2A3F}
+#pgBody .hp-step.now small{color:#54C7F3;font-weight:600}
+#pgBody .hp-rail{flex:1;height:2px;margin:19px 2px 0;border-radius:1px;background:#1B2A3F}
 #pgBody .hp-rail.on{background:#54C7F3}
 /* The guild: a flat card, a shade darker than the dossier. Its emblem always sits in the same plate: a 48 px frame,
    a keyline and the crest (or the empty shield) inside, so every guild looks set into the card the same way. */
 #pgBody .hp-guild{display:flex;align-items:center;gap:14px;margin-top:20px;padding:12px 14px 12px 12px;border-radius:12px;cursor:pointer;
   background:#0D1624;border:1px solid #26354A;transition:transform .14s var(--ease)}
 #pgBody .hp-guild:active{transform:scale(.985)}
-#pgBody .hp-emb{flex:none;width:48px;height:48px;padding:3px;border-radius:10px;background:#05090F;border:1px solid #34465E;display:grid;place-items:center}
-#pgBody .hp-emb .crest.crest{width:100%;height:100%;border-radius:7px;border:0;background:#0B1422;box-shadow:none}
-#pgBody .hp-emb .crest.crest::before,#pgBody .hp-emb .crest.crest::after{display:none}
-#pgBody .hp-emb>svg{width:60%;height:60%;fill:none;stroke:#5F6B80;stroke-width:1.4;stroke-linejoin:round}
+/* The guild's emblem: a heraldic shield in the same struck metal as the level insignia, its field in the guild's own colour,
+   its initial in the middle. Every guild reads as its colour and letter at a glance. */
+#pgBody .hp-emb{position:relative;flex:none;width:44px;height:52px;display:grid;place-items:center;
+  background:linear-gradient(155deg,#D7E1EE 0%,#5A6B82 48%,#D7E1EE 78%,#5A6B82 100%);
+  clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)}
+#pgBody .hp-emb::before,#pgBody .hp-emb::after{content:"";position:absolute;clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)}
+#pgBody .hp-emb::before{inset:2.5px;background:#05090F}
+#pgBody .hp-emb::after{inset:4px;background:linear-gradient(180deg,rgba(var(--g,90,107,130),.55),rgba(var(--g,90,107,130),.18)),#0B1422}
+#pgBody .hp-emb b{position:relative;z-index:1;margin-top:-6px;font:600 19px/1 var(--display);color:#fff}
+#pgBody .hp-emb.none b{color:#7F8BA0}
 #pgBody .hp-gt{flex:1;min-width:0}
 #pgBody .hp-gn{font:500 17px/22px var(--sys);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pgBody .hp-gn .crown{margin-left:6px;font:500 11px/16px var(--sys);color:#D9B779;background:rgba(217,183,121,.12);border:1px solid rgba(217,183,121,.35);border-radius:6px;padding:0 6px;vertical-align:2px}
@@ -922,8 +933,14 @@ body.hunterpage #page .smk-b{opacity:.14}
 #pgBody .hp-guild .chev{flex:none;stroke:#5F6B80}
 /* The counts as attributes: two columns of slots, icon and name on the left, the value set right like a character sheet. */
 #pgBody .hp-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px;padding:0;border:0}
-#pgBody .hp-stat{display:grid;grid-template-columns:18px minmax(0,1fr) auto;grid-template-areas:"ic lab val";align-items:center;column-gap:10px;
-  min-height:52px;padding:0 14px;border-radius:10px;background:#0D1624}
+#pgBody .hp-stat{--at:#7F8BA0;display:grid;grid-template-columns:18px minmax(0,1fr) auto;grid-template-areas:"ic lab val";align-items:center;column-gap:10px;
+  min-height:52px;padding:0 14px;border-radius:10px;background:linear-gradient(var(--at),var(--at)) left center/2px 22px no-repeat,#0D1624}
+/* Each attribute keeps one colour, on its edge and its icon: Mana the System's cyan, Shadows a cold steel violet, Bosses a
+   dull blood red, Titles the achievement gold. */
+#pgBody .hp-stat[data-go="mana"]{--at:#54C7F3}
+#pgBody .hp-stat[data-go="shadows"]{--at:#8C87C9}
+#pgBody .hp-stat[data-go="bosses"]{--at:#C2615A}
+#pgBody .hp-stat[data-go="titles"]{--at:#D9B779}
 /* The four counts open what they count: Mana the System page, the others jump to their strip on this page. */
 #pgBody .hp-stat[data-go]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .1s ease-out}
 #pgBody .hp-stat[data-go]:active{background:#132033;transform:scale(.97)}
@@ -933,12 +950,11 @@ body.hunterpage #page .smk-b{opacity:.14}
 @keyframes spPing{0%{color:#fff;text-shadow:0 0 14px rgba(120,210,255,.95)}100%{text-shadow:0 0 0 rgba(120,210,255,0)}}
 @media (prefers-reduced-motion:reduce){#pgBody .sechead.ping{animation:none}}
 #pgBody .hp-ic{grid-area:ic;display:block;width:16px;height:16px}
-#pgBody .hp-ic svg{display:block;width:16px;height:16px;fill:none;stroke:#7F8BA0;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#pgBody .hp-stat[data-go="titles"] .hp-ic svg{stroke:#D9B779}
-#pgBody .hp-stat b{grid-area:val;font:500 24px/28px var(--display);color:#fff;font-variant-numeric:tabular-nums}
-#pgBody .hp-stat small{grid-area:lab;font:500 14px/18px var(--sys);color:#A4ACBC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgBody .hp-ic svg{display:block;width:16px;height:16px;fill:none;stroke:var(--at,#7F8BA0);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#pgBody .hp-stat b{grid-area:val;font:600 24px/28px var(--display);color:#fff;font-variant-numeric:tabular-nums}
+#pgBody .hp-stat small{grid-area:lab;font:400 13px/18px var(--sys);letter-spacing:.02em;color:#8592A6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* At 360 px the portrait window sits above the details, not beside them (docs/15 T15). */
-@media (max-width:380px){#pgBody .hp-head{grid-template-columns:auto 1fr;row-gap:14px}#pgBody .hp-lv{grid-row:1;grid-column:2;justify-self:start;align-self:end}#pgBody .hp-id{grid-row:2;grid-column:1 / -1}
+@media (max-width:380px){#pgBody .hp-head{grid-template-columns:auto;row-gap:16px}
   #pgBody .hp-stat{column-gap:8px;padding:0 10px}#pgBody .hp-stat b{font-size:20px}#pgBody .hp-stat small{font-size:13px}}
 
 /* The entrance, only while the card has .hp-play. Each one starts from its hidden state and settles into the base style,
@@ -1177,7 +1193,7 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 @media (prefers-reduced-motion:reduce){.dock::after{animation:none;opacity:0}}
 .navpill{opacity:0}
 .navpill::after{content:'';position:absolute;inset:-5px;border-radius:999px;z-index:-1;pointer-events:none;
-  background:radial-gradient(closest-side,rgba(10,132,255,.34),rgba(10,132,255,0));animation:navaura 3.2s ease-in-out infinite}
+  background:radial-gradient(closest-side,rgba(10,132,255,.34),rgba(10,132,255,0));animation:navaura 3.2s ease-in-out infinite;display:none}   /* the breathing aura is off */
 @keyframes navaura{0%,100%{opacity:.55}50%{opacity:1}}
 
 .navpill.bounce{animation:navbounce .5s var(--ease)}
@@ -1201,7 +1217,7 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 @media (prefers-reduced-motion:reduce){.navpill::after{animation:none;opacity:.6}.navpill.bounce{animation:none}.navtrail{display:none}}
 .navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform;
   background:linear-gradient(180deg,rgba(40,140,255,.30),rgba(10,70,170,.10));
-  box-shadow:inset 0 1px 1px rgba(170,220,255,.5),inset 0 0 0 1px rgba(90,170,255,.3),0 0 18px -4px rgba(10,132,255,.7)}
+  box-shadow:inset 0 1px 1px rgba(170,220,255,.45),inset 0 0 0 1px rgba(90,170,255,.35)}   /* no outer glow: the fill and the rim mark the tab */
 .navpill::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.1px;
   background:linear-gradient(165deg,rgba(150,215,255,.9),rgba(150,215,255,.12) 40%,rgba(150,215,255,0) 60%,rgba(150,215,255,.5));
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
@@ -2682,12 +2698,12 @@ function heroGuild(){
   const st = guildState();
   if (!st) return "";                                       // no Guild on this platform (the browser build)
   const g = guildPick(st);
-  if (!g) return `<div class="hp-guild tap" data-go-guild><span class="hp-emb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GUILD_SHIELD}"/></svg></span>
+  if (!g) return `<div class="hp-guild tap" data-go-guild><span class="hp-emb none" aria-hidden="true"><b>+</b></span>
       <div class="hp-gt"><div class="hp-gn">No Guild yet</div><div class="hp-gs">Race your friends for this week's place</div></div>${hpChev}</div>`;
   const row = (g.board || []).find(r => r.pid === st.pid), crown = (g.crown || []).includes(st.pid);
   const place = row?.place ? `${ordinal(row.place)} this week` : g.pending ? "Waiting for the server…" : "Not on the board yet";
   return `<div class="hp-guild tap" data-go-guild>
-      <span class="hp-emb">${guildCrestHtml(guildStyle(g.style || {}), g.colour, "sm")}</span>
+      <span class="hp-emb" style="--g:${GUILD_COLOURS[g.colour] || GUILD_COLOURS.blue}" aria-hidden="true"><b>${esc((g.name || "?").trim().charAt(0).toUpperCase())}</b></span>
       <div class="hp-gt"><div class="hp-gn">${esc(g.name)}${crown ? ' <span class="crown">Monarch</span>' : ""}</div>
         <div class="hp-gs">${place} · ${(g.members || []).length} Hunters</div></div>${hpChev}</div>`;
 }
@@ -2741,13 +2757,13 @@ function heroHtml(L){
       <div class="hp-head">
         <div class="hp-crest">
           ${formPic(i, "big hp-form")}
+          <span class="hp-lv" role="img" aria-label="Level ${L.level}"><small>LV</small><b>${L.level}</b></span>
         </div>
         <div class="hp-id">
           <div class="hp-plate" style="--k:0">${esc(f.rank)}</div>
           <div class="hp-name" style="--k:1">${esc(profile.name)}</div>
           <div class="hp-title" style="--k:2">${esc(f.title)}</div>${wornPlate() ? `<div class="hp-tplate" style="--k:3">${esc(wornPlate())}</div>` : ""}
         </div>
-        <span class="hp-lv" role="img" aria-label="Level ${L.level}"><small>LV</small><b>${L.level}</b></span>
       </div>
       <p class="hp-sys" aria-label="${esc(line)}"><span aria-hidden="true">${chars}</span></p>
       <div class="hp-xp">
