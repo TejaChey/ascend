@@ -40,25 +40,33 @@ class SetupBridge(private val activity: Activity) {
         .put("debug", activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
         .toString()
 
-    /** Open the screen where [kind] is granted: overlay, usage, battery, notifications, autostart, accessibility, shortcut. */
+    /**
+     * Open the screen where [kind] is granted. Each kind tries its screens in order; the app's own settings page is the
+     * last resort, so a tap always lands somewhere that grants the permission.
+     */
     @JavascriptInterface fun open(kind: String) = activity.runOnUiThread {
-        runCatching {
-            when (kind) {
-                "overlay" -> activity.startActivity(Permissions.overlayIntent(activity))
-                "usage" -> activity.startActivity(Permissions.usageIntent())
-                "battery" -> activity.startActivity(Permissions.batteryIntent(activity))
-                "notifications" -> if (Build.VERSION.SDK_INT >= 33) activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-                "autostart" -> {
-                    // The phone can't tell us whether autostart is on, so the step is "Done" once the owner has tapped it.
-                    activity.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("autostartTapped", true).apply()
-                    Permissions.oemAutostartIntents(activity).firstOrNull { it.resolveActivity(activity.packageManager) != null }
-                        ?.let { activity.startActivity(it) }
-                }
-                "accessibility" -> activity.startActivity(Permissions.accessibilityIntent())
-                "shortcut" -> activity.startActivity(Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
-                    .putExtra(Intent.EXTRA_COMPONENT_NAME, ComponentName(activity, SystemAccessibility::class.java).flattenToString()))
+        when (kind) {
+            "overlay" -> openFirst(Permissions.overlayCandidates(activity))
+            "usage" -> openFirst(Permissions.usageCandidates())
+            "battery" -> openFirst(Permissions.batteryCandidates(activity))
+            "notifications" -> if (Build.VERSION.SDK_INT >= 33) activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+                else openFirst(Permissions.notificationCandidates(activity))
+            "autostart" -> {
+                // The phone can't tell us whether autostart is on, so the step is "Done" once the owner has tapped it.
+                activity.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("autostartTapped", true).apply()
+                openFirst(Permissions.oemAutostartIntents(activity))
             }
+            "accessibility" -> openFirst(Permissions.accessibilityCandidates())
+            "shortcut" -> openFirst(Permissions.accessibilityDetailsCandidates(activity))
         }
+    }
+
+    /** Starts the first screen that opens on this phone. A screen the phone doesn't have throws, and the next is tried. */
+    private fun openFirst(screens: List<Intent>) {
+        for (screen in screens) {
+            if (runCatching { activity.startActivity(screen) }.isSuccess) return
+        }
+        activity.startActivity(Permissions.appDetailsIntent(activity))
     }
 
     /** Start the Watcher (the part that sees your apps and shows windows over them). */

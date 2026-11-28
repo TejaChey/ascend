@@ -228,7 +228,8 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .shop-gold b.roll{animation:shopRoll .42s cubic-bezier(.2,.8,.2,1) both}
 @keyframes shopRoll{from{transform:translateY(-38%);opacity:0}to{transform:none;opacity:1}}
 #pgBody .shop-group{margin:0 0 24px;border-radius:16px;background:var(--material);overflow:hidden}
-#pgBody .shop-row{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;min-height:72px;padding:12px 14px;border-top:.5px solid var(--sep)}
+#pgBody .shop-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:72px;padding:12px 14px;border-top:.5px solid var(--sep)}
+@media (max-width:360px){#pgBody .shop-row{grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:12px 10px}}
 #pgBody .shop-row:first-child{border-top:0}
 .sigil{display:inline-block;vertical-align:-3px;width:15px;height:17px;margin-left:2px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
   background:linear-gradient(160deg,#fff 0%,rgb(var(--sg)) 42%,rgba(var(--sg),.5) 100%);filter:drop-shadow(0 0 4px rgba(var(--sg),.8))}
