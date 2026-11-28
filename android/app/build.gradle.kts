@@ -10,12 +10,15 @@ android {
     namespace = "app.cheyme.system"
     compileSdk = 35
 
+    buildFeatures { buildConfig = true }
+
     defaultConfig {
         applicationId = "app.cheyme.system"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.4"
+        // The build number is the git commit count, so every new build is higher than the last without a manual bump.
+        versionCode = providers.exec { commandLine("git", "rev-list", "--count", "HEAD") }.standardOutput.asText.get().trim().toIntOrNull() ?: 6
+        versionName = "0.5"
     }
 
     // Release signing: your own key, kept outside git. android/keystore.properties (git-ignored) holds
@@ -45,8 +48,10 @@ android {
     //            Gemini model: the friends build sets window.CHEYME_FLAVOR = "friends" in flavor.js.
     flavorDimensions += "skin"
     productFlavors {
-        create("personal") { dimension = "skin"; versionNameSuffix = "-personal" }
-        create("friends") { dimension = "skin"; versionNameSuffix = "-friends" }
+        create("personal") { dimension = "skin"; versionNameSuffix = "-personal"; buildConfigField("String", "UPDATE_URL", "\"\"") }
+        create("friends") { dimension = "skin"; versionNameSuffix = "-friends"
+            // Where the friends build looks for updates (the Guild server; see server/scripts/publish-update.sh).
+            buildConfigField("String", "UPDATE_URL", "\"https://cheyme-guild.cheyme-guild.workers.dev/v1/app/update\"") }
     }
 
     compileOptions {
@@ -77,12 +82,12 @@ val friendsAssets = tasks.register<FriendsAssets>("friendsAssets") {
 androidComponents.onVariants(androidComponents.selector().withFlavor("skin" to "friends")) { variant ->
     variant.sources.assets?.addGeneratedSourceDirectory(friendsAssets, FriendsAssets::out)
 }
-// The friends release APK is named after the app and its version, e.g. Ascend-friends-0.2.apk (renamed after it's built).
+// The friends release APK is named after the app and its version, e.g. Ascend-friends-0.5-12.apk (renamed after it's built).
 tasks.matching { it.name == "assembleFriendsRelease" }.configureEach {
     doLast {
         val dir = layout.buildDirectory.dir("outputs/apk/friends/release").get().asFile
         val from = dir.listFiles()?.firstOrNull { it.name.endsWith(".apk") } ?: return@doLast
-        from.renameTo(File(dir, "Ascend-friends-${android.defaultConfig.versionName}.apk"))
+        from.renameTo(File(dir, "Ascend-friends-${android.defaultConfig.versionName}-${android.defaultConfig.versionCode}.apk"))
     }
 }
 

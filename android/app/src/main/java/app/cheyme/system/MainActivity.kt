@@ -129,6 +129,7 @@ class MainActivity : Activity() {
         }
         this.web = web
         app.cheyme.system.guild.GuildSync.get(this).addListener(guildListener)
+        AppUpdate.check(this)   // friends build: look for a newer build (silent when offline)
         web.setBackgroundColor(Color.rgb(2, 4, 10))
         // Edge to edge on Android 15+: a WebView ignores its own padding, so a container keeps the page
         // clear of the status and navigation bars.

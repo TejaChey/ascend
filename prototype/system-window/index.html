@@ -5433,6 +5433,16 @@ const setChip = (on, attrs, label) => `<button type="button" class="set-chip${on
 const lanternUsedText = () => { const ls = lanternState(); return `${(ls.litHours / 24).toFixed(1).replace(/\.0$/, "")} of 6 days used`; };
 const appInfo = () => { try { return JSON.parse(window.System?.appInfo?.() || "{}"); } catch { return {}; } };
 const appVersionText = () => appInfo().version || "Browser preview";
+/** The update row (friends build only): "Up to date", or the newer version with an Install button. */
+const updateInfo = () => { try { return JSON.parse(window.System?.updateInfo?.() || "{}"); } catch { return {}; } };
+function updateSection(){
+  const u = updateInfo();
+  if (!u.enabled) return "";
+  const row = u.available
+    ? setRow(`Version ${esc(u.versionName)} is ready`, `<button type="button" class="set-act" id="sUpdate">Install</button>`)
+    : setRow("Version", `<span class="set-v">Up to date</span>`);
+  return setSec("Update", setGroup([row]), u.available && u.notes ? esc(u.notes) : "Ascend checks for new versions every few hours.");
+}
 const buildLabel = () => ({ personal: "Personal", friends: "Friends" })[window.CHEYME_FLAVOR] || "Browser";
 /* Start over: removes this phone's progress. Keeps the name, the AI key, the setup flag and the demo's own keys. */
 function startOver(){
@@ -5484,6 +5494,7 @@ function settingsHtml(){
     setSec("Start over", setGroup([
       `<div class="set-row"><button type="button" class="set-act danger" id="sReset">Start over on this phone</button></div>`
     ]), "[Erases your quests, Gates, items, Mana and Lantern history on this phone, then closes Ascend. Your name, AI key, Guild and permissions stay. Export first to keep a copy.]"),
+    updateSection(),
     setSec("About", setGroup([
       setRow("Version", `<span class="set-v">${esc(appVersionText())}</span>`),
       setRow("Build", `<span class="set-v">${esc(buildLabel())}</span>`)
@@ -5555,6 +5566,7 @@ function bindSettings(){
   body.querySelectorAll("[data-t]").forEach(el => el.onclick = () => { if (el.dataset.t === "sound") A.on = !A.on; else H.on = !H.on; fx("click"); rerender(); });
   $("sSetup")?.addEventListener("click", () => { fx("click"); close(() => show("setup")); });
   $("sLantern")?.addEventListener("click", () => { fx("click"); close(() => show("lantern")); });
+  $("sUpdate")?.addEventListener("click", () => { fx("click"); sMsg = `[${window.System?.startUpdate?.() || "Updates are not available here."}]`; rerender(); });
   $("sReset")?.addEventListener("click", ev => { const el = ev.currentTarget;
     if (el.dataset.sure !== "1") { el.dataset.sure = "1"; el.textContent = "Tap again to erase"; return; }
     fx("click"); startOver(); });

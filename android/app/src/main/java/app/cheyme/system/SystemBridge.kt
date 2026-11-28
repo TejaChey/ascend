@@ -65,6 +65,12 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
     /** JSON: lit, until, usesIn30d, nextAllowedAt (0 = allowed now). A string, because a bridge can't return an object. */
     @JavascriptInterface fun lanternStatus(): String = ledger.lanternStatus().toString()
 
+    /** The in-app update (friends build): whether this build can update, and whether a newer one is ready (JSON). */
+    @JavascriptInterface fun updateInfo(): String = AppUpdate.statusJson(context)
+
+    /** Download the newer build and hand it to Android's installer. Returns a line for the screen. */
+    @JavascriptInterface fun startUpdate(): String = AppUpdate.start(context)
+
     /** The app's version name, for the Settings About row. */
     @JavascriptInterface fun appInfo(): String {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)

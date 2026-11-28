@@ -20,6 +20,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Guilds: sync when the network comes back (doc 12 §11) -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- In-app updates (friends build): hand the downloaded update to Android's installer. You still tap Install. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Settings lists apps with a home-screen icon so you can add them as Drain apps -->
     <queries>
@@ -78,6 +80,17 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service" />
         </service>
+
+        <!-- Shares the downloaded update with Android's installer (AppUpdate). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="app.cheyme.system.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
 
         <receiver
             android:name=".WindowAlertReceiver"
