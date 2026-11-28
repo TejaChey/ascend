@@ -7,7 +7,7 @@
 const WarpCarousel = (() => {
 
 const DEFAULT_FONT =
-  '"Cormorant Garamond", "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui, Georgia, serif';
+  '"Inter", "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", Arial, sans-serif';
 
 /* ------------------------------------------------------------------ */
 /* Geometry: measured from the reference and fitted frame by frame.    */
@@ -271,13 +271,13 @@ function sizeForCap(ctx, weight, family, cap, sample = "0"){
    a header box), "shadow" (violet), "gate" (crimson), "trophy" (gold). Titles are Cinzel caps once the face has loaded
    (index.html waits for it before a carousel mounts), Jost otherwise. Cards are drawn in card units (256 x 320). */
 const JOST = '"Jost", "Helvetica Neue", Arial, sans-serif';
-const CINZEL = '"Cinzel", "Jost", serif';
+const CINZEL = '"Jost", sans-serif';   // the name is kept; the face is Jost again
 const FRAME_RGB = { system: "100,210,255", shadow: "154,107,255", gate: "232,23,60", trophy: "255,196,70" };
 const BONE = [241, 233, 218];
 
 function titleFace(){
   try {
-    return typeof document !== "undefined" && document.fonts && !document.fonts.check('700 20px "Cinzel"') ? JOST : CINZEL;
+    return typeof document !== "undefined" && document.fonts && !document.fonts.check('600 20px "Jost"') ? JOST : CINZEL;
   } catch { return JOST; }
 }
 
@@ -1054,7 +1054,7 @@ function mount(container, opts = {}){
       b.type = "button";
       Object.assign(b.style, {
         width: "28px", height: "28px", borderRadius: "14px", border: "none", cursor: "pointer",
-        font: "600 16px Cinzel, Georgia, serif", color: "#fff", background: "rgba(255,255,255,.14)",
+        font: "600 16px Jost, system-ui, sans-serif", color: "#fff", background: "rgba(255,255,255,.14)",
         backdropFilter: "blur(6px)", boxShadow: "inset 0 1px 1px rgba(255,255,255,.3)",
       });
       b.addEventListener("pointerdown", e => e.stopPropagation());
@@ -1340,9 +1340,6 @@ function mount(container, opts = {}){
   const fonts = document.fonts;
   const repaint = () => { if (disposed) return; texW = 0; resize(); draw(performance.now() / 1000); };
   fonts?.addEventListener?.("loadingdone", repaint);
-  // canvas text paints with whatever face is loaded when it runs: ask for both faces, then repaint with them
-  Promise.all([fonts?.load?.('600 16px "Cormorant Garamond"'), fonts?.load?.('600 16px Cinzel')])
-    .then(repaint, () => {});
 
   draw(t0);
   kick();
