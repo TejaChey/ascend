@@ -27,11 +27,19 @@ class MainActivity : Activity() {
     companion object {
         /** Open straight into the System UI (from the Penalty Zone window). Now the default anyway. */
         const val EXTRA_FULL = "full"
+        /** Open straight onto a page, e.g. "lantern" from the overlay's Open Ascend route. */
+        const val EXTRA_PAGE = "page"
     }
 
     private var web: WebView? = null
 
     private lateinit var status: TextView
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // The app is already open: go to the Lantern page in place.
+        if (intent.getStringExtra(EXTRA_PAGE) == "lantern") web?.evaluateJavascript("window.openLanternPage && openLanternPage()", null)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,7 +107,8 @@ class MainActivity : Activity() {
             addJavascriptInterface(SystemBridge(this@MainActivity), "System")   // Mana, Daily Quest clears
             addJavascriptInterface(app.cheyme.system.guild.GuildBridge(this@MainActivity), "Guild")   // friends, boards, duels (doc 12)
             addJavascriptInterface(SetupBridge(this@MainActivity), "Setup")   // first-run setup and Settings
-            loadUrl("file:///android_asset/system-window/index.html?app=1")
+            val page = intent?.getStringExtra(EXTRA_PAGE)
+            loadUrl("file:///android_asset/system-window/index.html?app=1" + if (page == "lantern") "&page=lantern" else "")
         }
         this.web = web
         app.cheyme.system.guild.GuildSync.get(this).addListener(guildListener)

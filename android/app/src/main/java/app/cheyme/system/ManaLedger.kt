@@ -38,6 +38,8 @@ class ManaLedger(
         const val RESET_HOUR = 4L
         const val START = 90
         const val WEEKLY_STEP = 10
+        const val LANTERN_LIMIT = 2
+        const val LANTERN_WINDOW_MS = 30 * 86_400_000L
         const val FLOOR = 60
         const val CLEAR_BONUS = 15
 
@@ -191,17 +193,42 @@ class ManaLedger(
     val lanternLit: Boolean get() = clock() < store.long("lanternUntil", 0)
     val lanternUntil: Long get() = store.long("lanternUntil", 0)
 
-    /** Light it: all penalties, walls and pop-ups pause for up to 72 hours. Returns uses in the last 30 days. */
+    /** Uses of the Lantern in the last 30 days, oldest first. */
+    private fun recentLanternUses(): List<Long> {
+        val now = clock()
+        return (store.string("lanternUses") ?: "").split(',').mapNotNull { it.toLongOrNull() }
+            .filter { now - it < LANTERN_WINDOW_MS }
+    }
+
+    /**
+     * Light it: all penalties, walls and pop-ups pause for up to 72 hours.
+     * At most [LANTERN_LIMIT] lightings in any rolling 30 days: returns -1 and changes nothing when that's reached,
+     * otherwise the number of lightings in the last 30 days (this one included).
+     */
     fun lightLantern(): Int {
         rollover()
         val now = clock()
+        val recent = recentLanternUses()
+        if (recent.size >= LANTERN_LIMIT) return -1
         store.putLong("lanternUntil", now + 72 * 3_600_000L)
         if (!clearedToday) record(today(), 'o', null)
-        val uses = (store.string("lanternUses") ?: "").split(',').mapNotNull { it.toLongOrNull() }
-            .filter { now - it < 30 * 86_400_000L } + now
+        val uses = recent + now
         store.putString("lanternUses", uses.joinToString(","))
         return uses.size
     }
+
+    /** When the next lighting is allowed: the oldest use in the window + 30 days, or 0 if one is allowed now. */
+    fun nextLanternAt(): Long {
+        val recent = recentLanternUses()
+        return if (recent.size >= LANTERN_LIMIT) recent.first() + LANTERN_WINDOW_MS else 0L
+    }
+
+    /** What the Lantern page needs: lit, until, uses in 30 days, next allowed lighting (0 = now). */
+    fun lanternStatus(): JSONObject = JSONObject()
+        .put("lit", lanternLit)
+        .put("until", lanternUntil)
+        .put("usesIn30d", recentLanternUses().size)
+        .put("nextAllowedAt", nextLanternAt())
 
     /** You put it out yourself. Nothing is owed for the time it was lit. */
     fun putOutLantern() = store.putLong("lanternUntil", 0)

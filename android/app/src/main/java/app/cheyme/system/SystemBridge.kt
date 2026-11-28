@@ -59,9 +59,19 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
 
     /* ---------- The Lantern and Re-entry ---------- */
 
-    /** Light the Lantern. Returns how many times it's been lit in the last 30 days. */
+    /** Light the Lantern. Returns how many times it's been lit in the last 30 days, or -1 when the limit (2 in 30 days) is reached. */
     @JavascriptInterface fun lightLantern(): Int = ledger.lightLantern()
     @JavascriptInterface fun putOutLantern() = ledger.putOutLantern()
+    /** JSON: lit, until, usesIn30d, nextAllowedAt (0 = allowed now). A string, because a bridge can't return an object. */
+    @JavascriptInterface fun lanternStatus(): String = ledger.lanternStatus().toString()
+    /** Over other apps: open Ascend on the Lantern page. Nothing is lit here. */
+    @JavascriptInterface fun openLantern() {
+        onOpen()
+        context.startActivity(Intent(context, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_FULL, true)
+            .putExtra(MainActivity.EXTRA_PAGE, "lantern")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+    }
     @JavascriptInterface fun reentryCleared(): Boolean = ledger.reentryCleared().also {
         if (it) WatcherService.instance?.flash("RETURNED", null)
     }

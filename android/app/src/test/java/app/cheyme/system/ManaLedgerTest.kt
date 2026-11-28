@@ -151,7 +151,48 @@ class ManaLedgerTest {
         now += 71 * 3_600_000L; assertTrue(ledger.lanternLit)
         now += 2 * 3_600_000L; assertFalse(ledger.lanternLit)
         ledger.lightLantern(); ledger.putOutLantern(); assertFalse(ledger.lanternLit)
-        assertEquals(3, ledger.lightLantern())          // uses in 30 days are counted, never limited
+        assertEquals(-1, ledger.lightLantern())         // the 3rd in 30 days is refused (see below)
+        assertFalse(ledger.lanternLit)
+    }
+
+    @Test fun `the Lantern can be lit twice in 30 days, a third is refused`() {
+        ledger.rollover()
+        now = at(2026, 11, 5, 10, 0)
+        assertEquals(1, ledger.lightLantern())
+        now += 3 * 86_400_000L; ledger.putOutLantern()
+        assertEquals(2, ledger.lightLantern())
+        now += 3 * 86_400_000L; ledger.putOutLantern()
+        assertEquals(-1, ledger.lightLantern())         // refused: nothing changes
+        assertFalse(ledger.lanternLit)
+        assertEquals(2, ledger.lanternStatus().getInt("usesIn30d"))
+        assertFalse(ledger.lanternStatus().getBoolean("lit"))
+    }
+
+    @Test fun `a refused light does not extend a Lantern that is already lit`() {
+        ledger.rollover()
+        now = at(2026, 11, 5, 10, 0)
+        ledger.lightLantern()
+        now += 3_600_000L; ledger.lightLantern()        // 2nd: allowed, and it restarts the 72 hours
+        val until = ledger.lanternUntil
+        assertEquals(-1, ledger.lightLantern())         // 3rd refused
+        assertEquals(until, ledger.lanternUntil)        // untouched
+    }
+
+    @Test fun `the next light is allowed 30 days after the first, and the status says when`() {
+        ledger.rollover()
+        now = at(2026, 11, 5, 10, 0)
+        val first = now
+        ledger.lightLantern()
+        now += 3 * 86_400_000L; ledger.putOutLantern(); ledger.lightLantern()
+        now += 3 * 86_400_000L; ledger.putOutLantern()
+        assertEquals(-1, ledger.lightLantern())
+        assertEquals(first + 30 * 86_400_000L, ledger.nextLanternAt())
+        assertEquals(first + 30 * 86_400_000L, ledger.lanternStatus().getLong("nextAllowedAt"))
+        now = first + 30 * 86_400_000L - 1; assertEquals(-1, ledger.lightLantern())   // one ms too early
+        now = first + 30 * 86_400_000L                  // the first use has left the window
+        assertEquals(2, ledger.lightLantern())
+        assertTrue(ledger.lanternLit)
+        assertEquals(first + 33 * 86_400_000L, ledger.nextLanternAt())   // full again: the 2nd use is the oldest now
     }
 
     @Test fun `three missed days switch the penalty to Re-entry, which reopens everything`() {

@@ -1128,6 +1128,58 @@ body.lanternpage #page .shade{opacity:.3}
 #pgBody .lhero{background:var(--material);border-radius:16px;padding:22px 20px 20px;margin:0 0 24px;text-align:center}
 #pgBody .lhero .ln{font:600 20px/25px var(--display);color:var(--label);margin-top:12px;white-space:normal}
 #pgBody .lhero .ls{white-space:normal;margin-top:4px}
+/* The Lantern's lamp (T09): an inline SVG. Only transform and opacity move (the hold bar is holdButton's own). */
+#pgBody .lmp{width:112px;height:168px;margin:4px auto 10px}
+#pgBody .lmp svg{display:block;width:100%;height:100%;overflow:visible}
+.lmp-glass{fill:#121a29}
+.lmp-warm{fill:#ffb35c;opacity:0}
+.lmp-metal{fill:#4a5870}
+.lmp-frame{fill:none;stroke:#5b6880;stroke-width:2.5}
+.lmp-ring{fill:none;stroke:#8f9bb0;stroke-width:3}
+.lmp-wick{stroke:#c9a46a;stroke-width:2;stroke-linecap:round;opacity:calc(.35 + var(--hold,0) * .65)}
+.lmp-flame,.lmp-flick,.lmp-glow,.lmp-warm,.lmp-smoke{transform-box:view-box}
+.lmp-flame{transform-origin:60px 104px;opacity:0;transform:scale(.2)}
+.lmp-flick{transform-origin:60px 104px;transition:transform .15s ease-out}
+.lmp-glow{opacity:0;transform-origin:60px 84px}
+.lmp-smoke{fill:none;stroke:#9aa4b4;stroke-width:3;stroke-linecap:round;stroke-dasharray:160;stroke-dashoffset:160;opacity:0}
+.lmp.lit .lmp-flame{opacity:1;transform:scale(1)}
+.lmp.lit .lmp-glow{opacity:1}
+.lmp.lit .lmp-warm{opacity:.32}
+.lmp.lit.grow .lmp-flame{animation:lmpGrow .42s cubic-bezier(.2,.8,.3,1) both}
+.lmp.lit.grow .lmp-glow{animation:lmpGlowIn .6s ease-out both}
+.lmp.lit.grow .lmp-warm{animation:lmpWarm .6s ease-out both}
+.lmp.blowing .lmp-flame{animation:lmpBlow .32s ease-in both}
+.lmp.blowing .lmp-glow{animation:lmpGlowOut .25s ease-in both}
+.lmp.blowing .lmp-warm{animation:lmpWarmOut .4s ease-in both}
+.lmp.blowing .lmp-smoke{animation:lmpSmoke .9s ease-out .12s both}
+@keyframes lmpGrow{0%{transform:scale(.2)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes lmpGlowIn{from{opacity:0}to{opacity:1}}
+@keyframes lmpGlowOut{from{opacity:1}to{opacity:0}}
+@keyframes lmpWarm{from{opacity:0}to{opacity:.32}}
+@keyframes lmpWarmOut{from{opacity:.32}to{opacity:0}}
+@keyframes lmpFade{from{opacity:0}to{opacity:1}}
+@keyframes lmpFadeOut{from{opacity:1}to{opacity:0}}
+@keyframes lmpBlow{0%{transform:skewX(0) scale(1)}37%{transform:skewX(18deg) scale(1)}100%{transform:skewX(18deg) scale(0)}}
+@keyframes lmpSmoke{0%{opacity:0;stroke-dashoffset:160;transform:translateY(0)}20%{opacity:.8}100%{opacity:0;stroke-dashoffset:0;transform:translateY(-16px)}}
+@media (prefers-reduced-motion: reduce){
+  #pgBody .lmp *{transition:none!important}
+  .lmp.lit.grow .lmp-flame{animation:lmpFade .15s ease-out both}
+  .lmp.lit.grow .lmp-glow{animation:lmpGlowIn .15s ease-out both}
+  .lmp.lit.grow .lmp-warm{animation:lmpWarm .15s ease-out both}
+  .lmp.blowing .lmp-flame{animation:lmpFadeOut .15s ease-in both}
+  .lmp.blowing .lmp-glow{animation:lmpGlowOut .15s ease-in both}
+  .lmp.blowing .lmp-warm{animation:lmpWarmOut .15s ease-in both}
+  .lmp.blowing .lmp-smoke{animation:none;opacity:0}
+}
+/* the hold button: 52px tall, the bar fills under the label as the hold goes on */
+#pgBody .lmp-hold{position:relative;display:block;width:calc(100% - 32px);max-width:340px;min-height:52px;margin:0 auto 6px;padding:0 16px;overflow:hidden;
+  cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+  font:600 17px/22px var(--display);letter-spacing:.04em;color:#ffe9cc;background:rgba(255,170,80,.12);border:1px solid rgba(255,214,160,.45);border-radius:14px;transition:transform .1s ease-out}
+#pgBody .lmp-hold:active{transform:scale(.97)}
+#pgBody .lmp-hold i{position:absolute;inset:0 auto 0 0;width:0;background:rgba(255,170,80,.4);pointer-events:none}
+#pgBody .lmp-hold span{position:relative}
+#pgBody .lmp-note{margin:4px 16px 24px;text-align:center}
+#pgBody .calmnote{color:var(--label2)}
 .flame{display:block;width:54px;height:54px;margin:0 auto;border-radius:50%;
   background:radial-gradient(circle at 50% 55%,#fff 0 12%,rgba(var(--tint),.9) 35%,rgba(var(--tint),.25) 60%,transparent 72%);animation:flicker 3.2s ease-in-out infinite}
 @keyframes flicker{0%,100%{transform:scale(1);opacity:1}30%{transform:scale(1.06);opacity:.92}55%{transform:scale(.97);opacity:1}80%{transform:scale(1.04);opacity:.95}}
@@ -4868,18 +4920,68 @@ window.systemBack = () => {
   return false;
 };
 
-/* ---------- The Lantern (PRD §5.13) ---------- */
-// In a browser there is no phone ledger, so the prototype keeps its own flag.
-const lanternLocal = { get lit(){ try { return +localStorage.getItem("cheyme.lantern") > Date.now(); } catch { return false; } },
-  light(){ try { localStorage.setItem("cheyme.lantern", Date.now() + 72 * 36e5); } catch {} return 1; },
-  out(){ try { localStorage.removeItem("cheyme.lantern"); } catch {} } };
-let lanternUses = 0;
+/* ---------- The Lantern (PRD §5.13, T09) ----------
+   "I'm not okay" opens this page and lights nothing. Only the hold button lights the Lantern, and it can be
+   lit at most twice in any 30 days (enforced on the phone in ManaLedger.lightLantern). The page, the helplines,
+   breathing and the small steps are always here, even at the limit. */
+const LANTERN_WINDOW = 30 * 864e5;
+// In a browser there is no phone ledger, so the prototype keeps the same rules in localStorage.
+const lanternLocal = {
+  get lit(){ try { return +(localStorage.getItem("cheyme.lantern") || 0) > Date.now(); } catch { return false; } },
+  uses(){ try { return (JSON.parse(localStorage.getItem("cheyme.lanternUses")) || []).filter(t => Date.now() - t < LANTERN_WINDOW); } catch { return []; } },
+  light(){ const u = this.uses(); if (u.length >= 2) return -1;
+    try { localStorage.setItem("cheyme.lantern", Date.now() + 72 * 36e5); localStorage.setItem("cheyme.lanternUses", JSON.stringify([...u, Date.now()])); } catch {}
+    return u.length + 1; },
+  out(){ try { localStorage.removeItem("cheyme.lantern"); } catch {} },
+  status(){ const u = this.uses(), lit = this.lit;
+    let until = 0; try { until = +(localStorage.getItem("cheyme.lantern") || 0); } catch {}
+    return { lit, until: lit ? until : 0, usesIn30d: u.length, nextAllowedAt: u.length >= 2 ? Math.min(...u) + LANTERN_WINDOW : 0 }; } };
+// what the page shows: the phone's ledger in the app, localStorage in a browser
+function lanternState(){
+  try { if (window.System?.lanternStatus) return JSON.parse(System.lanternStatus()); } catch {}
+  return lanternLocal.status();
+}
+const LANTERN_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const lanternWhen = t => { const d = new Date(t), p = n => String(n).padStart(2, "0"); return `${LANTERN_DAYS[d.getDay()]} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const lanternDay = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const lanternStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const LT = { justLit: false, flick: 0, outT: 0 };   // justLit: the flame grows once, right after lighting
+// The lamp: a hanging lantern in inline SVG. Flame = three layers (outer orange, mid gold, white core) in a glow.
+const LAMP_SVG = `<svg viewBox="0 -30 120 200" aria-hidden="true" focusable="false">
+  <defs><radialGradient id="lmpGlow"><stop offset="0" stop-color="#ffb35c" stop-opacity=".85"/><stop offset=".55" stop-color="#ff8a2a" stop-opacity=".25"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient></defs>
+  <path class="lmp-smoke" d="M60 8 C52 -2 68 -12 60 -22 C54 -30 64 -38 60 -46"/>
+  <circle class="lmp-ring" cx="60" cy="4" r="5"/>
+  <path class="lmp-metal" d="M34 26 L60 10 L86 26 Z"/>
+  <circle class="lmp-glow" cx="60" cy="84" r="58" fill="url(#lmpGlow)"/>
+  <rect class="lmp-glass" x="38" y="26" width="44" height="88" rx="4"/>
+  <rect class="lmp-warm" x="38" y="26" width="44" height="88" rx="4"/>
+  <g class="lmp-flame"><g class="lmp-flick">
+    <path fill="#ff8a2a" d="M60 104 C47 95 43 80 50 67 C54 60 57 56 60 48 C63 58 67 64 70 71 C76 81 75 95 60 104Z"/>
+    <path fill="#ffc54a" d="M60 102 C53 96 52 85 56 77 C58 73 59 71 60 66 C63 74 66 79 66 86 C68 94 65 99 60 102Z"/>
+    <path fill="#fff4d6" d="M60 99 C57 96 57 90 59 86 C60 84 60 82 60 80 C62 85 63 89 63 92 C63 96 62 97 60 99Z"/>
+  </g></g>
+  <path class="lmp-wick" d="M60 98 V106"/>
+  <path class="lmp-frame" d="M38 26 V114 M49 26 V114 M60 26 V114 M71 26 V114 M82 26 V114"/>
+  <rect class="lmp-metal" x="38" y="114" width="44" height="6" rx="2"/>
+  <path class="lmp-metal" d="M36 120 H84 L88 128 H32 Z"/>
+  <circle class="lmp-metal" cx="60" cy="134" r="3"/>
+</svg>`;
+// The flame flickers while lit: a random lean and height every 180 to 420 ms. Paused when hidden or still.
+function lanternFlicker(lamp){
+  clearTimeout(LT.flick);
+  if (!lamp?.isConnected || !lamp.classList.contains("lit") || lamp.classList.contains("blowing") || document.hidden || lanternStill()) return;
+  const f = lamp.querySelector(".lmp-flick");
+  f.style.transform = `skewX(${(Math.random() * 4 - 2).toFixed(2)}deg) scaleY(${(0.96 + Math.random() * 0.08).toFixed(3)})`;
+  LT.flick = setTimeout(() => lanternFlicker(lamp), 180 + Math.random() * 240);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) lanternFlicker(document.getElementById("lamp")); });
+// over other apps: support and a route into the app. No lamp and no light button here.
 function lanternHtml(){
-  const lit = mana().lantern || lanternLocal.lit;
+  const s = lanternState(), lit = !!s.lit;
   return `<div class="scroll calmlist">
     <p>${lit ? "The Lantern is lit." : "The Lantern"}</p>
     <p class="dim">Everything is paused: no penalties, no locks, no pop-ups, for up to 3 days or until you put it out. This never counts against you.</p>
-    ${lanternUses >= 3 ? `<p>You've needed the Lantern several times this month. Talking to a doctor or counselor could help.</p>` : ""}
+    ${s.usesIn30d >= 2 ? `<p>You've needed the Lantern several times this month. Talking to a doctor or counselor could help.</p>` : ""}
     <button class="calmlink" data-dial="14416">Call Tele-MANAS 14416<small>Free, 24×7, in many languages. Talk to a trained counsellor.</small></button>
     <button class="calmlink" data-dial="112">Emergency: 112</button>
     <button class="calmlink" id="breathe">Breathe with me for a minute<small>In for 4, hold for 4, out for 4, hold for 4.</small></button>
@@ -4887,19 +4989,26 @@ function lanternHtml(){
     <p class="dim" style="margin-top:.8em">If you can, one small thing:</p>
     <p>· Drink a glass of water</p><p>· Eat something</p><p>· Step outside for a few minutes</p><p>· Message one person you trust</p>
     ${lit ? `<button class="calmlink" id="lanternOut" style="margin-top:1em">Put the Lantern out<small>When you're ready. The System will wait.</small></button>` : ""}
+    <button class="calmlink" id="openAscend" style="margin-top:1em">${lit ? "Open Ascend" : "Open Ascend to light the Lantern"}<small>See the Lantern in the app, with everything on one page.</small></button>
   </div>`;
 }
-/* The Lantern as an app page: the same calm content, in the HIG layout of the other pages. */
-const LT = { done: new Set() };
+// The Lantern as an app page: the lamp and its one action, then the same calm content in the HIG layout.
+const LT_SMALL = ["Drink a glass of water", "Eat something", "Step outside for a few minutes", "Message one person you trust"];
+const LT_DONE = new Set();
 function lanternPageHtml(){
-  const lit = mana().lantern || lanternLocal.lit;
+  const s = lanternState(), lit = !!s.lit, grow = LT.justLit; LT.justLit = false;
+  const atLimit = !lit && s.nextAllowedAt > 0;
   const phone = `<svg viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4-1.9 1.3a11 11 0 0 0 6.5 6.5l1.3-1.9 4 1.4v2.6a2 2 0 0 1-2 2A16.5 16.5 0 0 1 4.6 5.5a2 2 0 0 1 2-2z"/></svg>`;
   const check = on => `<span class="ck ${on ? "on" : ""}"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span>`;
-  const small = ["Drink a glass of water", "Eat something", "Step outside for a few minutes", "Message one person you trust"];
-  return `<div class="lhero glasscard"><span class="flame"></span>
-      <div class="ln">${lit ? "The Lantern is lit" : "The Lantern is out"}</div>
+  const action = lit ? `<button class="plainbtn" id="lanternOut">Put the Lantern out</button><p class="secfoot lmp-note">When you're ready. The System will wait.</p>`
+    : atLimit ? `<p class="secfoot lmp-note calmnote">The Lantern can be lit twice in 30 days. It can be lit again on ${lanternDay(s.nextAllowedAt)}. Everything below is still here for you.</p>`
+    : `<button class="lmp-hold" id="lightBtn" type="button"><span>Hold to light the Lantern</span></button><p class="secfoot lmp-note">Pauses penalties, walls and pop-ups for up to 3 days. You can light it twice in 30 days.</p>`;
+  return `<div class="lhero glasscard">
+      <div class="lmp ${lit ? "lit" : ""} ${lit && grow ? "grow" : ""}" id="lamp" role="img" aria-label="${lit ? "The Lantern is lit" : "The Lantern is out"}">${LAMP_SVG}</div>
+      <div class="ln">${lit ? `The Lantern is lit until ${lanternWhen(s.until)}` : "The Lantern is out"}</div>
       <div class="ls">${lit ? "No penalties, no locks, no pop-ups for up to 3 days, or until you put it out. This never counts against you."
-        : "Welcome back. The System picks up where you left it. Light it again any time from the top corner."}</div></div>
+        : "The System picks up where you left it. It is always here for you."}</div></div>
+    ${action}
     <p class="sechead">Talk to someone</p>
     <div class="group">
       <div class="lrow tap" data-dial="14416"><span class="lic">${phone}</span><div class="lt"><div class="ln">Tele-MANAS 14416</div><div class="ls">Free, 24×7, in many languages</div></div></div>
@@ -4909,24 +5018,53 @@ function lanternPageHtml(){
     <div class="group breathbox" id="breathe"><span class="borb"></span><div class="breath" id="breathT">Tap to breathe with me</div>
       <div class="ls">In for 4, hold for 4, out for 4, hold for 4.</div></div>
     <p class="sechead">If you can, one small thing</p>
-    <div class="group">${small.map((x, i) => `<div class="lrow tap" data-small="${i}">${check(LT.done.has(i))}<div class="lt"><div class="ln">${x}</div></div></div>`).join("")}</div>
-    ${lanternUses >= 3 ? `<p class="secfoot" style="margin-top:-16px">You've needed the Lantern several times this month. Talking to a doctor or counsellor could help.</p>` : ""}
-    ${lit ? `<button class="plainbtn" id="lanternOut">Put the Lantern out</button><p class="secfoot" style="text-align:center;margin-top:-18px">When you're ready. The System will wait.</p>` : ""}`;
+    <div class="group">${LT_SMALL.map((x, i) => `<div class="lrow tap" data-small="${i}">${check(LT_DONE.has(i))}<div class="lt"><div class="ln">${x}</div></div></div>`).join("")}</div>
+    ${s.usesIn30d >= 2 ? `<p class="secfoot" style="margin-top:-16px">You've needed the Lantern several times this month. Talking to a doctor or counsellor could help.</p>` : ""}`;
 }
 function bindLantern(){
-  body.querySelectorAll("[data-small]").forEach(r => r.onclick = () => { const i = +r.dataset.small; LT.done.has(i) ? LT.done.delete(i) : LT.done.add(i); rerender(); });
+  const lamp = $("lamp");
+  body.querySelectorAll("[data-small]").forEach(r => r.onclick = () => { const i = +r.dataset.small; LT_DONE.has(i) ? LT_DONE.delete(i) : LT_DONE.add(i); rerender(); });
   body.querySelectorAll("[data-dial]").forEach(b => b.onclick = () => { if (window.System?.dial) System.dial(b.dataset.dial); else location.href = "tel:" + b.dataset.dial; });
   $("breathe").onclick = () => { const steps = ["Breathe in…", "Hold…", "Breathe out…", "Hold…"]; let i = 0;
     $("breathe").classList.add("breathing");
     const t = () => { const el = $("breathT"); if (!el || cur !== "lantern" || i >= 16) { if (el) { el.textContent = OVERLAY ? "" : "Tap to breathe again"; $("breathe")?.classList.remove("breathing"); } return; }
       el.textContent = steps[i++ % 4]; later(t, 4000); }; t(); };
-  $("lanternOut")?.addEventListener("click", () => { if (window.System?.putOutLantern) System.putOutLantern(); else lanternLocal.out(); rerender(); });
+  $("lanternOut")?.addEventListener("click", putOutLantern);
+  $("openAscend")?.addEventListener("click", () => { fx("click"); window.System?.openLantern ? System.openLantern() : show("lantern"); });
+  // The hold button: holdButton() runs the 1.2 s hold and calls lightLantern() when it completes.
+  // The wick brightens with the hold's progress (the bar's own width, read each frame).
+  const lb = $("lightBtn");
+  if (lb){
+    holdButton(lb, "Hold to light the Lantern", 1200, lightLantern);
+    const bar = lb.querySelector("i"); let raf = 0;
+    const glow = () => { if (!lb.isConnected) return; lamp?.style.setProperty("--hold", (parseFloat(bar.style.width) || 0) / 100); raf = requestAnimationFrame(glow); };
+    const stop = () => { cancelAnimationFrame(raf); lamp?.style.setProperty("--hold", 0); };
+    lb.addEventListener("pointerdown", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(glow); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => lb.addEventListener(ev, stop));
+  }
+  lanternFlicker(lamp);
 }
+// Lighting: the phone (or localStorage) decides. At the limit it refuses, and the page shows the calm line instead.
 function lightLantern(){
+  const r = window.System?.lightLantern ? System.lightLantern() : lanternLocal.light();
+  if (r < 0){ rerender(); return; }
   Engine.markLantern();   // the day is left out of the weekly review (T06b)
-  lanternUses = window.System?.lightLantern ? System.lightLantern() : lanternLocal.light();
-  state.visible ? close(() => show("lantern")) : show("lantern");
+  LT.justLit = true;
+  rerender();
 }
+// Putting it out: the flame leans and blows out, the smoke rises, then the page settles to "out".
+function putOutLantern(){
+  const lamp = $("lamp"), b = $("lanternOut");
+  if (window.System?.putOutLantern) System.putOutLantern(); else lanternLocal.out();
+  if (!lamp){ rerender(); return; }
+  if (b) b.disabled = true;
+  lamp.classList.remove("grow"); lamp.classList.add("blowing");
+  clearTimeout(LT.outT);
+  LT.outT = setTimeout(() => { if (cur === "lantern") rerender(); }, lanternStill() ? 160 : 1040);
+}
+// "I'm not okay" and the overlay route: open the Lantern page, and light nothing.
+function openLantern(){ state.visible ? close(() => show("lantern")) : show("lantern"); }
+window.openLanternPage = openLantern;   // MainActivity calls this when the app is already open
 
 /* ---------- Re-entry (PRD §5.4.3): after 3 missed days, one small objective reopens everything ---------- */
 const reentryTarget = () => Engine.todaysObjectives().slice().sort((a, b) => (a.effortMinutes || 15) - (b.effortMinutes || 15))[0];
@@ -5004,7 +5142,7 @@ document.querySelectorAll(".nav").forEach(b => b.onclick = () => {
 });
 // "I'm not okay": always reachable, from every page and every window (bug fix 2026-11-23: this
 // lost its handler when the app moved onto pages in 98bc364, and nothing reconnected it).
-document.getElementById("lanternBtn").onclick = () => { fx("click"); lightLantern(); };
+document.getElementById("lanternBtn").onclick = () => { fx("click"); openLantern(); };
 const setupDone = () => { try { return localStorage.getItem("cheyme.setup") === "1"; } catch { return false; } };
 
 const OVERLAY = param("overlay") === "1";
@@ -5324,7 +5462,7 @@ if (OVERLAY){
   // permissions; after that it opens on Status, or on the setup if something was revoked.
   document.body.classList.add("app"); document.getElementById("gate").remove();
   A.init(); resize(); requestAnimationFrame(frame);
-  show(!setupDone() ? "firstrun" : setupReady() ? "status" : "setup");
+  show(param("page") === "lantern" ? "lantern" : !setupDone() ? "firstrun" : setupReady() ? "status" : "setup");
   if (setupDone() && setupReady()) questReviewOnOpen();   // the weekly review (T06b), once per game week
 } else {
   document.getElementById("gate").addEventListener("click", e => {
