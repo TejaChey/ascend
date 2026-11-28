@@ -210,7 +210,7 @@ void main(){
   col += vec3(0.9, 0.97, 1.0) * (0.5 * line + sheen);
   col += vec3(0.85, 0.95, 1.0) * spk;
   col += uTop * pow(1.0 - cosv, 2.0) * 0.45;   // a soft glow at the silhouette
-  col = mix(col, vec3(0.0), border);
+  col = mix(col, vec3(1.0), border);
   float a = clamp(0.62 + 0.38 * aLiq + 0.5 * line + 0.4 * spk + 0.3 * pow(1.0 - cosv, 2.0) + border, 0.0, 1.0);
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), a);
 }`;
