@@ -1179,11 +1179,11 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 /* The trail: red lightning that forks like roots behind the pill while it moves. Each bolt is a small SVG of two strokes
    (a wide dim one and a thin bright one, no filters) that only flickers in opacity, so it costs almost nothing. */
 .navtrail{position:absolute;inset:0;pointer-events:none;z-index:0}
-.rootbolt{position:absolute;overflow:hidden;pointer-events:none;animation:rootFlash .5s linear forwards}
+.rootbolt{position:absolute;overflow:hidden;pointer-events:none;animation:rootFlash .3s linear forwards}
 .rootbolt path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.rootbolt .h{stroke:rgba(255,35,65,.42);stroke-width:4.5}
-.rootbolt .c{stroke:#ff6a7e;stroke-width:1.3}
-@keyframes rootFlash{0%{opacity:1}18%{opacity:.25}34%{opacity:1}58%{opacity:.5}100%{opacity:0}}
+.rootbolt .h{stroke:rgba(255,30,60,.4);stroke-width:3}
+.rootbolt .c{stroke:#ff7a8c;stroke-width:1}
+@keyframes rootFlash{0%{opacity:1}25%{opacity:.2}45%{opacity:1}70%{opacity:.45}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.navpill::after{animation:none;opacity:.6}.navpill.bounce{animation:none}.navtrail{display:none}}
 .navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform;
   background:linear-gradient(180deg,rgba(40,140,255,.30),rgba(10,70,170,.10));
@@ -2312,36 +2312,36 @@ function rootPath(w, h, x0, y0, dir){
   const grow = (x, y, base, len, depth) => {
     const pts = [[x, y]]; let a = base, run = 0;
     while (run < len){
-      const step = 5 + Math.random() * 5;
-      a += (base - a) * 0.2 + (Math.random() - 0.5) * 0.95;   // pulled back toward its heading, so it wanders but keeps going
+      const step = 3 + Math.random() * 3;
+      a += (base - a) * 0.2 + (Math.random() - 0.5) * 1.15;   // short, nervous steps: a crackle, not a wander   // pulled back toward its heading, so it wanders but keeps going
       x += Math.cos(a) * step; y += Math.sin(a) * step; run += step;
       if (x < 1 || x > w - 1 || y < 1 || y > h - 1) break;     // stays inside the bar
       pts.push([x, y]);
-      if (depth < 3 && run > 8 && Math.random() < 0.3) grow(x, y, a + (Math.random() < 0.5 ? -1 : 1) * (0.55 + Math.random() * 0.5), (len - run) * 0.7, depth + 1);
+      if (depth < 2 && run > 6 && Math.random() < 0.25) grow(x, y, a + (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.5), (len - run) * 0.6, depth + 1);
     }
     if (pts.length > 1) segs.push(pts);
   };
-  grow(x0, y0, dir < 0 ? Math.PI : 0, 70 + Math.random() * 40, 0);
+  grow(x0, y0, dir < 0 ? Math.PI : 0, 26 + Math.random() * 22, 0);
   return segs.map(pts => "M" + pts.map(q => q[0].toFixed(1) + " " + q[1].toFixed(1)).join("L")).join("");
 }
 let navBoltAt = 0;
 function spawnRootBolt(movingRight){
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const host = document.querySelector(".navtrail"), pill = document.querySelector(".navpill");
-  if (!host || !pill || host.childElementCount >= 10) return;
-  const W = 120, H = pill.offsetHeight, dir = movingRight ? -1 : 1;
+  if (!host || !pill || host.childElementCount >= 16) return;
+  const W = 56, H = pill.offsetHeight, dir = movingRight ? -1 : 1;
   if (!H) return;
-  const d = rootPath(W, H, dir < 0 ? W - 2 : 2, H / 2 + (Math.random() - 0.5) * H * 0.4, dir);
+  const d = rootPath(W, H, dir < 0 ? W - 2 : 2, H / 2 + (Math.random() - 0.5) * H * 0.7, dir);
   if (!d) return;
   const m = pill.style.transform.match(/translate3d\(([-\d.]+)px/), left = m ? +m[1] : 0, wid = parseFloat(pill.style.width) || 0;
-  const edge = movingRight ? left + 10 : left + wid - 10;        // the pill's trailing edge
+  const edge = movingRight ? left + 8 : left + wid - 8;        // the pill's trailing edge
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "rootbolt"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.style.width = W + "px"; svg.style.height = H + "px";
   svg.style.left = (dir < 0 ? edge - (W - 2) : edge - 2) + "px"; svg.style.top = pill.offsetTop + "px";
   for (const c of ["h", "c"]){ const path = document.createElementNS("http://www.w3.org/2000/svg", "path"); path.setAttribute("class", c); path.setAttribute("d", d); svg.appendChild(path); }
   host.appendChild(svg);
-  setTimeout(() => svg.remove(), 520);
+  setTimeout(() => svg.remove(), 320);
 }
 function followNavPill(ms = 520, bounce = false){
   cancelAnimationFrame(navFollowRaf);
@@ -2351,7 +2351,7 @@ function followNavPill(ms = 520, bounce = false){
     if (!t){ navCur = null; applyNavPill(null); return; }
     if (!navCur) navCur = { left: t.left, width: t.width };
     const dx = t.left - navCur.left;
-    if (Math.abs(dx) > 2.5 && now - navBoltAt > 55){ navBoltAt = now; spawnRootBolt(dx > 0); }   // lightning only while the pill travels
+    if (Math.abs(dx) > 2.5 && now - navBoltAt > 38){ navBoltAt = now; spawnRootBolt(dx > 0); }   // lightning only while the pill travels
     navCur.left += dx * 0.2;
     navCur.width += (t.width - navCur.width) * 0.2;
     applyNavPill(navCur);
