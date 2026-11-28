@@ -1621,6 +1621,8 @@ const V = {
   encounter: { label: "Encounter (over app)", title: "ALERT", accent: [255,60,80], sfx: "alarm", overApp: true,
     voice: () => (Gates.DRAIN.find(x => x.app === param("app")) || Gates.DRAIN[0]).feeds, voiceAt: 1500,
     html: encounterHtml,
+    // Over another app, each time the window opens it counts as a monster turned back (the in-app button counts its own).
+    after: () => { if (OVERLAY) Gates.encounter(); },
     buttons: () => { const a = Gates.state.active, b = [["Return to the Gate", () => OVERLAY ? bridge("leave") : show(a ? "dungeon" : "gates")]];
       if (a && Gates.TYPES[a.type].retreat) b.push(["Retreat", doRetreat, { hold: 3000 }]);
       return b; } },

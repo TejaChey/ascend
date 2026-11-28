@@ -176,6 +176,8 @@ class WatcherService : Service(), OverlayController.Listener {
 
         when {
             ledger.sealed() -> { passes.remove(target); showWall(target, label) }
+            // A Gate is on: its Drain apps are sealed for the whole Gate, with no passes. The Gate's encounter says so.
+            ledger.gate() != null -> { passes.remove(target); overlay.show("encounter", mapOf("app" to label), target) }
             pass != null && pass.until > now -> return   // inside the time you chose
             pass != null -> {                            // it ran out while you were elsewhere
                 passes.remove(target)
