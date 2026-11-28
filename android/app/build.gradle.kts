@@ -14,8 +14,8 @@ android {
         applicationId = "app.cheyme.system"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.1-personal"
+        versionCode = 4
+        versionName = "0.2"
     }
 
     // Release signing: your own key, kept outside git. android/keystore.properties (git-ignored) holds
