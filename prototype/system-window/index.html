@@ -4630,7 +4630,7 @@ function shopHtml(){
   return `<div class="shop-gold"><span class="sg-ic sg-gold" aria-hidden="true">${COIN_SVG}</span><b${rolled ? ' class="roll"' : ""}>${s.gold}</b><span>gold</span></div>
     <p class="sechead">For sale</p><div id="shopWarp" class="shopwarp"></div>
     ${group("This week's pledge", pledge)}
-    <p class="secfoot">Gold buys keys, rune stones, looks and titles. It never buys XP, levels, shadows, boss damage or penalty relief.</p>`;
+    <p class="secfoot">Gold buys keys, rune stones, looks, titles, card backgrounds and weapons. Weapons add Gate damage. Gold never buys XP, levels, shadows, boss damage or penalty relief.</p>`;
 }
 /* The Shop's items as cards, in the Hunter's card style: the same Warp Carousel as the Inventory. A tap opens the item's
    sheet, where the buy or wear button is. */
@@ -4642,12 +4642,13 @@ const SHOP_EMBLEM = {   // Lucide icons (ISC), drawn into each sigil's and title
   monarch: ["M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z", "M5 21h14"],
   title: ["M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"],
 };
-const shopCardIds = () => ["key", "rune", "frame-iron", "frame-gold", "frame-monarch", ...Gates.allTitles().map(t => `title:${t.name}`), ...Object.keys(Gates.SHOP.BACKGROUNDS).map(k => `bg-${k}`)];
-const shopOwned = (it, s) => it.kind !== "key" && it.kind !== "rune" && s.owned.includes(it.id);
+const shopCardIds = () => ["key", "rune", "frame-iron", "frame-gold", "frame-monarch", ...Gates.allTitles().map(t => `title:${t.name}`), ...Object.keys(Gates.SHOP.BACKGROUNDS).map(k => `bg-${k}`), ...Object.keys(Gates.SHOP.WEAPONS).sort((a, b) => Gates.SHOP.WEAPONS[a] - Gates.SHOP.WEAPONS[b])];
+const shopOwned = (it, s) => it.kind === "weapon" ? s.inv[it.id] > 0 : it.kind !== "key" && it.kind !== "rune" && s.owned.includes(it.id);
 function shopEffect(id){
   const s = Gates.state, F = Gates.SHOP.FRAMES;
   if (id === "key") return `One extra Gate today, past the daily cap. One a day. You have ${s.inv.key}.`;
   if (id === "rune") return `Swap one Gate trial for another Daily Quest before you start. You have ${s.inv.rune}.`;
+  if (Gates.SHOP.WEAPONS[id]) return `${Gates.ITEM(id).does} Wear it from the bag; one at a time.`;
   const bg = /^bg-(\w+)$/.exec(id);
   if (bg && Gates.SHOP.BACKGROUNDS[bg[1]]) return `A background for your Hunter card. Only you see it.`;
   const f = /^frame-(\w+)$/.exec(id);
@@ -4657,7 +4658,7 @@ function shopEffect(id){
   return "A title under your name.";
 }
 function shopArt(id){
-  if (id === "key" || id === "rune") return itemArt(id);   // the same picture frame as the items in the Inventory
+  if (id === "key" || id === "rune" || Gates.SHOP.WEAPONS[id]) return itemArt(id);   // the same picture frame as the items in the Inventory
   const bg = /^bg-(\w+)$/.exec(id);
   if (bg && Gates.SHOP.BACKGROUNDS[bg[1]]) return `<i class="bgswatch" style="--bg-rgb:${Gates.SHOP.BACKGROUNDS[bg[1]].rgb}"></i>`;
   const f = /^frame-(\w+)$/.exec(id);
@@ -4665,6 +4666,15 @@ function shopArt(id){
   return SHOP_ICON.title;
 }
 /** An emblem as a picture for the card: the icon paths drawn large, in the sigil's own colour. */
+/** A weapon's drawn glyph as a picture for its card, until its wiki picture is in (see the canon art). */
+function shopGlyph(glyph){
+  return new Promise(res => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="240" height="240" fill="none" stroke="rgb(232,186,74)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round">${ITEM_GLYPH[glyph] || ""}</svg>`;
+    const img = new Image();
+    img.onload = () => res(img); img.onerror = () => res(null);
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  });
+}
 /** A background's swatch as a picture for its card: its colour glowing up from the bottom, over the navy. */
 function shopSwatch(rgb){
   return new Promise(res => {
@@ -4690,7 +4700,7 @@ async function shopWarpCards(ids){
     const it = Gates.catalog(id), owned = shopOwned(it, s), worn = !!it.slot && s.equipped[it.slot] === id, why = owned ? "" : shopWhy(id);
     const f = /^frame-(\w+)$/.exec(id);
     const bg = /^bg-(\w+)$/.exec(id);
-    const image = bg ? await shopSwatch(Gates.SHOP.BACKGROUNDS[bg[1]].rgb) : f ? await shopEmblem(f[1], SIGIL_RGB[f[1]]) : it.kind === "title" ? await shopEmblem("title", "196,206,218") : await itemArtFor(id);
+    const image = Gates.SHOP.WEAPONS[id] ? await shopGlyph(it.glyph || Gates.ITEM(id).glyph) : bg ? await shopSwatch(Gates.SHOP.BACKGROUNDS[bg[1]].rgb) : f ? await shopEmblem(f[1], SIGIL_RGB[f[1]]) : it.kind === "title" ? await shopEmblem("title", "196,206,218") : await itemArtFor(id);
     const earned = it.kind !== "title" || Gates.titlesEarned().includes(it.name);
     return { title: it.name, tag: owned ? (worn ? "On" : "Owned") : `${it.price} gold`, footer: shopEffect(id).slice(0, 72),
       image, info: { kind: "shop", id, name: it.name }, frame: "gate", locked: (!owned && !!why) || !earned,
@@ -4712,7 +4722,7 @@ function shopInfoHtml(id){
   const act = owned
     ? `<button type="button" class="item-use" data-wear="${id}">${worn ? "Take off" : "Wear"}</button>`
     : `<button type="button" class="item-use" data-shopbuy="${id}"${why ? " disabled" : ""}>Hold to buy</button>`;
-  const kind = it.kind === "frame" ? "Card frame" : it.kind === "title" ? "Title" : "Item";
+  const kind = it.kind === "frame" ? "Card frame" : it.kind === "title" ? "Title" : it.kind === "background" ? "Card background" : it.kind === "weapon" ? "Weapon" : "Item";
   return infoSheet({
     art: `<div class="ic-frame">${shopArt(id)}</div>`, kind, status, tone, lede: shopEffect(id),
     tiles: [icTile("Price", `${it.price} gold`, true), icTile("Your gold", String(s.gold))],
@@ -4735,7 +4745,8 @@ function buyShop(id){
 }
 function wearShop(id){
   const it = Gates.catalog(id), on = Gates.state.equipped[it.slot] === id;
-  Gates.equip(it.slot, on ? null : id); fx("click"); publishCard(); rerenderShop();
+  if (it.kind === "weapon") Gates.equipWeapon(on ? null : id); else Gates.equip(it.slot, on ? null : id);
+  fx("click"); publishCard(); rerenderShop();
 }
 function rerenderShop(){ if (onShop()) rerender(); }
 /* ---------- items (docs/15 T08): tools and potions that mean something. Earned, held, used; never XP or progress. ---------- */
@@ -4745,6 +4756,7 @@ const ITEM_GLYPH = {
   box: `<path d="M3.5 8.5 12 4l8.5 4.5v7L12 20l-8.5-4.5z"/><path d="M3.5 8.5 12 13l8.5-4.5M12 13v7"/>`,
   rune: `<path d="M12 3l7.5 9L12 21 4.5 12z"/><path d="M12 8v8M9.5 10.5h5"/>`,
   key: `<circle cx="7.5" cy="12" r="3.5"/><path d="M11 12h9.5M17.5 12v3M20.5 12v2.5"/>`,
+  sword: `<path d="M14.5 3.5h6v6L9 21l-6-6z"/><path d="M9 15l-4 4M4 17l3 3"/>`,
   dagger: `<path d="M12 2.5l1.8 11h-3.6z"/><path d="M8.5 13.5h7M12 13.5V21"/>`,
   fang: `<path d="M7 3.5c.8 5 2.6 9.5 5 16.5 2.4-7 4.2-11.5 5-16.5-3 1.1-7 1.1-10 0z"/>`,
   orb: `<circle cx="12" cy="12" r="8.5"/><path d="M7.8 9.5c2.4-2.2 6-2.2 8.4 0M8.6 15c2.2 1.6 4.6 1.6 6.8 0"/>`,

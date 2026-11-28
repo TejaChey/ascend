@@ -54,6 +54,20 @@ const Gates = (() => {
       earn: "After 150 cleared days: defeat Kasaka, the impulse-spending boss.",
       does: "Equipped: +25% Mana from Gates.",
       limits: "One weapon worn at a time" },
+    { id: "fang-rakan", name: "Fang of Rakan", kind: "weapon", glyph: "dagger", hold: 1, uses: null,
+      earn: "Bought in the Shop.", does: "Equipped: +15% Gate damage.", limits: "One weapon worn at a time" },
+    { id: "horn-vulcan", name: "Vulcan's Horn", kind: "weapon", glyph: "fang", hold: 1, uses: null,
+      earn: "Bought in the Shop.", does: "Equipped: +20% Gate damage.", limits: "One weapon worn at a time" },
+    { id: "baruka-dagger", name: "Baruka's Dagger", kind: "weapon", glyph: "dagger", hold: 1, uses: null,
+      earn: "Bought in the Shop.", does: "Equipped: +30% Gate damage.", limits: "One weapon worn at a time" },
+    { id: "demon-daggers", name: "Demon King's Daggers", kind: "weapon", glyph: "dagger", hold: 1, uses: null,
+      earn: "Bought in the Shop.", does: "Equipped: +40% Gate damage.", limits: "One weapon worn at a time" },
+    { id: "demon-longsword", name: "Demon King's Longsword", kind: "weapon", glyph: "sword", hold: 1, uses: null,
+      earn: "Bought in the Shop.", does: "Equipped: +50% Gate damage.", limits: "One weapon worn at a time" },
+    { id: "kamish-wrath", name: "Kamish's Wrath", kind: "weapon", glyph: "dagger", hold: 1, uses: null,
+      earn: "Bought in the Shop.", does: "Equipped: +75% Gate damage.", limits: "One weapon worn at a time" },
+    { id: "nidhogg", name: "The Sword that Gnaws the World Tree Nidhogg", kind: "weapon", glyph: "sword", hold: 1, uses: null,
+      earn: "Bought in the Shop.", does: "Equipped: +100% Gate damage.", limits: "One weapon worn at a time" },
     { id: "orb-avarice", name: "Orb of Avarice", kind: "relic", glyph: "orb", hold: 1, uses: { days: 30, max: 1 },
       earn: "After 150 cleared days: defeat Vulcan, the endless-feed boss.",
       does: "Used: the next 3 cleared Gates give double gold.",
@@ -496,13 +510,15 @@ const Gates = (() => {
     const f = /^frame-(\w+)$/.exec(id); if (f && FRAMES[f[1]]) return { id, kind: "frame", slot: "frame", ...FRAMES[f[1]] };
     const t = /^title:(.+)$/.exec(id); if (t) return { id, kind: "title", slot: "title", name: t[1], price: TITLE_PRICE };
     const b = /^bg-(\w+)$/.exec(id); if (b && BACKGROUNDS[b[1]]) return { id, kind: "background", slot: "background", ...BACKGROUNDS[b[1]] };
+    if (SHOP_WEAPONS[id]) return { id, kind: "weapon", slot: "weapon", name: ITEM(id).name, price: SHOP_WEAPONS[id] };
     return null;
   }
   /** Why a shop item can't be bought right now: "unknown", "limit", "locked" or "gold", or null if it can.
    *  One Dungeon Key per game day; a card item or portal colour once; a frame's step or Level; a title not yet earned. */
   function refusal(id, level = playerLevel(), when = new Date()){
     const it = catalog(id); if (!it) return "unknown";
-    if (it.kind === "key" ? st.keyBuys[dayOf(when)] : (it.kind !== "rune" && st.owned.includes(id))) return "limit";
+    if (it.kind === "weapon" && st.inv[id] > 0) return "limit";
+    if (it.kind === "key" ? st.keyBuys[dayOf(when)] : (it.kind !== "rune" && it.kind !== "weapon" && st.owned.includes(id))) return "limit";
     if (it.kind === "rune" && st.inv.rune >= holdOf("rune")) return "limit";
     if (it.streak && (streakOf().best || 0) < it.streak) return "locked";
     if (it.kind === "title" && !titlesEarned().includes(it.name)) return "locked";
@@ -516,6 +532,7 @@ const Gates = (() => {
     st.gold -= it.price;
     if (it.kind === "key"){ st.inv.key++; st.keyBuys[dayOf(when)] = true; }
     else if (it.kind === "rune") st.inv.rune++;
+    else if (it.kind === "weapon") st.inv[id]++;   // a weapon goes in the bag, to be worn from there
     else st.owned.push(id);
     save(); return { ok: true, price: it.price };
   }
@@ -528,6 +545,9 @@ const Gates = (() => {
     } else if (it.kind === "rune"){
       if (st.inv.rune < 1) return { ok: false, reason: "used" };
       st.inv.rune--;
+    } else if (it.kind === "weapon"){
+      if (st.inv[id] < 1 || st.equipped.weapon === id) return { ok: false, reason: "used" };   // worn: take it off first
+      st.inv[id]--;
     } else {
       if (!st.owned.includes(id)) return { ok: false, reason: "unknown" };
       st.owned = st.owned.filter(x => x !== id);
@@ -611,8 +631,17 @@ const Gates = (() => {
   const ITEM = id => ITEMS.find(i => i.id === id) || null;
   const holdOf = id => ITEM(id)?.hold ?? 0;
   const OVERFLOW_GOLD = 40;                                       // a drop past the hold limit, or a box's full-hold roll
-  const WEAPON_BONUS = { "knight-killer": { dmg: 1.1, mana: 1 }, "venom-fang": { dmg: 1, mana: 1.25 } };
-  const WEAPON_NAME = { "knight-killer": "Knight Killer +10% damage", "venom-fang": "Venom Fang +25% Mana" };
+  /* Weapons sold in the Shop: gold buys Gate damage, at prices that take a long time to save for. */
+  const SHOP_WEAPONS = { "fang-rakan": 4000, "horn-vulcan": 6000, "baruka-dagger": 9000, "demon-daggers": 15000,
+                         "demon-longsword": 20000, "kamish-wrath": 40000, nidhogg: 60000 };
+  const WEAPON_BONUS = { "knight-killer": { dmg: 1.1, mana: 1 }, "venom-fang": { dmg: 1, mana: 1.25 },
+    "fang-rakan": { dmg: 1.15, mana: 1 }, "horn-vulcan": { dmg: 1.2, mana: 1 }, "baruka-dagger": { dmg: 1.3, mana: 1 },
+    "demon-daggers": { dmg: 1.4, mana: 1 }, "demon-longsword": { dmg: 1.5, mana: 1 }, "kamish-wrath": { dmg: 1.75, mana: 1 },
+    nidhogg: { dmg: 2, mana: 1 } };
+  const WEAPON_NAME = { "knight-killer": "Knight Killer +10% damage", "venom-fang": "Venom Fang +25% Mana",
+    "fang-rakan": "Fang of Rakan +15% damage", "horn-vulcan": "Vulcan's Horn +20% damage", "baruka-dagger": "Baruka's Dagger +30% damage",
+    "demon-daggers": "Demon King's Daggers +40% damage", "demon-longsword": "Demon King's Longsword +50% damage",
+    "kamish-wrath": "Kamish's Wrath +75% damage", nidhogg: "Nidhogg +100% damage" };
   /* Consistency gates the loot (docs/15, the "100-150 days" rule): nothing drops until you have 100 cleared days in all,
      and the weapons and the relic wait for 150. Before that a boss still counts as beaten; it just drops nothing. */
   const DROP_DAYS = 100, RARE_DAYS = 150;
@@ -722,7 +751,7 @@ const Gates = (() => {
            checkinState, checkIn, voidedMin, CHECKIN_EVERY, CHECKIN_GRACE,
            setStreak, sigilLive, pledgeOptions, pledgeState, settlePledge, makePledge, pledgeCard, PLEDGE_PER_DAY,
            buy, refusal, unbuy, equip, useKey, useRune, cancelSwap, pendingSwap, eligibleSources, fitting, FIT_HARD, FIT_SAME, FIT_SLACK, catalog, titlesEarned, allTitles,
-           SHOP: { FRAMES, PORTALS, BACKGROUNDS, KEY_PRICE, RUNE_PRICE, TITLE_PRICE, PORTAL_PRICE },
+           SHOP: { FRAMES, PORTALS, BACKGROUNDS, WEAPONS: SHOP_WEAPONS, KEY_PRICE, RUNE_PRICE, TITLE_PRICE, PORTAL_PRICE },
            passesToday, holdMs, issuePass, endPass, reset, KEY,
            ITEMS, ITEM, holdOf, grant, bossItems, onDailyClear, useItem, usesIn, equipWeapon, WEAPON_BONUS, WEAPON_NAME, OVERFLOW_GOLD, bossItems };
 })();
