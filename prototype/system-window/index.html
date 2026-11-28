@@ -1224,6 +1224,7 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 .nav.active svg{filter:drop-shadow(0 0 3px rgba(84,199,243,.4))}
 /* Six tabs on a 360 px phone: the open tab's label needs the room, so the side padding gives up a little (docs/15 T10). */
 @media (max-width:380px){.nav{padding:0 8px}}
+@media (max-width:340px){.nav{padding:0 5px}.dock{gap:2px !important}.nav.active span{margin-left:4px}}   /* 320 px: six tabs and the open name fit inside the rim */
 @media (prefers-contrast:more){body.paged .dock,body.app .dock{border-color:rgba(255,255,255,.5)}}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .chips::-webkit-scrollbar{display:none}
