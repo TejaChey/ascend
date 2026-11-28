@@ -785,6 +785,26 @@ body.firstrun #pgBody{min-height:100vh;min-height:100dvh;display:flex;flex-direc
 #pgBody .fr-stats>div{padding:12px;border:1px solid rgba(var(--fr),.35);background:rgba(var(--fr),.06)}
 #pgBody .fr-stats b{display:block;font:700 30px/34px var(--display);color:#f1e9da;font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(var(--fr),.5)}
 #pgBody .fr-stats span{display:block;margin-top:2px;font:400 14px/18px var(--text);color:rgba(241,233,218,.75)}
+/* Setup buttons: frosted glass with rounded corners. The primary is the Gate red, tinted; the rest are clear glass. */
+#pgBody .fr-go{min-height:52px;padding:0 24px;border:1px solid rgba(255,255,255,.28);border-radius:18px;color:#fff;
+  background:linear-gradient(180deg,rgba(232,23,60,.46),rgba(232,23,60,.22));backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);
+  font:600 17px/22px var(--display);letter-spacing:0;text-shadow:0 1px 6px rgba(0,0,0,.35);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.25),0 8px 24px rgba(232,23,60,.25);
+  transition:transform .15s ease-out,box-shadow .2s ease-out,background .2s ease-out}
+#pgBody .fr-go:active{transform:scale(.97)}
+#pgBody .fr-go:disabled{opacity:.4;box-shadow:none;cursor:default}
+#pgBody .fr-back{min-height:52px;padding:0 20px;border:1px solid rgba(255,255,255,.18);border-radius:18px;color:#f1e9da;
+  background:rgba(255,255,255,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font:500 17px/22px var(--display);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2);transition:transform .15s ease-out,background .2s ease-out}
+#pgBody .fr-back:active{transform:scale(.97);background:rgba(255,255,255,.14)}
+#pgBody .fr-amt button{width:52px;height:52px;border:1px solid rgba(255,255,255,.2);border-radius:16px;color:#f1e9da;
+  background:rgba(255,255,255,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2);transition:transform .15s ease-out}
+#pgBody .fr-amt button:active{transform:scale(.94)}
+#pgBody .fr-row{border:1px solid rgba(255,255,255,.14);border-radius:18px;background:rgba(255,255,255,.06);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:transform .15s ease-out,background .2s ease-out}
+#pgBody button.fr-row:active{transform:scale(.98);background:rgba(255,255,255,.12)}
+#pgBody .fr-field{border:1px solid rgba(255,255,255,.2);border-radius:16px;background:rgba(255,255,255,.07);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+#pgBody .fr-range{accent-color:#e8173c}
 @media (prefers-reduced-motion:reduce){#pgBody .fr.enter{animation:none}}
 
 /* Performance (Android WebView): blur is the costliest thing a frame can do, so only the tab bar keeps it. Cards and
