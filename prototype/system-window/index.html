@@ -1409,9 +1409,9 @@ body.overlay{background:transparent;--dock-h:0px}
 body.overlay .dock,body.overlay #appbg{display:none}
 body.overlay #stage{inset:0}
 /* Over another app (the companion pill), a long window such as the Lantern page fits the screen and scrolls inside. */
-body.overlay #win .panel{display:flex;flex-direction:column;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
-body.overlay #win .panel>.body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-body.overlay #win .panel>.hdr,body.overlay #win .panel>.actions{flex:none}
+body.overlay.lanternpage #win .panel{display:flex;flex-direction:column;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
+body.overlay.lanternpage #win .panel>.body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body.overlay.lanternpage #win .panel>.hdr,body.overlay.lanternpage #win .panel>.actions{flex:none}
 @media (prefers-reduced-motion:reduce){#win.on{animation:none;opacity:1}}
 @keyframes sysFade{from{opacity:0}to{opacity:1}}
 /* ---------- T13: the Gate style (ornate red). Near-black ground with crimson smoke, a rounded red frame, chevron
@@ -5437,9 +5437,14 @@ const buildLabel = () => ({ personal: "Personal", friends: "Friends" })[window.C
 /* Start over: removes this phone's progress. Keeps the name, the AI key, the setup flag and the demo's own keys. */
 function startOver(){
   const KEEP = ["cheyme.ai.v1", "cheyme.profile.v1", "cheyme.setup", "cheyme.demo."];
+  // From here nothing saves the old progress again: the page and the phone's services would otherwise write it back.
+  window.CHEYME_RESETTING = true;
+  const setItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) { if (window.CHEYME_RESETTING && String(k).startsWith("cheyme.")) return; return setItem.call(this, k, v); };
   try { Object.keys(localStorage).filter(k => k.startsWith("cheyme.") && !KEEP.some(p => k === p || k.startsWith(p))).forEach(k => localStorage.removeItem(k)); } catch {}
-  try { window.System?.startOver?.(); } catch {}   // the phone app closes here, so no service writes the old state back
-  location.reload();
+  sMsg = "[Starting over…]"; rerender();
+  // Give the browser time to write the removals to disk, then close the app; it opens fresh the next time.
+  setTimeout(() => { try { window.System?.startOver?.(); } catch {} location.reload(); }, 1500);
 }
 function settingsHtml(){
   const c = AI.config, p = AI.PRESETS[c.provider];
