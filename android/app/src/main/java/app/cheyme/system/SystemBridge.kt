@@ -64,6 +64,21 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
     @JavascriptInterface fun putOutLantern() = ledger.putOutLantern()
     /** JSON: lit, until, usesIn30d, nextAllowedAt (0 = allowed now). A string, because a bridge can't return an object. */
     @JavascriptInterface fun lanternStatus(): String = ledger.lanternStatus().toString()
+
+    /** The app's version name, for the Settings About row. */
+    @JavascriptInterface fun appInfo(): String {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        return org.json.JSONObject().put("version", info.versionName ?: "").toString()
+    }
+
+    /**
+     * "Start over on this phone": clears the Mana ledger and Lantern history, then closes the app, so no service
+     * (the watcher keeps its own copy in memory) writes the old state back. The Guild, permissions and the AI key stay.
+     */
+    @JavascriptInterface fun startOver() {
+        context.getSharedPreferences("mana", Context.MODE_PRIVATE).edit().clear().commit()
+        android.os.Process.killProcess(android.os.Process.myPid())
+    }
     /** Over other apps: open Ascend on the Lantern page. Nothing is lit here. */
     @JavascriptInterface fun openLantern() {
         onOpen()

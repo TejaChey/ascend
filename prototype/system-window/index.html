@@ -5208,6 +5208,17 @@ const setGroup = rows => `<div class="set-group">${rows.join("")}</div>`;
 const setSec = (title, body, foot = "") => `<section class="set-sec">${title ? `<p class="sechead">${title}</p>` : ""}${body}${foot ? `<p class="set-foot">${foot}</p>` : ""}</section>`;
 const swt = (on, attrs, label) => `<button type="button" class="set-sw${on ? " on" : ""}" role="switch" aria-checked="${on ? "true" : "false"}" aria-label="${esc(label)}" ${attrs}><i></i></button>`;
 const setChip = (on, attrs, label) => `<button type="button" class="set-chip${on ? " on" : ""}" ${attrs} aria-pressed="${on ? "true" : "false"}">${label}</button>`;
+const lanternUsedText = () => { const ls = lanternState(); return `${(ls.litHours / 24).toFixed(1).replace(/\.0$/, "")} of 6 days used`; };
+const appInfo = () => { try { return JSON.parse(window.System?.appInfo?.() || "{}"); } catch { return {}; } };
+const appVersionText = () => appInfo().version || "Browser preview";
+const buildLabel = () => ({ personal: "Personal", friends: "Friends" })[window.CHEYME_FLAVOR] || "Browser";
+/* Start over: removes this phone's progress. Keeps the name, the AI key, the setup flag and the demo's own keys. */
+function startOver(){
+  const KEEP = ["cheyme.ai.v1", "cheyme.profile.v1", "cheyme.setup", "cheyme.demo."];
+  try { Object.keys(localStorage).filter(k => k.startsWith("cheyme.") && !KEEP.some(p => k === p || k.startsWith(p))).forEach(k => localStorage.removeItem(k)); } catch {}
+  try { window.System?.startOver?.(); } catch {}   // the phone app closes here, so no service writes the old state back
+  location.reload();
+}
 function settingsHtml(){
   const c = AI.config, p = AI.PRESETS[c.provider];
   const arrival = window.System?.arrival;
@@ -5235,7 +5246,7 @@ function settingsHtml(){
       setRow("Pill", segc([[System.companionOn(), 'data-comp="1"', "On"], [!System.companionOn(), 'data-comp="0"', "Off"]]))
     ]), "[The small pill that stays on screen: pass timer, Mana, Daily Quest. Drag it anywhere; tap for the Daily Quest.]") : "",
     window.Guild ? guildSettingsHtml() : "",
-    setSec("Feedback", setGroup([
+    setSec("Sound and touch", setGroup([
       setRow("Sound", swt(A.on, 'data-t="sound"', "Sound")),
       setRow("Vibration", swt(H.on, 'data-t="vib"', "Vibration"))
     ])),
@@ -5243,6 +5254,16 @@ function settingsHtml(){
       `<button type="button" class="set-row tap" id="sExp"><span class="set-l set-blue">Export</span></button>`,
       `<label class="set-row tap"><span class="set-l set-blue">Import</span><input type="file" id="sImp" accept="application/json,.json" hidden></label>`
     ]), "Quests, food, Gates and settings live only on this device. Export saves them as a file you own. The API key is never included."),
+    setSec("Lantern", setGroup([
+      setTap("sLantern", "This month", lanternUsedText())
+    ]), "[Six days of the Lantern in any 30. Putting it out gives back the hours you didn't use.]"),
+    setSec("Start over", setGroup([
+      `<div class="set-row"><button type="button" class="set-act danger" id="sReset">Start over on this phone</button></div>`
+    ]), "[Erases your quests, Gates, items, Mana and Lantern history on this phone, then closes Ascend. Your name, AI key, Guild and permissions stay. Export first to keep a copy.]"),
+    setSec("About", setGroup([
+      setRow("Version", `<span class="set-v">${esc(appVersionText())}</span>`),
+      setRow("Build", `<span class="set-v">${esc(buildLabel())}</span>`)
+    ])),
     window.Setup ? setSec("The System's sight", setGroup([setTap("sSetup", "Permissions"), setTap("sDiag", "Send a diagnostic log")]),
       "Shares the permission state and a log of what the System did on this phone, so a problem can be found. The log can name apps you use.") : "",
   ];
@@ -5269,11 +5290,7 @@ function guildSettingsHtml(){
       "[Pin up to 3 on your Hunter Card. Nothing pinned shows your first three.]") : "")
   + setSec("Rest day", setGroup([`<div class="set-chips">${days.map(d => setChip(rest.includes(d), `data-rest="${d}"`, label(d))).join("")}</div>`]),
       "[One a week, chosen ahead. It isn't counted on the board and isn't a miss.]")
-  + (st.registered ? accountHtml(st) : "")
-  + setSec("Guild server", setGroup([
-      `<div class="set-field-row"><input class="set-field" id="gServer" value="${esc(st.server)}" autocomplete="off" aria-label="Guild server"></div>`,
-      st.registered ? `<button type="button" class="set-row tap" id="gDelete"><span class="set-l set-red">Delete my Guild profile</span></button>` : ""
-    ].filter(Boolean)), `[${st.online ? "Online" : "Offline"} · last synced ${ago(st.lastSync)}${st.lastError ? " · " + esc(st.lastError) : ""}]`);
+  + (st.registered ? accountHtml(st) : "");
 }
 function bindGuildSettings(){
   if (!window.Guild) return;
@@ -5292,7 +5309,6 @@ function bindGuildSettings(){
     const ok = (st.restDays || []).includes(d) ? Guild.cancelRest(d) : Guild.declareRest(d);
     sMsg = ok ? "" : "[One rest day per week (Monday to Sunday). Take the other one back first.]"; rerender(); });
   $("gShowRec")?.addEventListener("click", () => { const el = $("gRecCode"); el.textContent = Guild.recoveryCode(); el.style.display = ""; });
-  $("gServer")?.addEventListener("change", e => { Guild.setServer(e.target.value.trim()); });
   $("gLogout")?.addEventListener("click", ev => { const el = ev.currentTarget;
     if (el.dataset.sure !== "1") { el.dataset.sure = "1"; el.textContent = "Tap again to sign out"; return; }
     fx("click"); const err = Guild.logout();
@@ -5319,6 +5335,10 @@ function bindSettings(){
   $("sForget")?.addEventListener("click", () => { AI.forget(); sMsg = "[Key removed from this device.]"; fx("check"); rerender(); });
   body.querySelectorAll("[data-t]").forEach(el => el.onclick = () => { if (el.dataset.t === "sound") A.on = !A.on; else H.on = !H.on; fx("click"); rerender(); });
   $("sSetup")?.addEventListener("click", () => { fx("click"); close(() => show("setup")); });
+  $("sLantern")?.addEventListener("click", () => { fx("click"); close(() => show("lantern")); });
+  $("sReset")?.addEventListener("click", ev => { const el = ev.currentTarget;
+    if (el.dataset.sure !== "1") { el.dataset.sure = "1"; el.textContent = "Tap again to erase"; return; }
+    fx("click"); startOver(); });
   $("sDiag")?.addEventListener("click", () => { fx("click"); Setup.shareLog(); });
   $("sExp").onclick = exportData;
   $("sImp").onchange = e => e.target.files[0] && importData(e.target.files[0]);
