@@ -1,4 +1,4 @@
-/* Mana crystal (T11): today's Mana as a liquid-glass crystal, drawn by one raymarched WebGL fragment shader.
+/* Mana crystal (T11): today's Mana as a faceted, glowing blue gem, drawn by one raymarched WebGL fragment shader.
    No libraries. The SVG manaCrystal() in index.html stays in the markup and stays visible whenever WebGL or the
    shader is unavailable, so the fallback needs no code here.
 
@@ -16,11 +16,13 @@
   const SPIN_S = 24;                  // seconds per turn
   const FILL_MS = 600;                // a ratio change eases the fill over 600 ms
   const FRAME_MS = 1000 / 30;         // 30 fps cap
+  const PLANE_N = 18;                 // 6 upper facets, 6 lower facets, 6 girdle facets
   const reducedMotion = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const clampTilt = v => Math.max(-TILT_MAX, Math.min(TILT_MAX, v));
   const clamp01 = v => Math.min(1, Math.max(0, Number(v) || 0));
 
-  // Crystal geometry (the shader uses the same numbers): a hexagonal bipyramid, flats at R, tips at ±H.
+  // Crystal geometry: the gem is the inside of 18 planes (an uneven cut, so no two facets match). The fill
+  // level uses the same extent as a bipyramid with flats at R and tips at ±H, which is close to this shape.
   const R = 0.42, H = 0.85;
   const TONES = {
     normal: { top: [89, 230, 255], deep: [20, 110, 255] },
@@ -49,6 +51,23 @@
     return LEVEL[i] * (1 - f) + LEVEL[i + 1] * f;
   };
 
+  // The gem's planes, each as (normal.x, normal.y, normal.z, offset). Fixed numbers: the same gem every time.
+  const hashJ = n => { const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };
+  const PLANES = (() => {
+    const out = new Float32Array(PLANE_N * 4);
+    for (let i = 0; i < PLANE_N; i++) {
+      let th, ph, d;
+      // Upper and lower facets share one tilt and depth, so each ring meets at a sharp tip; only the azimuths
+      // are uneven. The girdle facets lean a little, which gives the gem its belly.
+      if (i < 6) { th = i * TAU / 6 + 0.26 + 0.25 * (hashJ(i) - 0.5); ph = 0.70; d = 0.56; }                               // upper facets
+      else if (i < 12) { const j = i - 6; th = j * TAU / 6 + 0.52 + 0.25 * (hashJ(i) - 0.5); ph = -0.62; d = 0.50; }        // lower facets
+      else { const j = i - 12; th = j * TAU / 6 + 0.1 * hashJ(i); ph = 0.3 * (hashJ(i + 7) - 0.5); d = 0.40 + 0.03 * hashJ(i); }  // girdle
+      const cp = Math.cos(ph);
+      out.set([Math.cos(th) * cp, Math.sin(ph), Math.sin(th) * cp, d], i * 4);
+    }
+    return out;
+  })();
+
   const VERT = `attribute vec2 aP;
 void main(){ gl_Position = vec4(aP, 0.0, 1.0); }`;
 
@@ -64,36 +83,43 @@ uniform vec2 uTilt;
 uniform float uLevel;
 uniform vec3 uTop;
 uniform vec3 uDeep;
+uniform vec4 uPlanes[${PLANE_N}];
 
-const float R = 0.42;
-const float H = 0.85;
-const float K = 0.4941176;      // R / H
 const float CRYS = 0.1396263;   // the crystal stands 8 degrees off upright
-const vec3 BOX = vec3(0.5, 0.86, 0.5);
+const vec3 BOX = vec3(0.52, 0.95, 0.52);
 
 vec3 rotZ(vec3 v, float a){
   float c = cos(a), s = sin(a);
   return vec3(c * v.x - s * v.y, s * v.x + c * v.y, v.z);
 }
 
-// Hexagonal bipyramid: six faces, each through an apex and one edge of the hexagon at y = 0.
-float bip(vec3 p){
-  float yk = abs(p.y) * K;
-  float d1 = abs(0.8660254 * p.x + 0.5 * p.z) + yk - R;
-  float d2 = abs(p.z) + yk - R;
-  float d3 = abs(-0.8660254 * p.x + 0.5 * p.z) + yk - R;
-  return max(max(d1, d2), d3) * inversesqrt(1.0 + K * K);
+float hash1(float n){ return fract(sin(n * 12.9898 + 78.233) * 43758.5453); }
+
+// The gem's signed distance (the largest plane distance). m2 is the second largest, which is near 0 only on an
+// edge, and id is the plane that is nearest, so each facet can get its own shade.
+float gem(vec3 p, out float m2, out float id){
+  float m1 = -1e9;
+  m2 = -1e9;
+  id = 0.0;
+  for (int i = 0; i < ${PLANE_N}; i++){
+    vec4 P = uPlanes[i];
+    float v = dot(p, P.xyz) - P.w;
+    if (v > m1){ m2 = m1; m1 = v; id = float(i); }
+    else if (v > m2){ m2 = v; }
+  }
+  return m1;
 }
+float gemD(vec3 p){ float a, b; return gem(p, a, b); }
 
 vec3 gradN(vec3 p){
   const float e = 0.0015;
   vec3 a = vec3(1.0, -1.0, -1.0), b = vec3(-1.0, -1.0, 1.0), c = vec3(-1.0, 1.0, -1.0), d = vec3(1.0, 1.0, 1.0);
-  return normalize(a * bip(p + a * e) + b * bip(p + b * e) + c * bip(p + c * e) + d * bip(p + d * e));
+  return normalize(a * gemD(p + a * e) + b * gemD(p + b * e) + c * gemD(p + c * e) + d * gemD(p + d * e));
 }
 
 float trace(vec3 ro, vec3 rd, float t, float tEnd){
   for (int i = 0; i < 64; i++){
-    float d = bip(ro + rd * t);
+    float d = gemD(ro + rd * t);
     if (d < 0.0015) return t;
     t += d * 0.85;
     if (t > tEnd) break;
@@ -105,19 +131,11 @@ float trace(vec3 ro, vec3 rd, float t, float tEnd){
 float exitDist(vec3 p, vec3 rd){
   float t = 0.01;
   for (int i = 0; i < 24; i++){
-    float d = bip(p + rd * t);
+    float d = gemD(p + rd * t);
     if (d > -0.003) return t;
     t += max(-d, 0.006);
   }
   return t;
-}
-
-// The three face distances (before the max), used to find the edges where two faces meet.
-vec3 faceD(vec3 p){
-  float yk = abs(p.y) * K;
-  return vec3(abs(0.8660254 * p.x + 0.5 * p.z) + yk - R,
-              abs(p.z) + yk - R,
-              abs(-0.8660254 * p.x + 0.5 * p.z) + yk - R) * inversesqrt(1.0 + K * K);
 }
 
 void main(){
@@ -142,8 +160,13 @@ void main(){
   vec3 p1 = ro + rd * t1;
   vec3 n1 = gradN(p1);
   float cosv = clamp(dot(-rd, n1), 0.0, 1.0);
+  float m2, id;
+  gem(p1, m2, id);
+  // Thin dark line on every edge where two facets meet.
+  float border = 1.0 - smoothstep(0.0, 0.014, -m2);
+  float facetB = 0.55 + 0.45 * hash1(id);   // each facet has its own brightness
 
-  // The liquid surface: a plane whose normal is the phone's tilt, in the crystal's frame.
+  // The liquid's surface: a plane whose normal is the phone's tilt, in the crystal's frame.
   float ca = cos(uTilt.x), sa = sin(uTilt.x), cb = cos(uTilt.y), sb = sin(uTilt.y);
   vec3 nl = rotZ(vec3(-sa, ca * cb, ca * sb), -CRYS);
   float wv = 0.017 * (sin(p1.x * 9.0 + uTime * 1.3) + sin(p1.z * 7.0 - uTime * 0.9));
@@ -162,10 +185,6 @@ void main(){
   float aLiq = liq ? 1.0 - exp(-Lq * 2.6) : 0.0;
   vec3 liqCol = mix(uTop, uDeep, smoothstep(0.05, 0.75, Lq)) * 1.7;   // glowing inside
 
-  // The meniscus where the level meets the glass, and a sheen where the path crosses the surface.
-  float line = exp(-s0 * s0 / 0.0006) * 0.9;
-  float sheen = crossing ? 0.3 : 0.0;
-
   // Specks drifting in the liquid.
   float spk = 0.0;
   for (int i = 0; i < 7; i++){
@@ -178,21 +197,21 @@ void main(){
     spk += exp(-dd * dd / 0.0005) * 0.9;
   }
 
-  // Facets read as brightness steps. No reflections.
-  vec3 ll = rotZ(normalize(vec3(-0.45, 0.75, 0.55)), -CRYS);
-  float facet = 0.78 + 0.35 * max(dot(n1, ll), 0.0);
+  // The meniscus where the level meets the glass, and a sheen where the path crosses the surface.
+  float line = exp(-s0 * s0 / 0.0006) * 0.9;
+  float sheen = crossing ? 0.3 : 0.0;
 
-  vec3 col = mix(vec3(0.02, 0.05, 0.10), liqCol, aLiq);
-  col += vec3(0.9, 0.97, 1.0) * (line + sheen);
+  // The body: facets lit from one side, so the gem reads even when the liquid is low.
+  vec3 ll = rotZ(normalize(vec3(-0.45, 0.75, 0.55)), -CRYS);
+  float lit = 0.35 + 0.65 * max(dot(n1, ll), 0.0);
+  vec3 body = mix(uDeep * 0.6, uTop, clamp(facetB * lit * 0.75, 0.0, 1.0));
+
+  vec3 col = mix(body, liqCol, aLiq);
+  col += vec3(0.9, 0.97, 1.0) * (0.5 * line + sheen);
   col += vec3(0.85, 0.95, 1.0) * spk;
-  col *= facet;
-  // Thin black line along every edge where two faces meet.
-  vec3 fd = faceD(p1);
-  float mx = max(fd.x, max(fd.y, fd.z)), mn = min(fd.x, min(fd.y, fd.z));
-  float sec = fd.x + fd.y + fd.z - mx - mn;
-  float border = 1.0 - smoothstep(0.0, 0.014, -sec);
+  col += uTop * pow(1.0 - cosv, 2.0) * 0.45;   // a soft glow at the silhouette
   col = mix(col, vec3(0.0), border);
-  float a = clamp(0.16 + 0.82 * aLiq + 0.5 * line + 0.4 * spk + border, 0.0, 1.0);
+  float a = clamp(0.62 + 0.38 * aLiq + 0.5 * line + 0.4 * spk + 0.3 * pow(1.0 - cosv, 2.0) + border, 0.0, 1.0);
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), a);
 }`;
 
@@ -233,7 +252,8 @@ void main(){
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
       const u = {};
-      for (const n of ["uRes", "uTime", "uSpin", "uTilt", "uLevel", "uTop", "uDeep"]) u[n] = gl.getUniformLocation(prog, n);
+      for (const n of ["uRes", "uTime", "uSpin", "uTilt", "uLevel", "uTop", "uDeep", "uPlanes"]) u[n] = gl.getUniformLocation(prog, n);
+      gl.uniform4fv(u.uPlanes, PLANES);   // the gem's planes never change
       canvas.addEventListener("webglcontextlost", e => {
         e.preventDefault();
         R_.dead = true; R_.gl = null;
