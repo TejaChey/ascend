@@ -1203,7 +1203,7 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 .relic .lip{fill:none;stroke:rgba(206,214,226,.12);stroke-width:.8}
 .relic .notch{fill:none;stroke:rgba(150,124,84,.55);stroke-width:2.6;stroke-dasharray:1.4 11}
 .relic .stud{fill:#8A7553;stroke:#02050A;stroke-width:.8}
-.relic .lit{fill:none;stroke:rgba(84,199,243,.55);stroke-width:1.4;opacity:0}
+.relic .lit{fill:none;stroke:rgba(110,210,248,.85);stroke-width:1.5;opacity:0}
 .relic .run{fill:none;stroke:#9BE3FF;stroke-width:1.8;stroke-linecap:round;opacity:0}
 .navpulse{position:absolute;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;pointer-events:none;opacity:0;
   background:radial-gradient(closest-side,rgba(84,199,243,0) 58%,rgba(120,215,250,.55) 70%,rgba(84,199,243,0) 82%)}
@@ -2391,14 +2391,19 @@ function relicAwaken(){
     run(p, [{ strokeDashoffset: at(0), opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: .9, offset: .7 }, { strokeDashoffset: at(half), opacity: 0 }],
       { duration: 520, delay: 40, easing: "cubic-bezier(.3,.6,.25,1)", fill: "both" });
   }
-  run(relic.svg.querySelector(".lit"), [{ opacity: 0 }, { opacity: .55, offset: .35 }, { opacity: 0 }], { duration: 560, delay: 60, easing: "ease-out" });
+  // the groove lights progressively: a lit stretch opens outward from the chosen tab, keeping pace with the traces, then fades
+  const lit = relic.svg.querySelector(".lit"), L = relic.len;
+  run(lit, [{ strokeDasharray: `0px ${L}px`, strokeDashoffset: `${-s0}px`, opacity: .75, easing: "cubic-bezier(.25,.5,.35,1)" },
+            { strokeDasharray: `${L}px 0px`, strokeDashoffset: `${-(s0 - L / 2)}px`, opacity: .55, offset: .75, easing: "ease-out" },
+            { strokeDasharray: `${L}px 0px`, strokeDashoffset: `${-(s0 - L / 2)}px`, opacity: 0 }],
+      { duration: 560, delay: 40 });
   // C: a ring of mana from the chosen icon, and the icon lifts a little
   const pulse = document.createElement("i"); pulse.className = "navpulse";
   pulse.style.left = (iconMid - ar.left) + "px";
   act.appendChild(pulse);
   run(pulse, [{ transform: "scale(.45)", opacity: .9 }, { transform: "scale(1.45)", opacity: 0 }], { duration: 400, delay: 90, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" })
     .finished.then(() => pulse.remove(), () => pulse.remove());
-  if (svgIcon) run(svgIcon, [{ transform: "translateY(0) scale(1)" }, { transform: "translateY(-2px) scale(1.1)", offset: .55 }, { transform: "translateY(0) scale(1)" }], { duration: 300, delay: 60, easing: "ease-out" });
+  if (svgIcon) run(svgIcon, [{ transform: "translateY(0) scale(1)" }, { transform: "translateY(-2px) scale(1.1)", offset: .5 }, { transform: "translateY(0) scale(1)" }], { duration: 180, delay: 60, easing: "ease-out" });
 }
 function syncNavActive(key){
   const tab = TAB(key), prev = document.querySelector(".nav.active")?.dataset.k;
