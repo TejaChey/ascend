@@ -148,10 +148,6 @@ body.paged #page{display:block}
 @keyframes drift{from{transform:scale(1.02)}to{transform:scale(1.08) translate3d(-1%,-.6%,0)}}
 #page .shade{position:absolute;inset:0;
   background:linear-gradient(180deg,rgba(5,7,13,.25) 0%,rgba(5,7,13,.5) 28%,rgba(5,7,13,.82) 62%,rgba(5,7,13,.95) 100%)}
-#pgThunder{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;--tc:10,132,255}
-#pgThunder .bgbolt{position:absolute;overflow:visible;fill:none;stroke:rgb(var(--tc));stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
-  filter:drop-shadow(0 0 6px rgba(var(--tc),.85));animation:boltFlash .46s linear forwards}
-@media (prefers-reduced-motion:reduce){#pgThunder{display:none}}
 /* T14: the smoke behind every section. Two drifting layers and a grain, drawn once (initSmoke) and moved with
    transform only. The tint is --smoke on #page (set in showPage). No filter, no backdrop-filter, no canvas per frame. */
 #page{--smoke:10,132,255}
@@ -1177,18 +1173,13 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
   background:radial-gradient(closest-side,rgba(10,132,255,.34),rgba(10,132,255,0));animation:navaura 3.2s ease-in-out infinite}
 @keyframes navaura{0%,100%{opacity:.55}50%{opacity:1}}
 .navpill .bolt{position:absolute;overflow:visible;fill:none;stroke:#eaf8ff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;
-  filter:drop-shadow(0 0 2px #5ab4ff) drop-shadow(0 0 6px rgba(130,90,255,.8));animation:boltFlash .32s linear forwards;pointer-events:none}
+  animation:boltFlash .32s linear forwards;pointer-events:none}
 @keyframes boltFlash{0%{opacity:1}20%{opacity:.2}40%{opacity:1}60%{opacity:.5}80%{opacity:1}100%{opacity:0}}
 
 .navpill.bounce{animation:navbounce .5s var(--ease)}
-@keyframes navbounce{0%{transform:scale(1,1)}25%{transform:scale(1.05,.95)}50%{transform:scale(.98,1.03)}75%{transform:scale(1.01,.99)}100%{transform:scale(1,1)}}
-.navtrail{position:absolute;inset:0;pointer-events:none;z-index:0}
-.navghost{position:absolute;top:4px;bottom:4px;border-radius:999px;pointer-events:none;
-  background:radial-gradient(closest-side,rgba(180,130,255,.55),rgba(140,90,255,.18) 62%,rgba(140,90,255,0));
-  box-shadow:0 0 14px 2px rgba(150,100,255,.5);animation:navghost .8s ease-out forwards}
-@keyframes navghost{0%{opacity:.85;transform:scale(1,1)}100%{opacity:0;transform:scale(1.18,.86)}}
-@media (prefers-reduced-motion:reduce){.navpill::after{animation:none;opacity:.6}.navpill.bounce{animation:none}.navtrail{display:none}}
-.navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;
+@keyframes navbounce{0%{scale:1 1}25%{scale:1.05 .95}50%{scale:.98 1.03}75%{scale:1.01 .99}100%{scale:1 1}}   /* the scale property, so the pill keeps its translate */
+@media (prefers-reduced-motion:reduce){.navpill::after{animation:none;opacity:.6}.navpill.bounce{animation:none}}
+.navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform;
   background:linear-gradient(180deg,rgba(40,140,255,.30),rgba(10,70,170,.10));
   box-shadow:inset 0 1px 1px rgba(170,220,255,.5),inset 0 0 0 1px rgba(90,170,255,.3),0 0 18px -4px rgba(10,132,255,.7)}
 .navpill::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.1px;
@@ -1428,7 +1419,6 @@ body.overlay.lanternpage #win .panel>.hdr,body.overlay.lanternpage #win .panel>.
 /* the page: ground, smoke, frame (the rest of the page keeps its own rules, scoped by the class) */
 body.gatepage{--label:#f1e9da;--label2:rgba(241,233,218,.74);--label3:rgba(241,233,218,.46);--sep:rgba(232,23,60,.34);--material:rgba(0,0,0,.62)}
 body.gatepage #pgBg{background-image:none!important;background-color:#0b0203}
-body.gatepage #pgThunder{display:none}
 body.gatepage #page .shade{background:linear-gradient(180deg,rgba(11,2,3,.55) 0%,rgba(11,2,3,.8) 60%,rgba(11,2,3,.96) 100%)}
 body.gatepage #page .shade::after{content:"";position:absolute;left:0;right:0;bottom:-6%;height:62%;pointer-events:none;
   background:radial-gradient(60% 70% at 30% 100%,rgba(122,15,32,.85),rgba(122,15,32,0) 70%),
@@ -1606,7 +1596,7 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 
 <!-- The app's own screens: a matte painting behind glass cards. System windows appear over this. -->
 <div id="page" aria-live="polite">
-  <div class="bg" id="pgBg"></div><div class="shade"></div><div id="pgThunder" aria-hidden="true"></div>
+  <div class="bg" id="pgBg"></div><div class="shade"></div>
   <div class="smk smk-a" aria-hidden="true"></div><div class="smk smk-b" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div>
   <div id="navTitle"></div>
   <main class="pg" id="pgScroll">
@@ -1634,7 +1624,6 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 
 <!-- Doc 14 D1: Today · Quests · Gates · Guild · Hunter (Codex and Settings move inside Hunter). -->
 <nav class="dock" aria-label="The System">
-  <span class="navtrail" aria-hidden="true"></span>
   <span class="navpill" aria-hidden="true"></span>
     <button class="nav" data-k="status"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M13.5 6.5l-3 5.5h3l-2 5.5"/></svg><span>System</span></button>
   <button class="nav" data-k="forge"><svg viewBox="0 0 24 24"><path d="M14.5 3.5l6 6-2.5 2.5-6-6z"/><path d="M12.5 5.5L5 13c-1 1-1 3 0 4l2 2c1 1 3 1 4 0l7.5-7.5"/><path d="M4 20l2.5-2.5"/></svg><span>Forge</span></button>
@@ -2247,23 +2236,12 @@ function applyNavPill(c){
   if (!pill) return;
   if (!c){ pill.style.opacity = "0"; return; }
   pill.style.opacity = "1";
-  pill.style.left = c.left + "px";
+  pill.style.transform = `translate3d(${c.left.toFixed(2)}px,0,0)`;   // a transform moves on the compositor: no layout, no repaint of the bar
   pill.style.width = c.width + "px";
 }
 function placeNavPill(){
   navCur = navTarget();
   applyNavPill(navCur);
-}
-function emitNavTrail(){
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const pill = document.querySelector(".navpill"), host = document.querySelector(".navtrail");
-  if (!pill || !host || pill.style.opacity === "0") return;
-  const g = document.createElement("i");
-  g.className = "navghost";
-  g.style.left = pill.style.left;
-  g.style.width = pill.style.width;
-  host.appendChild(g);
-  setTimeout(() => g.remove(), 820);
 }
 /* One flashing bolt: a jagged line in a box of bw by bh. The nav pill and the screen both draw with it. */
 function makeThunderBolt(bw, bh, minLen, spanLen){
@@ -2353,29 +2331,6 @@ function initSmoke(){
 }
 initSmoke();
 document.addEventListener("visibilitychange", applySmokePause);
-/* The screen: the same bolts, larger and less often, in the colour of the section being shown. */
-function setPageThunderColor(key){
-  const layer = document.getElementById("pgThunder");
-  if (!layer) return;
-  const colour = { status: GCOL.blue, forge: GCOL.gold, gates: GCOL.violet, guild: GCOL.green, hunter: GCOL.cyan }[TAB(key)];
-  layer.style.setProperty("--tc", colour || GCOL.blue);
-}
-function spawnBgThunder(){
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden) return;
-  const layer = document.getElementById("pgThunder");
-  if (!layer || layer.childElementCount >= 3 || !layer.clientWidth) return;
-  const bw = 170, bh = 116, svg = makeThunderBolt(bw, bh, 70, 90);
-  svg.setAttribute("class", "bgbolt");
-  svg.style.left = (Math.random() * (layer.clientWidth - bw)) + "px";
-  svg.style.top = (Math.random() * (layer.clientHeight - bh)) + "px";
-  layer.appendChild(svg);
-  setTimeout(() => svg.remove(), 470);
-}
-function bgThunderTick(){
-  spawnBgThunder();
-  setTimeout(bgThunderTick, 300 + Math.random() * 450);
-}
-bgThunderTick();
 function bouncePill(){
   const pill = document.querySelector(".navpill");
   if (!pill) return;
@@ -2388,11 +2343,9 @@ function followNavPill(ms = 520, bounce = false){
     const t = navTarget();
     if (!t){ navCur = null; applyNavPill(null); return; }
     if (!navCur) navCur = { left: t.left, width: t.width };
-    const before = navCur.left;
     navCur.left += (t.left - navCur.left) * 0.2;
     navCur.width += (t.width - navCur.width) * 0.2;
     applyNavPill(navCur);
-    if (Math.abs(navCur.left - before) > 0.6) emitNavTrail();
     if (now - t0 < ms){ navFollowRaf = requestAnimationFrame(step); return; }
     navCur = { left: t.left, width: t.width };
     applyNavPill(navCur);
@@ -2459,7 +2412,6 @@ function showPage(key, keep = false){
   document.body.classList.toggle("gatepage", key === "gates" || key === "shop");   // T13: the ornate red Gate style
   document.body.classList.toggle("statuspage", TAB(key) === "status" || key === "lantern");   // the System's own HUD texture, not a flat navy
   syncNavActive(key);
-  setPageThunderColor(key);
   setSmoke(key); smokeIdle = false; applySmokePause();
   setAccent(val(v.accent)); portalRgb = null;
   // Today drops the manhwa painting backdrop for the plain Ink tone behind it (the liquid-glass pass):
