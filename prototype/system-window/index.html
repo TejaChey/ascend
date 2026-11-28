@@ -474,6 +474,12 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .mc-breathe{animation:mcBreathe 3.6s ease-in-out infinite}
 #pgBody .mc-level{animation:mcSet .9s var(--ease) both}
 #pgBody .manacard.low .manacard-crystal{opacity:.5}
+/* The WebGL crystal (mana-crystal.js) fills a 140×200 host; without WebGL the host stays the SVG's size. */
+#pgBody .mana-crystal-host{position:relative;flex:none;width:100px;height:92px;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#pgBody .mana-crystal-host.mc-on{width:140px;height:200px}
+#pgBody .mana-crystal-host.mc-on>svg{display:none}
+#pgBody .mana-crystal-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#pgBody .manacard.low .mana-crystal-host.mc-on{opacity:.5}
 @keyframes mcSet{from{transform:translateY(var(--from))}to{transform:translateY(var(--to))}}
 @keyframes mcSheen{0%{transform:translateX(-30px)}60%,100%{transform:translateX(90px)}}
 @keyframes mcTwinkle{0%,100%{opacity:.7}50%{opacity:1}}
@@ -1549,6 +1555,7 @@ body.gatepage #pgBody .shop-buy:disabled{background:#000;color:rgba(241,233,218,
 <script src="ai.js"></script>
 <script src="gates.js"></script>
 <script src="warp-carousel.js"></script>
+<script src="mana-crystal.js"></script>
 <script src="canon/skin.js" onerror="0"></script>
 <script>
 /* =========================================================
@@ -3296,7 +3303,7 @@ function todayManaBar(tip){
   const sub = tip || (m.lantern ? "The Lantern is lit, nothing is spending" : m.penalty ? "Penalty Zone, clear the Daily Quest to unseal" : `of ${m.allowance} today`);
   return `<div class="glasscard manacard ${m.penalty || pct <= 20 ? "low" : ""}">
     <div class="manacard-body">
-      ${manaCrystal(ratio)}
+      <div class="mana-crystal-host" data-mana-crystal data-ratio="${ratio}" data-tone="${m.penalty || pct <= 20 ? "low" : "normal"}">${manaCrystal(ratio)}</div>
       <div class="manacard-text">
         <span class="manacard-val">${m.crystals}<small>/ ${m.allowance}</small></span>
         <span class="manacard-label">Mana</span>
