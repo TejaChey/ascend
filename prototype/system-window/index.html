@@ -1170,51 +1170,35 @@ body.speaking #page .smk{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){#page .bg{animation:none}#pgBody,.pghead{animation:none !important}}
 @media (prefers-contrast:more){#pgBody .f,#pgBody .gcard,#pgBody>.scroll{border:1px solid rgba(255,255,255,.35)}}
 
-/* The tab bar: a relic. An obsidian capsule (#080D16) in an aged-silver rim with a thin lit edge; a groove is carved just
-   inside the rim (drawn by relicLayout, an SVG over the bar) with bronze notches along it and a small angular stud at each
-   end. It does not glow at rest. When the tab changes it awakens once (relicAwaken): the pill presses and glides, cyan runs
-   both ways through the groove from the chosen tab, a ring of mana pulses from its icon, and everything settles back. */
-body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 2 * var(--m));
-  bottom:calc(10px + env(safe-area-inset-bottom));height:64px;padding:0 6px;
-  border-radius:999px;background:linear-gradient(180deg,rgba(22,34,54,.62),rgba(6,10,18,.74));
-  border:1.5px solid #80613B;box-shadow:inset 0 0 0 1px rgba(217,183,121,.16),inset 0 1px 0 rgba(217,183,121,.22),inset 0 -2px 6px rgba(0,0,0,.7),0 12px 30px rgba(0,0,0,.5);z-index:6}
-.dock{flex-direction:row !important;justify-content:center;align-items:center;gap:4px !important}
-.relic{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}
-.relic .cut{fill:none;stroke:#02050A;stroke-width:1.8}
-.relic .lip{fill:none;stroke:rgba(217,183,121,.34);stroke-width:.8}
-.relic .notch{fill:none;stroke:#80613B;stroke-width:2.6;stroke-dasharray:1.4 11}
-.relic .stud{fill:#B88B4E;stroke:#02050A;stroke-width:.8}
-.relic .flo{fill:none;stroke:#B88B4E;stroke-width:1.1;stroke-linecap:round;opacity:.9}   /* the engraved corner scrolls */
-.relic .lit{fill:none;stroke:#D9B779;stroke-width:1.5;opacity:0}
-.relic .run{fill:none;stroke:#9BE3FF;stroke-width:1.8;stroke-linecap:round;opacity:0}
-.navpulse{position:absolute;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;pointer-events:none;opacity:0;
-  background:radial-gradient(closest-side,rgba(84,199,243,0) 58%,rgba(120,215,250,.55) 70%,rgba(84,199,243,0) 82%)}
-.navpill{opacity:0}
-.navpill::after{display:none}
-@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){body.paged .dock,body.app .dock{-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}}
-@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){body.paged .dock,body.app .dock{background:#080D16}}
-/* the medallion is glass too: a specular sheen over its upper half */
-.navpill::before{content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 48%)}
-/* desktop: a soft light that follows the pointer along the dock (moved by transform only) */
-.dock-shine{position:absolute;left:0;top:2px;bottom:2px;width:120px;border-radius:999px;pointer-events:none;z-index:0;opacity:0;transition:opacity .25s ease;
-  background:radial-gradient(60px 38px at 60px 35%,rgba(210,238,255,.18),rgba(210,238,255,0) 70%)}
-/* Selection: a short press-and-release on the pill (the scale property, so it keeps its translate). */
-@media (prefers-reduced-motion:reduce){.relic .run,.relic .lit,.navpulse{display:none}}
-.navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform;transform-origin:0 50%;
-  /* the active medallion: a recessed blue-black well with a cyan core, held by a fine bronze outline */
-  background:radial-gradient(closest-side,rgba(84,199,243,.5),rgba(84,199,243,.14) 48%,rgba(84,199,243,0) 76%),linear-gradient(180deg,#0E1828,#05090F);
-  box-shadow:inset 0 0 0 1px #80613B,inset 0 2px 5px rgba(0,0,0,.75),inset 0 -1px 0 rgba(217,183,121,.25)}
-.nav{position:relative;z-index:1;flex:0 0 auto;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0;min-height:56px;padding:0 9px;background:none;border:0;cursor:pointer;
-  color:#8795A8;font:600 12px/16px var(--sys);letter-spacing:.01em}
-.nav svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;
-  transform-origin:50% 100%;transition:transform .2s cubic-bezier(.3,1.3,.5,1)}   /* the dock magnifies from the bottom edge */
-.nav span{display:inline-block;max-width:0;margin-left:0;overflow:hidden;white-space:nowrap;opacity:0;transition:opacity .2s ease}
-.nav.active span{max-width:96px;margin-left:6px;opacity:1}
-.nav.active{color:#E4F5FF}
-.nav.active svg{filter:drop-shadow(0 0 3px rgba(84,199,243,.4));transform:translateY(-1px)}
-/* Six tabs on a 360 px phone: the open tab's label needs the room, so the side padding gives up a little (docs/15 T10). */
-@media (max-width:380px){.nav{padding:0 6px}}   /* seven tabs: the open one's name needs the room */
-@media (max-width:340px){.nav{padding:0 4px}.dock{gap:2px !important}.nav.active span{margin-left:4px}}   /* 320 px: six tabs and the open name fit inside the rim */
+/* The tab bar: a black capsule with seven equal tabs. The open tab sits under a raised glass lens, a little taller and wider
+   than its tab so it stands proud of the bar above and below; its icon turns white and lifts, and its name shows beneath.
+   A phone has no hover, so nothing reacts to a pointer passing over the bar. When the tab changes the lens glides
+   (compositor only), squeezes once as it lands, and a faint ring pulses from the icon. */
+body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:min(calc(100% - 2 * var(--m)),400px);max-width:none;
+  bottom:calc(12px + env(safe-area-inset-bottom));height:64px;padding:0 8px;box-sizing:border-box;
+  border-radius:999px;background:#0A0A0C;border:1px solid rgba(255,255,255,.07);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 14px 30px rgba(0,0,0,.6);z-index:6}
+.dock{flex-direction:row !important;justify-content:space-between;align-items:center;gap:0 !important}
+.navpill{position:absolute;top:-6px;bottom:-6px;left:0;width:0;border-radius:26px;pointer-events:none;will-change:transform;transform-origin:0 50%;opacity:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.06) 46%,rgba(255,255,255,.03) 70%,rgba(255,255,255,.10));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.16),inset 0 8px 14px -8px rgba(255,255,255,.22),0 10px 22px rgba(0,0,0,.55)}
+.navpill::before{content:"";position:absolute;left:12%;right:12%;top:3px;height:42%;border-radius:20px 20px 40% 40%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,0))}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.navpill{-webkit-backdrop-filter:blur(6px) saturate(1.6);backdrop-filter:blur(6px) saturate(1.6)}}
+.navpulse{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(closest-side,rgba(255,255,255,0) 58%,rgba(255,255,255,.35) 70%,rgba(255,255,255,0) 82%)}
+@media (prefers-reduced-motion:reduce){.navpulse{display:none}}
+.nav{position:relative;z-index:1;flex:1 1 0;min-width:0;height:64px;padding:0;display:grid;place-items:center;background:none;border:0;cursor:pointer;
+  color:#8E8E93;font:500 10px/12px var(--sys);letter-spacing:.01em;-webkit-tap-highlight-color:transparent}
+.nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;
+  transition:transform .32s cubic-bezier(.34,1.56,.64,1)}
+.nav span{position:absolute;left:-4px;right:-4px;bottom:9px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:clip;opacity:0;transform:translateY(4px);
+  transition:opacity .2s ease,transform .25s ease}
+.nav.active{color:#FFFFFF}
+.nav.active svg{transform:translateY(-7px)}
+.nav.active span{opacity:1;transform:none}
+@media (max-width:340px){.nav span{font-size:9px;left:-6px;right:-6px}}
+@media (prefers-reduced-motion:reduce){.nav svg,.nav span{transition:none}}
 @media (prefers-contrast:more){body.paged .dock,body.app .dock{border-color:rgba(255,255,255,.5)}}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .chips::-webkit-scrollbar{display:none}
@@ -1597,140 +1581,120 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 #pgBody .form b{font:600 13px/16px var(--display)}
 #pgBody .invite{letter-spacing:.14em}
 /* ============ Fuel ============
-   The energy ledger, macros, the Burn Gate and the meal log, in the dossier's materials. */
-#pgBody .fuel{display:grid;gap:14px;padding-bottom:8px}
-/* Glass. Every panel is layered: a translucent navy body, a specular sheen across its top-left (::before), and a reflective rim
-   that is brightest on the lit edge and fades round the panel (::after, a masked gradient). Depth comes from a soft shadow
-   below and an inner highlight above. Real backdrop blur is used only on the energy panel (and the small dock): blur over the
-   moving smoke on every panel is what used to cost frames. Without backdrop-filter the panels stay readable (solid enough). */
-#pgBody .fuel section{position:relative;isolation:isolate;display:block;width:100%;box-sizing:border-box;padding:14px 16px;border-radius:16px;color:inherit;text-align:left;font:inherit;
-  background:linear-gradient(180deg,rgba(26,40,62,.72),rgba(12,20,34,.80));border:1px solid rgba(150,180,220,.10);
-  box-shadow:0 16px 34px -18px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.3)}
-#pgBody .fuel section::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,0) 36%),radial-gradient(110% 70% at 0% 0%,rgba(110,180,255,.09),transparent 62%)}
-#pgBody .fuel section::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
-  background:linear-gradient(145deg,rgba(255,255,255,.30),rgba(255,255,255,.05) 32%,rgba(255,255,255,0) 58%,rgba(140,200,255,.16));
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-/* primary glass: the energy panel is deeper and brighter, and blurs what is behind it where it can */
-#pgBody .fuel .fu-led{background:linear-gradient(180deg,rgba(38,60,96,.58),rgba(14,24,42,.66));box-shadow:0 22px 44px -20px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.35)}
-#pgBody .fuel .fu-led::before{background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,0) 40%),radial-gradient(120% 80% at 0% 0%,rgba(120,195,255,.14),transparent 60%)}
-@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){#pgBody .fuel .fu-led{-webkit-backdrop-filter:blur(12px) saturate(1.35);backdrop-filter:blur(12px) saturate(1.35)}}
-@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){#pgBody .fuel .fu-led{background:linear-gradient(180deg,#1E3050,#0E182A)}}
-/* secondary glass: the log and today's meals are quieter */
-#pgBody .fuel .fu-log,#pgBody .fuel .fu-today{background:linear-gradient(180deg,rgba(20,32,50,.62),rgba(11,18,31,.72))}
-#pgBody .fuel .fu-log::before,#pgBody .fuel .fu-today::before{background:linear-gradient(135deg,rgba(255,255,255,.05),rgba(255,255,255,0) 30%)}
-/* a hint of colour in the glass for what the panel holds */
-#pgBody .fuel .fu-hyd::before{background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,0) 36%),radial-gradient(100% 90% at 100% 100%,rgba(84,199,243,.12),transparent 60%)}
-#pgBody .fuel .fu-sug{padding:12px 16px}
-#pgBody .fuel .fu-sug.over::before{background:linear-gradient(135deg,rgba(255,255,255,.06),rgba(255,255,255,0) 36%),radial-gradient(100% 120% at 100% 0%,rgba(194,97,90,.18),transparent 60%)}
-#pgBody .fu-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-#pgBody .fu-cap{display:block;font:400 13px/18px var(--sys);color:#8592A6}
-#pgBody .fu-big{display:block;font:600 34px/40px var(--display);font-variant-numeric:tabular-nums;color:#F1F5FA}
-#pgBody .fu-big small{font:400 15px/20px var(--sys);color:#7F8BA0}
-#pgBody .fu-big.plus{color:#D9B779}#pgBody .fu-big.minus{color:#54C7F3}
-#pgBody .fu-state{flex:none;padding:4px 10px;border-radius:999px;font:500 12px/16px var(--sys);color:#A4ACBC;background:#162235}
-#pgBody .fu-state.ok{color:#8FD0A6;background:rgba(98,176,128,.14)}#pgBody .fu-state.off{color:#D9B779;background:rgba(217,183,121,.12)}
-#pgBody .fu-ebar{position:relative;height:14px;margin:14px 0 8px;border-radius:7px;background:#1B2A3F}
-#pgBody .fu-ebar .eat{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,#2E7FA6,#54C7F3)}
-#pgBody .fu-ebar .mk{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px}
-#pgBody .fu-ebar .mk.burn{background:#F1F5FA}#pgBody .fu-ebar .mk.goal{background:#D9B779}
-#pgBody .fu-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font:400 13px/18px var(--sys);color:#8592A6}
-#pgBody .fu-legend b{font-weight:600;color:#F1F5FA;font-variant-numeric:tabular-nums}
-#pgBody .fu-legend .dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:2px;vertical-align:0}
-#pgBody .dot.eat{background:#54C7F3}#pgBody .dot.burn{background:#F1F5FA}#pgBody .dot.goal{background:#D9B779}
-#pgBody .fu-rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
-#pgBody .fu-ring{display:grid;justify-items:center;gap:6px}
-#pgBody .fu-ring .fu-rv{position:relative;width:84px;height:84px;border-radius:50%;display:grid;place-content:center;justify-items:center;text-align:center;
-  background:radial-gradient(closest-side,#111B2A 76%,transparent 77% 100%),conic-gradient(var(--c) calc(var(--p) * 1%),#1B2A3F 0)}
-#pgBody .fu-rv b{font:600 20px/22px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums}
-#pgBody .fu-rv small{font:400 11px/14px var(--sys);color:#7F8BA0}
-#pgBody .fu-ring>span{font:500 13px/18px var(--sys);color:#A4ACBC}
-#pgBody .fu-wt{flex:1;min-width:0}
-#pgBody .fu-wt>span{display:block;font:500 14px/20px var(--sys);color:#A4ACBC}
-#pgBody .fu-wt b{font:600 15px/20px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums}
-#pgBody .fu-src{display:block;font:400 12px/16px var(--sys);color:#7FCDEB}
-#pgBody .fu-glasses{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
-#pgBody .fu-glasses i{width:16px;height:22px;border-radius:2px 2px 5px 5px;border:1.5px solid #3A4B63;background:linear-gradient(#0000 0 0) bottom/100% 0 no-repeat}
-#pgBody .fu-glasses i.on{border-color:#54C7F3;background:linear-gradient(#54C7F3,#2E7FA6) bottom/100% 72% no-repeat}
-@media (max-width:340px){#pgBody .fu-ring .fu-rv{width:72px;height:72px}#pgBody .fu-big{font-size:28px;line-height:34px}}
-#pgBody .fu-burn{margin:6px 0 0;font:400 13px/18px var(--sys);color:#7F8BA0}
-#pgBody .fu-burn small{display:block;color:#5F6B80;overflow-wrap:anywhere}
-#pgBody .fu-mac{display:grid;gap:12px}
-#pgBody .fu-bl{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-#pgBody .fu-bl span{font:500 14px/20px var(--sys);color:#A4ACBC}
-#pgBody .fu-bl b{font:600 15px/20px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums;white-space:nowrap}
-#pgBody .fu-bl small,#pgBody .fu-water small{font:400 13px/18px var(--sys);color:#7F8BA0}
-#pgBody .fu-track{height:6px;margin-top:6px;border-radius:3px;background:rgba(255,255,255,.06);box-shadow:inset 0 1px 2px rgba(0,0,0,.45);overflow:hidden}
-#pgBody .fu-track i{display:block;height:100%;border-radius:3px;background:#54C7F3}
-#pgBody .fu-bar.done .fu-track i{background:#8FD0A6}#pgBody .fu-bar.over .fu-track i{background:#C2615A}#pgBody .fu-bar.over .fu-bl b{color:#D58A82}
-#pgBody .fu-water{display:flex;align-items:center;gap:8px}
-#pgBody .fu-water span{flex:1;font:500 14px/20px var(--sys);color:#A4ACBC}
-#pgBody .fu-water b{font:600 15px/20px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums}
-#pgBody .fu-mini{all:unset;box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02));border:1px solid rgba(160,190,230,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);color:#F1F5FA;font:500 20px/1 var(--sys);cursor:pointer}
-#pgBody .fu-mini:active{transform:scale(.95)}
-#pgBody .fu-goalrow{display:flex;gap:10px;align-items:stretch}
-#pgBody .fu-seg{position:relative;flex:1;display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(5,10,18,.5);border:1px solid rgba(160,190,230,.12);box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
-#pgBody .fu-segpill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px - (var(--n) - 1) * 4px) / var(--n));border-radius:10px;pointer-events:none;
-  transform:translateX(calc(var(--i) * (100% + 4px)));transition:transform .3s cubic-bezier(.3,1.35,.5,1);
-  background:linear-gradient(180deg,rgba(120,200,250,.28),rgba(84,199,243,.10));box-shadow:inset 0 1px 0 rgba(220,245,255,.4),inset 0 0 0 1px rgba(84,199,243,.4),0 4px 12px -4px rgba(0,0,0,.6)}
+   A calorie counter's Today screen: a day switcher, the calories eaten under a flame with what is left of the goal and a
+   progress bar, three macro tiles, a list of rows (BMI, burn, balance, sugar, water), and two big actions. Solid near-black
+   cards with hairlines: the colour lives only in the flame, the bar, the tile icons and the two buttons. */
+#pgBody .fuel{display:grid;gap:12px;padding-bottom:8px}
+#pgBody .fuel section{position:relative;display:block;width:100%;box-sizing:border-box;padding:16px;border-radius:20px;color:inherit;text-align:left;font:inherit;
+  background:#111114;border:1px solid rgba(255,255,255,.06)}
+#pgBody .fu-day{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:280px;margin:0 auto;padding:4px;box-sizing:border-box;border-radius:999px;background:#111114;border:1px solid rgba(255,255,255,.06)}
+#pgBody .fu-day b{font:600 16px/20px var(--sys);color:#F5F5F7}
+#pgBody .fu-arw{all:unset;box-sizing:border-box;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#1C1C20;color:#F5F5F7;cursor:pointer}
+#pgBody .fu-arw svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#pgBody .fu-arw:disabled{opacity:.3;cursor:default}
+#pgBody .fu-arw:not(:disabled):active{transform:scale(.92)}
+#pgBody .fu-hero{display:grid;justify-items:center;text-align:center;padding:24px 20px 20px}
+#pgBody .fu-flame{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 50% 30%,rgba(255,138,61,.28),rgba(255,94,58,.08) 70%)}
+#pgBody .fu-flame svg{width:30px;height:30px;fill:url(#fuFlameG)}
+#pgBody .fu-kcal{display:block;margin-top:10px;font:600 44px/48px var(--display);letter-spacing:-.02em;color:#F5F5F7;font-variant-numeric:tabular-nums}
+#pgBody .fu-kcal small{font:500 18px/24px var(--sys);letter-spacing:0;color:#8E8E93;margin-left:2px}
+#pgBody .fu-left{margin:4px 0 0;font:400 15px/20px var(--sys);color:#8E8E93}
+#pgBody .fu-left b{font-weight:600;color:#F5F5F7;font-variant-numeric:tabular-nums}
+#pgBody .fu-left.over b{color:#FF6B57}
+#pgBody .fu-prog{position:relative;width:100%;height:12px;margin:28px 0 8px;border-radius:6px;background:#1E1E22}
+#pgBody .fu-prog>i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#FFB547,#FF7A3D 60%,#FF4F3A)}
+#pgBody .fu-knob{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#F5F5F7;box-shadow:0 0 0 4px #111114,0 2px 6px rgba(0,0,0,.5)}
+#pgBody .fu-knob em{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);padding:2px 8px;border-radius:8px;background:#26262B;font:600 12px/16px var(--sys);font-style:normal;color:#F5F5F7;white-space:nowrap;font-variant-numeric:tabular-nums}
+#pgBody .fu-knob em.l{left:-4px;transform:none}#pgBody .fu-knob em.r{left:auto;right:-4px;transform:none}
+#pgBody .fu-scale{display:flex;justify-content:space-between;width:100%;font:400 12px/16px var(--sys);color:#6E6E73;font-variant-numeric:tabular-nums}
+#pgBody .fu-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#pgBody .fu-tile{padding:14px 12px;border-radius:18px;background:#111114;border:1px solid rgba(255,255,255,.06);min-width:0}
+#pgBody .fu-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:rgba(var(--c),.16);color:rgb(var(--c))}
+#pgBody .fu-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#pgBody .fu-tile b{display:block;margin-top:12px;font:600 20px/24px var(--display);color:#F5F5F7;font-variant-numeric:tabular-nums}
+#pgBody .fu-tile b small{font:500 13px/16px var(--sys);color:#8E8E93}
+#pgBody .fu-tl{margin:0;font:400 13px/18px var(--sys);color:#8E8E93}
+#pgBody .fu-tile .fu-track{height:4px;margin-top:10px}
+#pgBody .fu-tile .fu-track i{background:rgb(var(--c))}
+#pgBody .fu-list{padding:4px 16px}
+#pgBody .fu-li{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)}
+#pgBody .fu-li:first-child{border-top:0}
+button.fu-li{cursor:pointer}button.fu-li:active{opacity:.7}
+#pgBody .fu-li .fu-ic{flex:none}
+#pgBody .fu-lt{flex:1;min-width:0}
+#pgBody .fu-lt>span{display:block;font:500 15px/20px var(--sys);color:#F5F5F7}
+#pgBody .fu-lt>small{display:block;font:400 12px/16px var(--sys);color:#6E6E73;overflow-wrap:anywhere}
+#pgBody .fu-lv{flex:none;display:flex;align-items:center;gap:8px;font:600 16px/20px var(--display);color:#F5F5F7;font-variant-numeric:tabular-nums;text-align:right}
+#pgBody .fu-lv small{font:400 13px/18px var(--sys);color:#8E8E93}
+#pgBody .fu-lv.over{color:#FF6B57}
+#pgBody .fu-pill{padding:3px 10px;border-radius:999px;font:500 12px/16px var(--sys);color:#C7C7CC;background:#1E1E22}
+#pgBody .fu-pill.ok{color:#5BD17E;background:rgba(52,199,89,.14)}#pgBody .fu-pill.warn{color:#FFB547;background:rgba(255,181,71,.13)}#pgBody .fu-pill.bad{color:#FF6B57;background:rgba(255,107,87,.14)}
+#pgBody .fu-chev{width:16px;height:16px;fill:none;stroke:#48484A;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#pgBody .fu-mini{all:unset;box-sizing:border-box;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#1C1C20;color:#F5F5F7;font:500 20px/1 var(--sys);cursor:pointer}
+#pgBody .fu-mini:active{transform:scale(.92)}
+#pgBody .fu-cta{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#pgBody .fu-add{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:18px;font:600 16px/20px var(--sys);color:#fff;cursor:pointer;transition:transform .12s ease-out}
+#pgBody .fu-add svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#pgBody .fu-add.food{background:#2F6BFF}#pgBody .fu-add.ex{background:#2FB457}
+#pgBody .fu-add:active{transform:scale(.97)}
+#pgBody .fu-past{margin:0;text-align:center;font:400 13px/18px var(--sys);color:#8E8E93}
+#pgBody .fu-goalrow{display:flex}
+#pgBody .fu-seg{position:relative;flex:1;display:flex;gap:4px;padding:4px;border-radius:16px;background:#111114;border:1px solid rgba(255,255,255,.06)}
+#pgBody .fu-segpill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px - (var(--n) - 1) * 4px) / var(--n));border-radius:12px;pointer-events:none;
+  transform:translateX(calc(var(--i) * (100% + 4px)));transition:transform .3s cubic-bezier(.3,1.35,.5,1);background:#26262B;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 #pgBody .fu-seg.moving .fu-segpill{animation:segSquish .3s ease-out}
-@keyframes segSquish{40%{scale:1.08 .9}100%{scale:1 1}}   /* a liquid stretch as it flows */
-#pgBody .fu-seg button{position:relative;z-index:1}
+@keyframes segSquish{40%{scale:1.08 .9}100%{scale:1 1}}
 @media (prefers-reduced-motion:reduce){#pgBody .fu-segpill{transition:none}#pgBody .fu-seg.moving .fu-segpill{animation:none}}
-#pgBody .fu-seg button{all:unset;box-sizing:border-box;flex:1;min-height:44px;display:grid;place-items:center;align-content:center;border-radius:9px;color:#A4ACBC;font:500 14px/18px var(--sys);cursor:pointer;text-align:center}
-#pgBody .fu-seg button small{display:block;font:400 11px/14px var(--sys);color:#5F6B80}
-#pgBody .fu-seg button.on{color:#F1F5FA}
-#pgBody .fu-seg button.on small{color:#7FCDEB}
-#pgBody .fu-seg button:focus-visible{outline:2px solid #54C7F3;outline-offset:1px}
-#pgBody .fu-bmi{all:unset;box-sizing:border-box;flex:none;min-width:84px;padding:6px 12px;display:grid;align-content:center;border-radius:14px;background:linear-gradient(180deg,rgba(30,46,72,.7),rgba(12,20,34,.8));border:1px solid rgba(160,190,230,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.1);cursor:pointer}
-#pgBody .fu-bmi span{font:400 11px/14px var(--sys);color:#7F8BA0}
-#pgBody .fu-bmi b{font:600 18px/22px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums}
-#pgBody .fu-bmi small{font:400 11px/14px var(--sys);color:#A4ACBC}
-#pgBody .fu-lab{margin:12px 0 6px;font:400 13px/18px var(--sys);color:#8592A6}
+#pgBody .fu-seg button{all:unset;position:relative;z-index:1;box-sizing:border-box;flex:1;min-height:44px;display:grid;place-items:center;align-content:center;border-radius:12px;color:#8E8E93;font:500 14px/18px var(--sys);cursor:pointer;text-align:center}
+#pgBody .fu-seg button small{display:block;font:400 11px/14px var(--sys);color:#6E6E73}
+#pgBody .fu-seg button.on{color:#F5F5F7}
+#pgBody .fu-seg button.on small{color:#C7C7CC}
+#pgBody .fu-seg button:focus-visible{outline:2px solid #2F6BFF;outline-offset:1px}
+#pgBody .fu-lab{margin:12px 0 6px;font:400 13px/18px var(--sys);color:#8E8E93}
 #pgBody .fu-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-#pgBody .fu-fields label span{display:block;margin-bottom:4px;font:400 13px/18px var(--sys);color:#8592A6}
+#pgBody .fu-fields label span{display:block;margin-bottom:4px;font:400 13px/18px var(--sys);color:#8E8E93}
 #pgBody .fu-fields .in{width:100%;box-sizing:border-box}
-#pgBody .fu-res{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-height:36px;border-top:1px solid #1E2B3E;padding-top:8px;margin-top:8px}
+#pgBody .fu-res{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-height:36px;border-top:1px solid rgba(255,255,255,.06);padding-top:8px;margin-top:8px}
 #pgBody .fu-res:first-of-type{border-top:0;margin-top:0;padding-top:0}
-#pgBody .fu-res span{font:400 14px/20px var(--sys);color:#A4ACBC}
-#pgBody .fu-res b{font:600 16px/22px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums;text-align:right}
-#pgBody .fu-res b small{font:400 12px/16px var(--sys);color:#7F8BA0}
-#pgBody .fu-res.hi b{color:#7FCDEB}
-#pgBody .fu-note.warn{color:#D9B779}
-#pgBody #bOut .r{display:block;margin-top:10px;font:400 13px/18px var(--sys);color:#D9B779}
-#pgBody .fuel .fu-gate{background:linear-gradient(180deg,rgba(70,28,32,.62),rgba(26,14,20,.74))}
-#pgBody .fuel .fu-gate::after{background:linear-gradient(145deg,rgba(255,170,160,.38),rgba(255,170,160,.06) 34%,rgba(255,255,255,0) 60%,rgba(194,97,90,.3))}
-#pgBody .fuel .fu-gate.cleared{background:linear-gradient(180deg,rgba(24,52,42,.6),rgba(12,22,22,.74))}
-#pgBody .fuel .fu-gate.cleared::after{background:linear-gradient(145deg,rgba(170,240,200,.32),rgba(255,255,255,.04) 34%,rgba(255,255,255,0) 60%,rgba(143,208,166,.24))}
+#pgBody .fu-res span{font:400 14px/20px var(--sys);color:#AEAEB2}
+#pgBody .fu-res b{font:600 16px/22px var(--display);color:#F5F5F7;font-variant-numeric:tabular-nums;text-align:right}
+#pgBody .fu-res b small{font:400 12px/16px var(--sys);color:#8E8E93}
+#pgBody .fu-res.hi b{color:#FFB547}
+#pgBody .fu-note.warn{color:#FFB547}
+#pgBody #bOut .r{display:block;margin-top:10px;font:400 13px/18px var(--sys);color:#FFB547}
+#pgBody .fuel .fu-gate{border-color:rgba(255,107,87,.28);background:#17100F}
+#pgBody .fuel .fu-gate.cleared{border-color:rgba(52,199,89,.25);background:#0F1511}
 #pgBody .fu-gh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-#pgBody .fu-gh b{font:600 18px/24px var(--display);color:#F1F5FA}
-#pgBody .fu-gh span{font:500 13px/18px var(--sys);color:#D58A82}#pgBody .fu-gate.cleared .fu-gh span{color:#8FD0A6}
-#pgBody .fu-gate p{margin:6px 0 0;font:400 14px/20px var(--text);color:#C8CFDA}
-#pgBody .fu-gate .fu-track i{background:#C2615A}#pgBody .fu-gate.cleared .fu-track i{background:#8FD0A6}
-#pgBody .fu-k{margin:0 0 8px;font:600 15px/20px var(--display);color:#F1F5FA}
+#pgBody .fu-gh b{font:600 17px/22px var(--display);color:#F5F5F7}
+#pgBody .fu-gh span{font:500 13px/18px var(--sys);color:#FF6B57}#pgBody .fu-gate.cleared .fu-gh span{color:#5BD17E}
+#pgBody .fu-gate p{margin:6px 0 0;font:400 14px/20px var(--text);color:#C7C7CC}
+#pgBody .fu-track{height:6px;margin-top:10px;border-radius:3px;background:#1E1E22;overflow:hidden}
+#pgBody .fu-track i{display:block;height:100%;border-radius:3px;background:#2F6BFF}
+#pgBody .fu-gate .fu-track i{background:#FF6B57}#pgBody .fu-gate.cleared .fu-track i{background:#34C759}
+#pgBody .fu-k{margin:0 0 8px;font:600 16px/20px var(--display);color:#F5F5F7}
 #pgBody .fu-log textarea{width:100%;box-sizing:border-box}
 #pgBody .fu-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-#pgBody .fu-btn{all:unset;box-sizing:border-box;min-height:44px;padding:0 16px;display:inline-grid;place-items:center;border-radius:10px;border:1px solid #26354A;background:#0D1624;color:#F1F5FA;font:500 15px/20px var(--sys);cursor:pointer}
-#pgBody .fu-btn{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border-color:rgba(160,190,230,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:transform .14s ease-out}
-#pgBody .fu-btn.primary{border-color:rgba(84,199,243,.45);background:linear-gradient(180deg,rgba(84,199,243,.26),rgba(84,199,243,.08));color:#E2F5FD;box-shadow:inset 0 1px 0 rgba(200,240,255,.28)}
-#pgBody .fu-btn:active,#pgBody .fu-mini:active,#pgBody .fu-chip:active{transform:scale(.96);background-image:radial-gradient(circle at 50% 0%,rgba(255,255,255,.24),rgba(255,255,255,0) 70%)}
-#pgBody .fuel .in{background:rgba(5,10,18,.55);border-color:rgba(160,190,230,.14);box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+#pgBody .fu-btn{all:unset;box-sizing:border-box;min-height:44px;padding:0 16px;display:inline-grid;place-items:center;border-radius:12px;background:#1C1C20;color:#F5F5F7;font:500 15px/20px var(--sys);cursor:pointer;transition:transform .12s ease-out}
+#pgBody .fu-btn.primary{background:#2F6BFF;color:#fff}
+#pgBody .fu-btn:active,#pgBody .fu-chip:active{transform:scale(.96)}
+#pgBody .fuel .in{background:#0A0A0C;border-color:rgba(255,255,255,.08)}
 #pgBody .fu-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-#pgBody .fu-chip{all:unset;box-sizing:border-box;min-height:36px;padding:0 12px;display:inline-grid;place-items:center;border-radius:18px;background:#162235;color:#C8CFDA;font:500 13px/18px var(--sys);cursor:pointer}
-#pgBody .fu-msg{margin:8px 0 0;font:400 13px/18px var(--sys);color:#A4ACBC}#pgBody .fu-msg:empty{display:none}
-#pgBody .fu-note{margin:8px 0 0;font:400 13px/18px var(--sys);color:#7F8BA0}
-#pgBody .fu-row{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 0;border-top:1px solid #1E2B3E}
+#pgBody .fu-chip{all:unset;box-sizing:border-box;min-height:36px;padding:0 12px;display:inline-grid;place-items:center;border-radius:18px;background:#1C1C20;color:#C7C7CC;font:500 13px/18px var(--sys);cursor:pointer}
+#pgBody .fu-msg{margin:8px 0 0;font:400 13px/18px var(--sys);color:#AEAEB2}#pgBody .fu-msg:empty{display:none}
+#pgBody .fu-note{margin:8px 0 0;font:400 13px/18px var(--sys);color:#8E8E93}
+#pgBody .fu-row{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}
 #pgBody .fu-row:first-of-type{border-top:0}
 #pgBody .fu-rt{flex:1;min-width:0}
-#pgBody .fu-rt>span{font:500 15px/20px var(--sys);color:#F1F5FA;overflow-wrap:anywhere}
+#pgBody .fu-rt>span{font:500 15px/20px var(--sys);color:#F5F5F7;overflow-wrap:anywhere}
 #pgBody .fu-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
-#pgBody .fu-tag{padding:0 6px;border-radius:5px;font:500 11px/16px var(--sys);color:#A9BCD3;background:rgba(84,120,160,.2)}
-#pgBody .fu-tag.junk{color:#D58A82;background:rgba(194,97,90,.14)}#pgBody .fu-tag.sugar{color:#D9B779;background:rgba(217,183,121,.12)}
-#pgBody .fu-rn{flex:none;font:500 13px/18px var(--sys);color:#A4ACBC;font-variant-numeric:tabular-nums}
-#pgBody .fu-del{all:unset;flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:#7F8BA0;font:400 20px/1 var(--sys);cursor:pointer}
-#pgBody .fu-week{margin:0;font:400 14px/20px var(--sys);color:#A4ACBC}
-#pgBody .fu-pen{margin:0;font:400 13px/18px var(--sys);color:#5F6B80}
-#pgBody .fu-link{all:unset;cursor:pointer;color:#7FCDEB;font:500 13px/18px var(--sys);padding:12px 0}
+#pgBody .fu-tag{padding:0 6px;border-radius:5px;font:500 11px/16px var(--sys);color:#AEAEB2;background:#1E1E22}
+#pgBody .fu-tag.junk{color:#FF6B57;background:rgba(255,107,87,.12)}#pgBody .fu-tag.sugar{color:#FFB547;background:rgba(255,181,71,.12)}
+#pgBody .fu-rn{flex:none;font:500 13px/18px var(--sys);color:#AEAEB2;font-variant-numeric:tabular-nums}
+#pgBody .fu-del{all:unset;flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:#8E8E93;font:400 20px/1 var(--sys);cursor:pointer}
+#pgBody .fu-week{margin:0;font:400 14px/20px var(--sys);color:#AEAEB2}
+#pgBody .fu-pen{margin:0;font:400 13px/18px var(--sys);color:#6E6E73}
+#pgBody .fu-link{all:unset;cursor:pointer;color:#5E9BFF;font:500 13px/18px var(--sys);padding:12px 0}
+@media (max-width:340px){#pgBody .fu-kcal{font-size:38px;line-height:44px}#pgBody .fu-tile{padding:12px 10px}#pgBody .fu-tile b{font-size:18px}}
 /* ============ The Guild Hall ============
    The Hunter Association: the same materials as the Hunter and System pages (#111B2A surfaces, a #26354A hairline, text #F1F5FA,
    muted #A4ACBC, gold #D9B779, cyan #54C7F3). A guild's own colour appears only as a thin accent and in its emblem. */
@@ -2471,7 +2435,7 @@ const TAB = k => ({ quest: "status", routine: "status", acquired: "status", clea
 let navFollowRaf = 0, navCur = null;
 function navTarget(){
   const act = document.querySelector(".nav.active");
-  return act ? { left: act.offsetLeft, width: act.offsetWidth } : null;
+  return act ? { left: act.offsetLeft - 6, width: act.offsetWidth + 12 } : null;   // the lens stands 6 px proud of its tab each side
 }
 function applyNavPill(c){
   const pill = document.querySelector(".navpill");
@@ -2560,109 +2524,32 @@ function followNavPill(ms = 350){
     { transform: `translate3d(${t.left.toFixed(2)}px,0,0) scaleX(1)` }
   ], { duration: ms, easing: "cubic-bezier(.22,.8,.26,1)" });
 }
-/* The relic's rim: one SVG over the bar. A carved groove 4.5 px inside the rim (a dark cut with a faint lit lip), bronze
-   notches along it, an angular stud at each end, and two cyan paths in the same groove that only show while it awakens.
-   The geometry follows the bar's size (its width changes as tab names open), through a ResizeObserver. */
-const SVGNS = "http://www.w3.org/2000/svg";
-const relic = { svg: null, len: 0, straight: 0, x0: 0, r: 0, anims: [] };
-function relicLayout(){
-  const dock = document.querySelector(".dock");
-  if (!dock) return;
-  const w = dock.clientWidth, h = dock.clientHeight;
-  if (!w || !h) return;
-  if (!relic.svg || !relic.svg.isConnected){
-    relic.svg = document.createElementNS(SVGNS, "svg");
-    relic.svg.setAttribute("class", "relic"); relic.svg.setAttribute("aria-hidden", "true");
-    relic.svg.innerHTML = '<path class="cut"/><path class="lip"/><path class="notch"/><path class="lit"/><path class="run"/><path class="run"/><path class="stud"/><path class="flo"/>';
-    dock.appendChild(relic.svg);
-  }
-  const i = 4.5, r = h / 2 - i, x0 = i + r, x1 = w - i - r, top = i, bot = h - i;
-  const groove = `M${x0} ${top}H${x1}A${r} ${r} 0 0 1 ${x1} ${bot}H${x0}A${r} ${r} 0 0 1 ${x0} ${top}Z`;
-  const lip = `M${x0} ${top + .9}H${x1}M${x1} ${bot + .9}H${x0}`;
-  const cy = h / 2, sx = 3.2, sy = 4.4, l = i, rr = w - i;
-  const studs = `M${l} ${cy - sy}L${l + sx} ${cy}L${l} ${cy + sy}L${l - sx} ${cy}Z M${rr} ${cy - sy}L${rr + sx} ${cy}L${rr} ${cy + sy}L${rr - sx} ${cy}Z`;
-  relic.svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-  relic.svg.querySelectorAll(".cut,.notch,.lit,.run").forEach(p => p.setAttribute("d", groove));
-  relic.svg.querySelector(".lip").setAttribute("d", lip);
-  relic.svg.querySelector(".stud").setAttribute("d", studs);
-  // four small scrolls, one at each corner where the straight runs turn into the rounded ends
-  const scroll = (x, y, dir) => `M${x} ${y}c${dir * 5} ${-4.5} ${dir * 10} ${-.5} ${dir * 7} ${2.5}c${dir * -1.6} ${1.6} ${dir * -3.6} ${.6} ${dir * -2.6} ${-1.2}`;
-  relic.svg.querySelector(".flo").setAttribute("d", [scroll(x0 + 1, top - .5, -1), scroll(x1 - 1, top - .5, 1), scroll(x0 + 1, bot + .5, -1), scroll(x1 - 1, bot + .5, 1)].join(""));
-  relic.straight = x1 - x0; relic.r = r; relic.x0 = x0; relic.len = 2 * relic.straight + 2 * Math.PI * r;
-}
-/* The awakening, once per tab change. Every part is transform, opacity or a stroke offset on a few short paths, and each
-   new tap cancels the last one's animations first, so quick taps never stack. Off under reduced motion. */
+/* The tab change, once: the lens squeezes as it lands and a faint ring pulses from the lifted icon. Transform and opacity
+   only; each tap cancels the last one's animations first, so quick taps never stack. Off under reduced motion. */
 let navQuietAt = 0;   // until then the tab bar is animating: heavy page work (WebGL carousels) waits
-function relicAwaken(){
+let navAnims = [];
+function navAwaken(){
   navQuietAt = performance.now() + 600;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  relicLayout();
   const act = document.querySelector(".nav.active"), pill = document.querySelector(".navpill");
-  if (!relic.svg || !act || !pill) return;
-  relic.anims.forEach(a => { try { a.cancel(); } catch {} }); relic.anims = [];
+  if (!act || !pill) return;
+  navAnims.forEach(a => { try { a.cancel(); } catch {} }); navAnims = [];
   document.querySelectorAll(".navpulse").forEach(p => p.remove());
-  const run = (el, kf, opt) => { const a = el.animate(kf, opt); relic.anims.push(a); return a; };
-  // A: the selection presses and releases
-  run(pill, [{ scale: "1 1" }, { scale: "1 .88", offset: .35 }, { scale: "1 1" }], { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" });
-  // B: cyan runs both ways through the groove from above the chosen tab and meets underneath, about 500 ms
-  // an <svg> has no offsetLeft: measure the icon against the bar (and against its own button, for the pulse)
-  const svgIcon = act.querySelector("svg"), dock = act.parentElement, ir = (svgIcon || act).getBoundingClientRect(), dr = dock.getBoundingClientRect(), ar = act.getBoundingClientRect();
-  const iconMid = ir.left + ir.width / 2, cx = iconMid - dr.left - dock.clientLeft;
-  const s0 = Math.max(0, Math.min(relic.straight, cx - relic.x0)), half = relic.len / 2, seg = Math.min(46, relic.len * .08);
-  const [ra, rb] = relic.svg.querySelectorAll(".run");
-  for (const [p, dir] of [[ra, 1], [rb, -1]]) {
-    p.style.strokeDasharray = `${seg}px ${relic.len - seg}px`;   // one dash per lap, so it wraps around the closed groove
-    const at = d => `${-(dir > 0 ? s0 + d : s0 - d - seg)}px`;
-    run(p, [{ strokeDashoffset: at(0), opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: .9, offset: .7 }, { strokeDashoffset: at(half), opacity: 0 }],
-      { duration: 520, delay: 40, easing: "cubic-bezier(.3,.6,.25,1)", fill: "both" });
-  }
-  // the groove lights progressively: a lit stretch opens outward from the chosen tab, keeping pace with the traces, then fades
-  const lit = relic.svg.querySelector(".lit"), L = relic.len;
-  run(relic.svg.querySelector(".flo"), [{ opacity: .35 }, { opacity: 1, offset: .25 }, { opacity: .6, offset: .6 }, { opacity: .9 }], { duration: 550, delay: 40, easing: "ease-out" });
-  run(relic.svg.querySelector(".stud"), [{ opacity: .6 }, { opacity: 1, offset: .3 }, { opacity: .85 }], { duration: 550, delay: 40, easing: "ease-out" });
-  run(lit, [{ strokeDasharray: `0px ${L}px`, strokeDashoffset: `${-s0}px`, opacity: .75, easing: "cubic-bezier(.25,.5,.35,1)" },
-            { strokeDasharray: `${L}px 0px`, strokeDashoffset: `${-(s0 - L / 2)}px`, opacity: .55, offset: .75, easing: "ease-out" },
-            { strokeDasharray: `${L}px 0px`, strokeDashoffset: `${-(s0 - L / 2)}px`, opacity: 0 }],
-      { duration: 560, delay: 40 });
-  // C: a ring of mana from the chosen icon, and the icon lifts a little
+  const run = (el, kf, opt) => { const a = el.animate(kf, opt); navAnims.push(a); return a; };
+  run(pill, [{ scale: "1 1" }, { scale: "1.06 .9", offset: .4 }, { scale: "1 1" }], { duration: 300, delay: 120, easing: "cubic-bezier(.2,.8,.2,1)" });
   const pulse = document.createElement("i"); pulse.className = "navpulse";
-  pulse.style.left = (iconMid - ar.left) + "px";
+  pulse.style.left = "50%"; pulse.style.top = "calc(50% - 7px)";   // the icon's centre once lifted
   act.appendChild(pulse);
-  run(pulse, [{ transform: "scale(.45)", opacity: .9 }, { transform: "scale(1.45)", opacity: 0 }], { duration: 400, delay: 90, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" })
+  run(pulse, [{ transform: "scale(.45)", opacity: .8 }, { transform: "scale(1.4)", opacity: 0 }], { duration: 400, delay: 140, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" })
     .finished.then(() => pulse.remove(), () => pulse.remove());
-  if (svgIcon) run(svgIcon, [{ transform: "translateY(0) scale(1)" }, { transform: "translateY(-3px) scale(1.14)", offset: .45 }, { transform: "translateY(0) scale(1)" }], { duration: 260, delay: 40, easing: "cubic-bezier(.34,1.56,.64,1)" });
 }
 function syncNavActive(key){
   const tab = TAB(key), prev = document.querySelector(".nav.active")?.dataset.k;
   document.querySelectorAll(".nav").forEach(c => c.classList.toggle("active", c.dataset.k === tab));
   followNavPill();
-  if (prev !== undefined && prev !== tab) relicAwaken();
+  if (prev !== undefined && prev !== tab) navAwaken();
 }
 window.addEventListener("resize", placeNavPill);
-/* The magnifying dock, on a desktop pointer only (a phone has no hover, so taps work as before): icons near the pointer grow,
-   the nearest most, their neighbours less, and a soft light follows it along the dock. Transforms only, one frame at a time. */
-(() => {
-  const dock = document.querySelector(".dock");
-  if (!dock) return;
-  const fine = matchMedia("(hover: hover) and (pointer: fine)"), reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const shine = document.createElement("i"); shine.className = "dock-shine"; shine.setAttribute("aria-hidden", "true"); dock.prepend(shine);
-  let raf = 0, px = 0;
-  const paint = () => {
-    raf = 0;
-    const r = dock.getBoundingClientRect();
-    for (const btn of dock.querySelectorAll(".nav")) {
-      const svg = btn.querySelector("svg"); if (!svg) continue;
-      const b = btn.getBoundingClientRect(), c = b.left + parseFloat(getComputedStyle(btn).paddingLeft) + 12;   // the icon's centre, untransformed
-      const k = Math.max(0, 1 - Math.abs(px - c) / 120), sc = 1 + 0.42 * k * k;
-      svg.style.transform = sc > 1.005 ? `translateY(${(-(sc - 1) * 14).toFixed(1)}px) scale(${sc.toFixed(3)})` : "";
-    }
-    shine.style.transform = `translateX(${(px - r.left - 60).toFixed(1)}px)`; shine.style.opacity = "1";
-  };
-  dock.addEventListener("pointermove", e => { if (e.pointerType !== "mouse" || !fine.matches || reduced.matches) return; px = e.clientX; if (!raf) raf = requestAnimationFrame(paint); });
-  dock.addEventListener("pointerleave", () => { cancelAnimationFrame(raf); raf = 0; dock.querySelectorAll(".nav svg").forEach(s => s.style.transform = ""); shine.style.opacity = "0"; });
-})();
-// The carved rim follows the bar's size (its width changes while tab names open and close).
-if (window.ResizeObserver && document.querySelector(".dock")) new ResizeObserver(relicLayout).observe(document.querySelector(".dock"));
 window.addEventListener("load", placeNavPill);
 let pageKey = null, lastPage = null;
 // The large title collapses into a small bar title once it scrolls under the top edge.
@@ -4763,50 +4650,69 @@ function segGlide(btn, apply){
   seg.style.setProperty("--i", i); seg.classList.add("moving");
   setTimeout(() => { apply(); rerender(); }, 300);
 }
-function fuRing(label, v, target, color){
-  const pct = target ? Math.min(100, v / target * 100) : 0;
-  return `<div class="fu-ring" style="--p:${pct.toFixed(1)};--c:${color}" role="img" aria-label="${label} ${fmt(v)} of ${fmt(target)} g">
-    <div class="fu-rv"><b>${Math.round(v)}</b><small>of ${Math.round(target)} g</small></div><span>${label}</span></div>`;
-}
-function fuBar(label, v, target, unit, cls = ""){
-  const pct = target ? Math.min(100, v / target * 100) : 0;
-  return `<div class="fu-bar ${cls}"><div class="fu-bl"><span>${label}</span><b>${fmt(v)}<small> / ${fmt(target)} ${unit}</small></b></div><div class="fu-track"><i style="width:${pct.toFixed(1)}%"></i></div></div>`;
-}
+const FU_IC = {
+  flame: '<path d="M12 3c.6 3.2 5 5 5 10a5 5 0 0 1-10 0c0-2.6 1.6-4 2.6-5.6.4 1.6 1.3 2.6 2.3 2.8-.6-2.5-.4-4.8.1-7.2z"/>',
+  protein: '<path d="M15.4 15.6a5.5 4.2 135 1 1 6.2-6.2 3.2 2.4 135 0 0-6.2 6.2z"/><path d="M11.3 12.7l-2.6 2.6a2.5 2.5 0 1 0-1.6 4.6 2.5 2.5 0 1 0 4.6-1.6l2.6-2.6"/>',
+  carbs: '<path d="M12 21V9"/><path d="M12 9c-3 0-4-2.5-4-5 3 0 4 2.5 4 5zM12 9c3 0 4-2.5 4-5-3 0-4 2.5-4 5zM12 15c-3 0-4-2.5-4-5 3 0 4 2.5 4 5zM12 15c3 0 4-2.5 4-5-3 0-4 2.5-4 5z"/>',
+  fat: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  bmi: '<path d="M4 18a8 8 0 0 1 16 0"/><path d="M12 18l3.5-5"/>',
+  burn: '<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>',
+  bal: '<path d="M12 4v16M5 8h14M7 8l-3 6a3 3 0 0 0 6 0zM17 8l-3 6a3 3 0 0 0 6 0z"/>',
+  sugar: '<rect x="5" y="9" width="10" height="10" rx="1.5"/><path d="M9 9V5h10v10h-4"/>',
+  water: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9 15a3 3 0 0 0 3 3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', chev: '<path d="M9 6l6 6-6 6"/>', left: '<path d="M15 6l-6 6 6 6"/>',
+};
+const fuSvg = (k, cls = "") => `<svg viewBox="0 0 24 24"${cls ? ` class="${cls}"` : ""} aria-hidden="true">${FU_IC[k]}</svg>`;
+const fuIc = (k, rgb) => `<span class="fu-ic" style="--c:${rgb}">${fuSvg(k)}</span>`;
+let fuelDay = 0;   // 0 is today; −1 yesterday, and so on (past days are read-only)
+function fuDayKey(off){ return Food.dayKey(new Date(Date.now() + off * 864e5)); }
 function fuelHtml(){
-  const L = Energy.day(), W = Energy.week(), log = Food.log(), g = Energy.gate();
-  const goalName = { gain: "Gain", maintain: "Maintain", lose: "Lose" }[Food.profile.goal] || "Maintain";
-  const ex = L.exerciseItems.length ? L.exerciseItems.map(x => `${esc(x.name)} ${kc(x.kcal)}`).join(" · ") : (L.byQuests ? "No exercise logged yet today" : "From your activity level");
+  const k = fuDayKey(fuelDay), past = fuelDay < 0;
+  const L = Energy.day(k), W = Energy.week(), log = past ? Food.logOn(k) : Food.log(), g = past ? null : Energy.gate();
   const T = Food.targets(), goal = Food.profile.goal || "maintain";
+  const ex = L.exerciseItems.length ? L.exerciseItems.map(x => `${esc(x.name)} ${kc(x.kcal)}`).join(" · ") : (L.byQuests ? "No exercise logged yet" : "From your activity level");
+  const dayName = fuelDay === 0 ? "Today" : fuelDay === -1 ? "Yesterday" : new Date(Date.now() + fuelDay * 864e5).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  const goalKcal = Math.max(1, L.goalIntake), left = goalKcal - L.intake, pct = Math.round(L.intake / goalKcal * 100), at = Math.min(100, pct);
+  const tile = (key, label, v, target, rgb) => `<div class="fu-tile">${fuIc(key, rgb)}<b>${Math.round(v)}<small> / ${Math.round(target)} g</small></b><p class="fu-tl">${label}</p>
+      <div class="fu-track" style="--c:${rgb}"><i style="width:${target ? Math.min(100, v / target * 100).toFixed(0) : 0}%"></i></div></div>`;
+  const bmiCls = T.bmi < 18.5 || T.bmi >= 30 ? "bad" : T.bmi >= 25 ? "warn" : "ok";
+  const sugarOver = L.sugar > L.sugarLimit;
   return `<div class="fuel">
-    <div class="fu-goalrow"><div class="fu-seg" role="group" aria-label="Goal" style="--n:3;--i:${Math.max(0, ["lose", "maintain", "gain"].indexOf(goal))}"><i class="fu-segpill" aria-hidden="true"></i>${[["lose", "Lose", Food.GOAL_KCAL.lose], ["maintain", "Maintain", 0], ["gain", "Gain", Food.GOAL_KCAL.gain]].map(([k, l, d]) =>
-        `<button type="button" class="${goal === k ? "on" : ""}" aria-pressed="${goal === k}" data-fgoal="${k}">${l}<small>${d ? sgn(d) : "±0"}</small></button>`).join("")}</div>
-      <button type="button" class="fu-bmi" id="fuBmi" aria-label="Body and targets: BMI ${T.bmi.toFixed(1)}"><span>BMI</span><b>${T.bmi.toFixed(1)}</b><small>${T.band}</small></button></div>
-    ${T.safetyNote && goal === "lose" ? `<p class="fu-note">${esc(T.safetyNote)} The target stays at your daily burn.</p>` : ""}
-    <section class="fu-led" aria-label="Today's energy">
-      <div class="fu-head"><div><span class="fu-cap">${L.balance > 0 ? "Surplus" : "Deficit"} today</span><b class="fu-big ${L.balance > 0 ? "plus" : "minus"}">${sgn(L.balance)}<small> kcal</small></b></div>
-        <span class="fu-state ${!L.entries ? "" : L.onTrack ? "ok" : "off"}">${!L.entries ? "No meals yet" : L.onTrack ? "On track" : L.balance < L.goal ? "Below your goal" : "Above your goal"}</span></div>
-      ${(() => { const top = Math.max(L.intake, L.burn, L.goalIntake, 1) * 1.08, pc = v => Math.min(100, v / top * 100).toFixed(1);
-        return `<div class="fu-ebar" role="img" aria-label="Eaten ${kc(L.intake)} of ${kc(L.burn)} burned; your goal is to eat ${kc(L.goalIntake)}">
-          <i class="eat" style="width:${pc(L.intake)}%"></i><span class="mk burn" style="left:${pc(L.burn)}%"></span><span class="mk goal" style="left:${pc(L.goalIntake)}%"></span></div>`; })()}
-      <div class="fu-legend"><span><i class="dot eat"></i>Eaten <b>${kc(L.intake)}</b></span><span><i class="dot burn"></i>Burn <b>${kc(L.burn)}</b></span><span><i class="dot goal"></i>Goal <b>${kc(L.goalIntake)}</b></span></div>
-      <p class="fu-burn">Whole-day burn = rest ${kc(L.rest)} + daily living ${kc(L.living)} + exercise ${kc(L.exercise)}<small>${ex}</small></p>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="fuFlameG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC24A"/><stop offset=".55" stop-color="#FF7A3D"/><stop offset="1" stop-color="#FF4F3A"/></linearGradient></defs></svg>
+    <div class="fu-day" role="group" aria-label="Day"><button type="button" class="fu-arw" data-fday="-1" aria-label="Previous day" ${fuelDay <= -6 ? "disabled" : ""}>${fuSvg("left")}</button>
+      <b>${esc(dayName)}</b><button type="button" class="fu-arw" data-fday="1" aria-label="Next day" ${past ? "" : "disabled"}>${fuSvg("chev")}</button></div>
+    <section class="fu-hero" aria-label="Calories eaten">
+      <span class="fu-flame">${fuSvg("flame")}</span>
+      <b class="fu-kcal">${kc(L.intake)}<small>cal</small></b>
+      <p class="fu-left ${left < 0 ? "over" : ""}">${left >= 0 ? `<b>${kc(left)} cal</b> left for ${past ? "the day" : "today"}` : `<b>${kc(-left)} cal</b> over your goal`}</p>
+      <div class="fu-prog" role="img" aria-label="${pct}% of your ${kc(goalKcal)} cal goal"><i style="width:${at}%"></i><span class="fu-knob" style="left:${at}%"><em class="${at < 10 ? "l" : at > 90 ? "r" : ""}">${pct}%</em></span></div>
+      <div class="fu-scale"><span>0</span><span>Goal ${kc(goalKcal)} cal</span></div>
     </section>
-    <section class="fu-mac" aria-label="Macros">
-      <div class="fu-rings">${fuRing("Protein", L.p, L.protein, "#54C7F3")}${fuRing("Carbs", L.c, L.carbs, "#D9B779")}${fuRing("Fat", L.f, L.fat, "#9A8FD8")}</div>
+    <div class="fu-tiles">${tile("protein", "Protein", L.p, L.protein, "255,107,87")}${tile("carbs", "Carbs", L.c, L.carbs, "94,155,255")}${tile("fat", "Fat", L.f, L.fat, "255,193,69")}</div>
+    <section class="fu-list" aria-label="Body and energy">
+      <button type="button" class="fu-li" id="fuBmi">${fuIc("bmi", "94,155,255")}<div class="fu-lt"><span>BMI</span><small>Body and targets</small></div>
+        <div class="fu-lv"><span class="fu-pill ${bmiCls}">${esc(T.band)}</span>${T.bmi.toFixed(1)}${fuSvg("chev", "fu-chev")}</div></button>
+      <div class="fu-li">${fuIc("burn", "255,138,61")}<div class="fu-lt"><span>Burned</span><small>Rest ${kc(L.rest)} · living ${kc(L.living)} · exercise ${kc(L.exercise)}${L.exerciseItems.length ? ` (${ex})` : ""}</small></div>
+        <div class="fu-lv">${kc(L.burn)}<small>cal</small></div></div>
+      <div class="fu-li">${fuIc("bal", "52,199,89")}<div class="fu-lt"><span>${L.balance > 0 ? "Surplus" : "Deficit"}</span><small>Eaten minus burned · goal ${sgn(L.goal)}</small></div>
+        <div class="fu-lv">${L.entries ? `<span class="fu-pill ${L.onTrack ? "ok" : "warn"}">${L.onTrack ? "On track" : L.balance < L.goal ? "Below goal" : "Above goal"}</span>` : ""}${sgn(L.balance)}</div></div>
+      <div class="fu-li">${fuIc("sugar", "255,107,87")}<div class="fu-lt"><span>Added sugar</span><small>Limit ${L.sugarLimit} g a day</small></div>
+        <div class="fu-lv ${sugarOver ? "over" : ""}">${fmt(L.sugar)}<small>/ ${L.sugarLimit} g</small></div></div>
+      <div class="fu-li">${fuIc("water", "94,200,250")}<div class="fu-lt"><span>Water</span><small>${L.waterQuest ? `From your “${esc(L.waterQuest)}” quest` : `${L.waterGlasses} glasses a day`}</small></div>
+        <div class="fu-lv">${fmt(L.water)}<small>/ ${L.waterGlasses}</small>${past ? "" : `<button type="button" class="fu-mini" data-water="-1" aria-label="One glass less">−</button><button type="button" class="fu-mini" data-water="1" aria-label="One glass more">+</button>`}</div></div>
     </section>
-    <section class="fu-sug ${L.sugar > L.sugarLimit ? "over" : ""}" aria-label="Added sugar">${fuBar("Added sugar", L.sugar, L.sugarLimit, "g limit", L.sugar > L.sugarLimit ? "over" : "")}</section>
-    <section class="fu-hyd" aria-label="Hydration">
-      <div class="fu-water"><div class="fu-wt"><span>Water</span><b>${fmt(L.water)}<small> / ${L.waterGlasses} glasses</small></b>${L.waterQuest ? `<small class="fu-src">from your “${esc(L.waterQuest)}” quest</small>` : ""}</div>
-        <button type="button" class="fu-mini" data-water="-1" aria-label="One glass less">−</button><button type="button" class="fu-mini" data-water="1" aria-label="One glass more">+</button></div>
-      <div class="fu-glasses" aria-hidden="true">${Array.from({ length: Math.max(L.waterGlasses, Math.ceil(L.water)) }, (_, k) => `<i class="${k < L.water ? "on" : ""}"></i>`).join("")}</div>
-    </section>
+    ${past ? `<p class="fu-past">A past day, shown as it was logged.</p>` : `
+    <div class="fu-cta"><button type="button" class="fu-add food" id="fuAddFood">${fuSvg("plus")}Add Food</button><button type="button" class="fu-add ex" id="fuAddEx">${fuSvg("plus")}Add Exercise</button></div>
+    <div class="fu-goalrow"><div class="fu-seg" role="group" aria-label="Goal" style="--n:3;--i:${Math.max(0, ["lose", "maintain", "gain"].indexOf(goal))}"><i class="fu-segpill" aria-hidden="true"></i>${[["lose", "Lose", Food.GOAL_KCAL.lose], ["maintain", "Maintain", 0], ["gain", "Gain", Food.GOAL_KCAL.gain]].map(([gk, l, d]) =>
+        `<button type="button" class="${goal === gk ? "on" : ""}" aria-pressed="${goal === gk}" data-fgoal="${gk}">${l}<small>${d ? sgn(d) : "±0"}</small></button>`).join("")}</div></div>
+    ${T.safetyNote && goal === "lose" ? `<p class="fu-note">${esc(T.safetyNote)} The target stays at your daily burn.</p>` : ""}`}
     ${g ? `<section class="fu-gate ${g.cleared ? "cleared" : ""}" aria-label="Burn Gate">
       <div class="fu-gh"><b>Burn Gate</b><span>${g.cleared ? "Cleared" : `${g.done} of ${g.minutes} min`}</span></div>
       <p>${g.cleared ? `Walked off the extra ${kc(g.excess)} kcal of ${esc(g.reason)}. +${Energy.RULES.gateXP} XP.` : `Too much ${esc(g.reason)} today: ${kc(g.excess)} kcal over. A ${g.minutes}-minute brisk walk burns it. It ends tonight and costs nothing if you skip it.`}</p>
       <div class="fu-track"><i style="width:${Math.min(100, g.done / g.minutes * 100).toFixed(0)}%"></i></div>
       ${g.cleared ? "" : `<div class="fu-acts"><button type="button" class="fu-btn" data-walk="5">+5 min</button><button type="button" class="fu-btn" data-walk="10">+10 min</button><button type="button" class="fu-btn primary" data-walk="${g.minutes - g.done}">Walked it all</button></div>`}
     </section>` : ""}
-    <section class="fu-log" aria-label="Log a meal">
+    ${past ? "" : `<section class="fu-log" aria-label="Log a meal">
       <p class="fu-k">What did you eat?</p>
       <textarea class="in" id="meal" rows="2" placeholder="2 roti, 1 cup dal, 2 eggs, 1 cola"></textarea>
       <div class="fu-acts"><button type="button" class="fu-btn primary" id="mealRead">Read it</button><button type="button" class="fu-btn" id="mealPhoto">Photos (up to 10)</button>${AI.enabled() ? `<input type="file" accept="image/*" multiple id="mealFile" hidden>` : ""}</div>
@@ -4815,8 +4721,8 @@ function fuelHtml(){
       ${AI.enabled() ? "" : `<p class="fu-note">Works offline from a table of ${Food.DB.length} common foods. Photos and foods it doesn't know need your own AI key (a free Gemini key works). <button type="button" class="fu-link" id="fuKey">Add a key</button></p>`}
     </section>
     ${mealDraft.length ? `<section class="fu-draft" aria-label="Confirm the meal"><p class="fu-k">Confirm</p>${mealDraft.map(it => fuRow(it)).join("")}
-      <div class="fu-acts"><button type="button" class="fu-btn primary" id="mealLog">Log meal</button><button type="button" class="fu-btn" id="mealCancel">Discard</button></div></section>` : ""}
-    <section class="fu-today" aria-label="Today's meals"><p class="fu-k">Today</p>${log.length ? log.map((it, i) => fuRow(it, i)).join("") : '<p class="fu-note">Nothing logged yet.</p>'}</section>
+      <div class="fu-acts"><button type="button" class="fu-btn primary" id="mealLog">Log meal</button><button type="button" class="fu-btn" id="mealCancel">Discard</button></div></section>` : ""}`}
+    <section class="fu-today" aria-label="Meals"><p class="fu-k">Meals</p>${log.length ? log.map((it, i) => fuRow(it, past ? null : i)).join("") : '<p class="fu-note">Nothing logged.</p>'}</section>
     <p class="fu-week">${W.days ? `Last ${W.days} day${W.days === 1 ? "" : "s"}: ${sgn(W.avgBalance)} kcal a day on average, about ${W.kgPerWeek > 0 ? "+" : ""}${W.kgPerWeek} kg a week.` : "Your 7-day trend shows here once you log food."}</p>
     <p class="fu-pen"><button type="button" class="fu-link" id="fuPen">Junk penalties: ${Energy.penalties ? "on" : "off"}</button> · <button type="button" class="fu-link" id="fuBody">Body and targets</button></p>
   </div>`;
@@ -4858,6 +4764,9 @@ function bindFuel(){
     document.getElementById("mealFile").click(); });
   on("fuKey", () => { fx("click"); aiBack = "fuel"; show("ailink"); });
   on("fuBmi", () => { fx("click"); show("body"); });
+  body.querySelectorAll("[data-fday]").forEach(el => el.onclick = () => { fx("click"); fuelDay = Math.min(0, Math.max(-6, fuelDay + +el.dataset.fday)); mealDraft = []; rerender(); });
+  on("fuAddFood", () => { fx("click"); const m = document.getElementById("meal"); if (m) { m.scrollIntoView({ behavior: "smooth", block: "center" }); m.focus({ preventScroll: true }); } });
+  on("fuAddEx", () => { fx("click"); show("status"); });
   body.querySelectorAll("[data-fgoal]").forEach(el => el.onclick = () => { fx("click"); segGlide(el, () => Food.setProfile({ goal: el.dataset.fgoal })); });
   const file = document.getElementById("mealFile");
   if (file) file.onchange = async () => {
