@@ -869,11 +869,11 @@ body.hunterpage #page .smk-b{opacity:.14}
 #pgBody .hp-stage{position:relative;margin:0 0 24px}
 /* The header: the portrait, with the level insignia set into its right edge like a medallion, then the identity, all centred
    on the portrait. The text starts just past the insignia, so nothing floats in the middle of the row. */
-#pgBody .hp-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:16px}
+#pgBody .hp-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:44px}   /* 28 px of it is the insignia's outer half */
 #pgBody .hp-crest{position:relative;flex:none;width:118px;height:138px}
 #pgBody .hp-crest .form.big{position:absolute;inset:0;width:118px;height:138px;border-radius:12px;border:1px solid #34465E;background:#0B1422;box-shadow:none}
 /* The level insignia: a struck-metal hexagon. A bevelled rim (--m1 to --m2, set by the worn frame), a dark keyline, a sunk face. */
-#pgBody .hp-lv{position:relative;flex:none;width:56px;height:64px;display:grid;place-content:center;justify-items:center;
+#pgBody .hp-lv{position:absolute;right:-28px;top:50%;margin-top:-32px;z-index:2;width:56px;height:64px;display:grid;place-content:center;justify-items:center;
   filter:drop-shadow(0 4px 6px rgba(0,0,0,.55));
   background:linear-gradient(155deg,var(--m1) 0%,var(--m2) 48%,var(--m1) 78%,var(--m2) 100%);
   clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
@@ -882,7 +882,7 @@ body.hunterpage #page .smk-b{opacity:.14}
 #pgBody .hp-lv::after{inset:4.5px;background:linear-gradient(180deg,#1A2638,#0B1422 70%)}
 #pgBody .hp-lv small{position:relative;z-index:1;font:600 9px/10px var(--sys);letter-spacing:.12em;color:var(--m1)}
 #pgBody .hp-lv b{position:relative;z-index:1;font:600 21px/22px var(--display);color:#fff;font-variant-numeric:tabular-nums}
-#pgBody .hp-id{display:flex;align-items:center;gap:14px;min-width:0}
+#pgBody .hp-id{min-width:0}
 #pgBody .hp-idt{min-width:0}
 #pgBody .hp-plate{font:400 13px/18px var(--sys);color:#A4ACBC}
 #pgBody .hp-name{margin:2px 0 4px;font:500 28px/32px var(--display);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -951,7 +951,8 @@ body.hunterpage #page .smk-b{opacity:.14}
 #pgBody .hp-stat b{grid-area:val;font:600 24px/28px var(--display);color:#fff;font-variant-numeric:tabular-nums}
 #pgBody .hp-stat small{grid-area:lab;font:400 13px/18px var(--sys);letter-spacing:.02em;color:#8592A6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* At 360 px the portrait window sits above the details, not beside them (docs/15 T15). */
-@media (max-width:380px){#pgBody .hp-head{grid-template-columns:auto;row-gap:16px}
+@media (max-width:340px){#pgBody .hp-head{grid-template-columns:auto;row-gap:16px}}   /* the narrowest phones stack the name under the portrait */
+@media (max-width:380px){#pgBody .hp-crest,#pgBody .hp-crest .form.big{width:104px;height:122px}#pgBody .hp-name{font-size:24px;line-height:28px}
   #pgBody .hp-stat{column-gap:8px;padding:0 10px}#pgBody .hp-stat b{font-size:20px}#pgBody .hp-stat small{font-size:13px}}
 
 /* The entrance, only while the card has .hp-play. Each one starts from its hidden state and settles into the base style,
@@ -1196,7 +1197,7 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
   /* the active medallion: a recessed blue-black well with a cyan core, held by a fine bronze outline */
   background:radial-gradient(closest-side,rgba(84,199,243,.5),rgba(84,199,243,.14) 48%,rgba(84,199,243,0) 76%),linear-gradient(180deg,#0E1828,#05090F);
   box-shadow:inset 0 0 0 1px #80613B,inset 0 2px 5px rgba(0,0,0,.75),inset 0 -1px 0 rgba(217,183,121,.25)}
-.nav{position:relative;z-index:1;flex:0 0 auto;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0;min-height:56px;padding:0 12px;background:none;border:0;cursor:pointer;
+.nav{position:relative;z-index:1;flex:0 0 auto;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0;min-height:56px;padding:0 9px;background:none;border:0;cursor:pointer;
   color:#8795A8;font:600 12px/16px var(--sys);letter-spacing:.01em}
 .nav svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .nav span{display:inline-block;max-width:0;margin-left:0;overflow:hidden;white-space:nowrap;opacity:0;transition:opacity .2s ease}
@@ -1204,8 +1205,8 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 .nav.active{color:#E4F5FF}
 .nav.active svg{filter:drop-shadow(0 0 3px rgba(84,199,243,.4));transform:translateY(-1px)}
 /* Six tabs on a 360 px phone: the open tab's label needs the room, so the side padding gives up a little (docs/15 T10). */
-@media (max-width:380px){.nav{padding:0 8px}}
-@media (max-width:340px){.nav{padding:0 5px}.dock{gap:2px !important}.nav.active span{margin-left:4px}}   /* 320 px: six tabs and the open name fit inside the rim */
+@media (max-width:380px){.nav{padding:0 6px}}   /* seven tabs: the open one's name needs the room */
+@media (max-width:340px){.nav{padding:0 4px}.dock{gap:2px !important}.nav.active span{margin-left:4px}}   /* 320 px: six tabs and the open name fit inside the rim */
 @media (prefers-contrast:more){body.paged .dock,body.app .dock{border-color:rgba(255,255,255,.5)}}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .chips::-webkit-scrollbar{display:none}
@@ -1590,8 +1591,7 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 /* ============ Fuel ============
    The energy ledger, macros, the Burn Gate and the meal log, in the dossier's materials. */
 #pgBody .fuel{display:grid;gap:14px;padding-bottom:8px}
-#pgBody .fuel section,#pgBody .fu-card{display:block;width:100%;box-sizing:border-box;padding:14px 16px;border-radius:14px;background:#111B2A;border:1px solid #26354A;color:inherit;text-align:left;font:inherit}
-#pgBody .fu-card{cursor:pointer;margin:0 0 8px}#pgBody .fu-card:active{transform:scale(.985)}
+#pgBody .fuel section{display:block;width:100%;box-sizing:border-box;padding:14px 16px;border-radius:14px;background:#111B2A;border:1px solid #26354A;color:inherit;text-align:left;font:inherit}
 #pgBody .fu-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #pgBody .fu-three span{display:block;font:400 13px/18px var(--sys);color:#8592A6}
 #pgBody .fu-three b{display:block;font:600 24px/30px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1642,8 +1642,6 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 #pgBody .fu-week{margin:0;font:400 14px/20px var(--sys);color:#A4ACBC}
 #pgBody .fu-pen{margin:0;font:400 13px/18px var(--sys);color:#5F6B80}
 #pgBody .fu-link{all:unset;cursor:pointer;color:#7FCDEB;font:500 13px/18px var(--sys);padding:12px 0}
-#pgBody .fu-cardsub{margin:8px 0 0;font:400 13px/18px var(--sys);color:#A4ACBC}
-#pgBody .fu-cardsub .gate{font-style:normal;color:#D58A82}
 @media (max-width:360px){#pgBody .fu-three b{font-size:20px;line-height:26px}}
 /* ============ The Guild Hall ============
    The Hunter Association: the same materials as the Hunter and System pages (#111B2A surfaces, a #26354A hairline, text #F1F5FA,
@@ -1781,6 +1779,7 @@ body.guildpage #pgBody .group{background:#111B2A;border:1px solid #26354A;border
   <span class="navpill" aria-hidden="true"></span>
     <button class="nav" data-k="status"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M13.5 6.5l-3 5.5h3l-2 5.5"/></svg><span>System</span></button>
   <button class="nav" data-k="forge"><svg viewBox="0 0 24 24"><path d="M14.5 3.5l6 6-2.5 2.5-6-6z"/><path d="M12.5 5.5L5 13c-1 1-1 3 0 4l2 2c1 1 3 1 4 0l7.5-7.5"/><path d="M4 20l2.5-2.5"/></svg><span>Forge</span></button>
+  <button class="nav" data-k="fuel"><svg viewBox="0 0 24 24"><path d="M12 3c.6 3.2 5 5 5 10a5 5 0 0 1-10 0c0-2.6 1.6-4 2.6-5.6.4 1.6 1.3 2.6 2.3 2.8-.6-2.5-.4-4.8.1-7.2z"/></svg><span>Fuel</span></button>
   <button class="nav" data-k="gates"><svg viewBox="0 0 24 24"><path d="M5 21V11a7 7 0 0 1 14 0v10"/><path d="M9 21V11a3 3 0 0 1 6 0v10"/><path d="M3 21h18"/></svg><span>Gates</span></button>
   <button class="nav" data-k="guild"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M12.8 8.5l-2.6 3.6h2.6l-1.8 3.4"/></svg><span>Guild</span></button>
   <button class="nav" data-k="hunter"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3.6"/><path d="M5 20c.6-3.8 3.3-6 7-6s6.4 2.2 7 6"/><path d="M4 6.5a9 9 0 0 1 16 0" opacity=".55"/></svg><span>Hunter</span></button>
@@ -2378,7 +2377,7 @@ const PAGES = new Set(["status", "quest", "routine", "forge", "gates", "brief", 
    now its own nav tab instead of grouping under it. Anything that used to land on the old quest tab
    (the daily-quest sub-flows and notifications) highlights Today now, since that's where the list lives. */
 const TAB = k => ({ quest: "status", routine: "status", acquired: "status", clear: "status", returned: "status", brief: "gates", shop: "gates", entered: "gates",
-  dungeon: "gates", gclear: "gates", gaway: "gates", codex: "hunter", info: "hunter", ailink: "settings", drainset: "settings", fuel: "status", body: "status", levelup: "status" }[k] || k);
+  dungeon: "gates", gclear: "gates", gaway: "gates", codex: "hunter", info: "hunter", ailink: "settings", drainset: "settings", fuel: "fuel", body: "fuel", levelup: "status" }[k] || k);
 /* The glass pill sits under the active tab. The bar and the names grow and shrink, so the pill is followed
    frame by frame while they move. It bounces when it lands on a new tab and leaves dust behind it. */
 let navFollowRaf = 0, navCur = null;
@@ -2937,9 +2936,9 @@ function heroHtml(L){
       <div class="hp-head">
         <div class="hp-crest">
           ${formPic(i, "big hp-form")}
+          <span class="hp-lv" role="img" aria-label="Level ${L.level}"><small>LV</small><b>${L.level}</b></span>
         </div>
         <div class="hp-id">
-          <span class="hp-lv" role="img" aria-label="Level ${L.level}"><small>LV</small><b>${L.level}</b></span>
           <div class="hp-idt">
           <div class="hp-plate" style="--k:0">${esc(f.rank)}</div>
           <div class="hp-name" style="--k:1">${esc(profile.name)}</div>
@@ -3829,24 +3828,12 @@ function todayHtml(){
     ${todayManaBar(first ? "Drain apps cost Mana per minute" : null)}
     <p class="sechead">Streak</p>${streakCardHtml()}
     <p class="sechead">Daily Quest</p>${todayTasksHtml(first ? "Tap a task to log progress." : null)}
-    ${fuelCardHtml()}
     ${dashboardHtml()}
     ${guildCardHtml()}
     <p class="sechead">Next boss</p><div class="group">${todayStoryCard(first ? "Defeat bosses to grow your Shadow Army" : null)}</div></div>`;
 }
-/* The System page's way into Fuel: today's balance, protein, and the Burn Gate when one is open. */
-function fuelCardHtml(){
-  let L, g; try { L = Energy.day(); g = Energy.gate(); } catch { return ""; }
-  return `<p class="sechead">Fuel</p><button type="button" class="fu-card" data-go-fuel aria-label="Open Fuel">
-    <div class="fu-three"><div><span>In</span><b>${kc(L.intake)}</b></div><div><span>Burn</span><b>${kc(L.burn)}</b></div>
-      <div class="${L.balance > 0 ? "plus" : "minus"}"><span>${L.balance > 0 ? "Surplus" : "Deficit"}</span><b>${sgn(L.balance)}</b></div></div>
-    <div class="fu-track"><i style="width:${Math.min(100, L.p / (L.protein || 1) * 100).toFixed(0)}%"></i></div>
-    <p class="fu-cardsub">Protein ${fmt(L.p)} of ${L.protein} g${g && !g.cleared ? ` · <em class="gate">Burn Gate: ${g.minutes - g.done} min left</em>` : ""}${L.entries ? "" : " · Tap to log a meal"}</p>
-  </button>`;
-}
 function bindToday(){
   bindWatcher(); checkWatcher(); bindBriefing();
-  body.querySelector("[data-go-fuel]")?.addEventListener("click", () => { fx("click"); show("fuel"); });
   body.querySelectorAll(".hm-scroll").forEach(el => el.scrollLeft = el.scrollWidth);
   body.querySelectorAll("[data-qtab]").forEach(b => b.onclick = () => { fx("click"); todayTab = b.dataset.qtab; rerender(); });
   body.querySelectorAll("[data-dplus]").forEach(b => b.onclick = () => demoAdjust(+b.dataset.dplus, 1));
