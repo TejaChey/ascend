@@ -1176,7 +1176,7 @@ body.speaking #page .smk{animation-play-state:paused}
    both ways through the groove from the chosen tab, a ring of mana pulses from its icon, and everything settles back. */
 body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 2 * var(--m));
   bottom:calc(10px + env(safe-area-inset-bottom));height:64px;padding:0 6px;
-  border-radius:999px;background:#080D16;-webkit-backdrop-filter:none;backdrop-filter:none;
+  border-radius:999px;background:linear-gradient(180deg,rgba(22,34,54,.62),rgba(6,10,18,.74));
   border:1.5px solid #80613B;box-shadow:inset 0 0 0 1px rgba(217,183,121,.16),inset 0 1px 0 rgba(217,183,121,.22),inset 0 -2px 6px rgba(0,0,0,.7),0 12px 30px rgba(0,0,0,.5);z-index:6}
 .dock{flex-direction:row !important;justify-content:center;align-items:center;gap:4px !important}
 .relic{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}
@@ -1191,6 +1191,13 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
   background:radial-gradient(closest-side,rgba(84,199,243,0) 58%,rgba(120,215,250,.55) 70%,rgba(84,199,243,0) 82%)}
 .navpill{opacity:0}
 .navpill::after{display:none}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){body.paged .dock,body.app .dock{-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){body.paged .dock,body.app .dock{background:#080D16}}
+/* the medallion is glass too: a specular sheen over its upper half */
+.navpill::before{content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 48%)}
+/* desktop: a soft light that follows the pointer along the dock (moved by transform only) */
+.dock-shine{position:absolute;left:0;top:2px;bottom:2px;width:120px;border-radius:999px;pointer-events:none;z-index:0;opacity:0;transition:opacity .25s ease;
+  background:radial-gradient(60px 38px at 60px 35%,rgba(210,238,255,.18),rgba(210,238,255,0) 70%)}
 /* Selection: a short press-and-release on the pill (the scale property, so it keeps its translate). */
 @media (prefers-reduced-motion:reduce){.relic .run,.relic .lit,.navpulse{display:none}}
 .navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform;transform-origin:0 50%;
@@ -1199,7 +1206,8 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
   box-shadow:inset 0 0 0 1px #80613B,inset 0 2px 5px rgba(0,0,0,.75),inset 0 -1px 0 rgba(217,183,121,.25)}
 .nav{position:relative;z-index:1;flex:0 0 auto;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0;min-height:56px;padding:0 9px;background:none;border:0;cursor:pointer;
   color:#8795A8;font:600 12px/16px var(--sys);letter-spacing:.01em}
-.nav svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.nav svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;
+  transform-origin:50% 100%;transition:transform .2s cubic-bezier(.3,1.3,.5,1)}   /* the dock magnifies from the bottom edge */
 .nav span{display:inline-block;max-width:0;margin-left:0;overflow:hidden;white-space:nowrap;opacity:0;transition:opacity .2s ease}
 .nav.active span{max-width:96px;margin-left:6px;opacity:1}
 .nav.active{color:#E4F5FF}
@@ -1591,7 +1599,30 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 /* ============ Fuel ============
    The energy ledger, macros, the Burn Gate and the meal log, in the dossier's materials. */
 #pgBody .fuel{display:grid;gap:14px;padding-bottom:8px}
-#pgBody .fuel section{display:block;width:100%;box-sizing:border-box;padding:14px 16px;border-radius:14px;background:#111B2A;border:1px solid #26354A;color:inherit;text-align:left;font:inherit}
+/* Glass. Every panel is layered: a translucent navy body, a specular sheen across its top-left (::before), and a reflective rim
+   that is brightest on the lit edge and fades round the panel (::after, a masked gradient). Depth comes from a soft shadow
+   below and an inner highlight above. Real backdrop blur is used only on the energy panel (and the small dock): blur over the
+   moving smoke on every panel is what used to cost frames. Without backdrop-filter the panels stay readable (solid enough). */
+#pgBody .fuel section{position:relative;isolation:isolate;display:block;width:100%;box-sizing:border-box;padding:14px 16px;border-radius:16px;color:inherit;text-align:left;font:inherit;
+  background:linear-gradient(180deg,rgba(26,40,62,.72),rgba(12,20,34,.80));border:1px solid rgba(150,180,220,.10);
+  box-shadow:0 16px 34px -18px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.3)}
+#pgBody .fuel section::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,0) 36%),radial-gradient(110% 70% at 0% 0%,rgba(110,180,255,.09),transparent 62%)}
+#pgBody .fuel section::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(145deg,rgba(255,255,255,.30),rgba(255,255,255,.05) 32%,rgba(255,255,255,0) 58%,rgba(140,200,255,.16));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+/* primary glass: the energy panel is deeper and brighter, and blurs what is behind it where it can */
+#pgBody .fuel .fu-led{background:linear-gradient(180deg,rgba(38,60,96,.58),rgba(14,24,42,.66));box-shadow:0 22px 44px -20px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.35)}
+#pgBody .fuel .fu-led::before{background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,0) 40%),radial-gradient(120% 80% at 0% 0%,rgba(120,195,255,.14),transparent 60%)}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){#pgBody .fuel .fu-led{-webkit-backdrop-filter:blur(12px) saturate(1.35);backdrop-filter:blur(12px) saturate(1.35)}}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){#pgBody .fuel .fu-led{background:linear-gradient(180deg,#1E3050,#0E182A)}}
+/* secondary glass: the log and today's meals are quieter */
+#pgBody .fuel .fu-log,#pgBody .fuel .fu-today{background:linear-gradient(180deg,rgba(20,32,50,.62),rgba(11,18,31,.72))}
+#pgBody .fuel .fu-log::before,#pgBody .fuel .fu-today::before{background:linear-gradient(135deg,rgba(255,255,255,.05),rgba(255,255,255,0) 30%)}
+/* a hint of colour in the glass for what the panel holds */
+#pgBody .fuel .fu-hyd::before{background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,0) 36%),radial-gradient(100% 90% at 100% 100%,rgba(84,199,243,.12),transparent 60%)}
+#pgBody .fuel .fu-sug{padding:12px 16px}
+#pgBody .fuel .fu-sug.over::before{background:linear-gradient(135deg,rgba(255,255,255,.06),rgba(255,255,255,0) 36%),radial-gradient(100% 120% at 100% 0%,rgba(194,97,90,.18),transparent 60%)}
 #pgBody .fu-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 #pgBody .fu-cap{display:block;font:400 13px/18px var(--sys);color:#8592A6}
 #pgBody .fu-big{display:block;font:600 34px/40px var(--display);font-variant-numeric:tabular-nums;color:#F1F5FA}
@@ -1629,22 +1660,29 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 #pgBody .fu-bl span{font:500 14px/20px var(--sys);color:#A4ACBC}
 #pgBody .fu-bl b{font:600 15px/20px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums;white-space:nowrap}
 #pgBody .fu-bl small,#pgBody .fu-water small{font:400 13px/18px var(--sys);color:#7F8BA0}
-#pgBody .fu-track{height:5px;margin-top:6px;border-radius:3px;background:#1B2A3F;overflow:hidden}
+#pgBody .fu-track{height:6px;margin-top:6px;border-radius:3px;background:rgba(255,255,255,.06);box-shadow:inset 0 1px 2px rgba(0,0,0,.45);overflow:hidden}
 #pgBody .fu-track i{display:block;height:100%;border-radius:3px;background:#54C7F3}
 #pgBody .fu-bar.done .fu-track i{background:#8FD0A6}#pgBody .fu-bar.over .fu-track i{background:#C2615A}#pgBody .fu-bar.over .fu-bl b{color:#D58A82}
 #pgBody .fu-water{display:flex;align-items:center;gap:8px}
 #pgBody .fu-water span{flex:1;font:500 14px/20px var(--sys);color:#A4ACBC}
 #pgBody .fu-water b{font:600 15px/20px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums}
-#pgBody .fu-mini{all:unset;box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#0D1624;border:1px solid #26354A;color:#F1F5FA;font:500 20px/1 var(--sys);cursor:pointer}
+#pgBody .fu-mini{all:unset;box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02));border:1px solid rgba(160,190,230,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);color:#F1F5FA;font:500 20px/1 var(--sys);cursor:pointer}
 #pgBody .fu-mini:active{transform:scale(.95)}
 #pgBody .fu-goalrow{display:flex;gap:10px;align-items:stretch}
-#pgBody .fu-seg{flex:1;display:flex;gap:4px;padding:4px;border-radius:12px;background:#0D1624;border:1px solid #26354A}
+#pgBody .fu-seg{position:relative;flex:1;display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(5,10,18,.5);border:1px solid rgba(160,190,230,.12);box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
+#pgBody .fu-segpill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px - (var(--n) - 1) * 4px) / var(--n));border-radius:10px;pointer-events:none;
+  transform:translateX(calc(var(--i) * (100% + 4px)));transition:transform .3s cubic-bezier(.3,1.35,.5,1);
+  background:linear-gradient(180deg,rgba(120,200,250,.28),rgba(84,199,243,.10));box-shadow:inset 0 1px 0 rgba(220,245,255,.4),inset 0 0 0 1px rgba(84,199,243,.4),0 4px 12px -4px rgba(0,0,0,.6)}
+#pgBody .fu-seg.moving .fu-segpill{animation:segSquish .3s ease-out}
+@keyframes segSquish{40%{scale:1.08 .9}100%{scale:1 1}}   /* a liquid stretch as it flows */
+#pgBody .fu-seg button{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){#pgBody .fu-segpill{transition:none}#pgBody .fu-seg.moving .fu-segpill{animation:none}}
 #pgBody .fu-seg button{all:unset;box-sizing:border-box;flex:1;min-height:44px;display:grid;place-items:center;align-content:center;border-radius:9px;color:#A4ACBC;font:500 14px/18px var(--sys);cursor:pointer;text-align:center}
 #pgBody .fu-seg button small{display:block;font:400 11px/14px var(--sys);color:#5F6B80}
-#pgBody .fu-seg button.on{background:#162235;color:#F1F5FA;box-shadow:inset 0 0 0 1px rgba(84,199,243,.45)}
+#pgBody .fu-seg button.on{color:#F1F5FA}
 #pgBody .fu-seg button.on small{color:#7FCDEB}
 #pgBody .fu-seg button:focus-visible{outline:2px solid #54C7F3;outline-offset:1px}
-#pgBody .fu-bmi{all:unset;box-sizing:border-box;flex:none;min-width:84px;padding:6px 12px;display:grid;align-content:center;border-radius:12px;background:#111B2A;border:1px solid #26354A;cursor:pointer}
+#pgBody .fu-bmi{all:unset;box-sizing:border-box;flex:none;min-width:84px;padding:6px 12px;display:grid;align-content:center;border-radius:14px;background:linear-gradient(180deg,rgba(30,46,72,.7),rgba(12,20,34,.8));border:1px solid rgba(160,190,230,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.1);cursor:pointer}
 #pgBody .fu-bmi span{font:400 11px/14px var(--sys);color:#7F8BA0}
 #pgBody .fu-bmi b{font:600 18px/22px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums}
 #pgBody .fu-bmi small{font:400 11px/14px var(--sys);color:#A4ACBC}
@@ -1660,8 +1698,10 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 #pgBody .fu-res.hi b{color:#7FCDEB}
 #pgBody .fu-note.warn{color:#D9B779}
 #pgBody #bOut .r{display:block;margin-top:10px;font:400 13px/18px var(--sys);color:#D9B779}
-#pgBody .fu-gate{border-color:rgba(194,97,90,.5)!important;background:linear-gradient(rgba(194,97,90,.08),rgba(194,97,90,.08)),#111B2A!important}
-#pgBody .fu-gate.cleared{border-color:rgba(143,208,166,.45)!important;background:#111B2A!important}
+#pgBody .fuel .fu-gate{background:linear-gradient(180deg,rgba(70,28,32,.62),rgba(26,14,20,.74))}
+#pgBody .fuel .fu-gate::after{background:linear-gradient(145deg,rgba(255,170,160,.38),rgba(255,170,160,.06) 34%,rgba(255,255,255,0) 60%,rgba(194,97,90,.3))}
+#pgBody .fuel .fu-gate.cleared{background:linear-gradient(180deg,rgba(24,52,42,.6),rgba(12,22,22,.74))}
+#pgBody .fuel .fu-gate.cleared::after{background:linear-gradient(145deg,rgba(170,240,200,.32),rgba(255,255,255,.04) 34%,rgba(255,255,255,0) 60%,rgba(143,208,166,.24))}
 #pgBody .fu-gh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 #pgBody .fu-gh b{font:600 18px/24px var(--display);color:#F1F5FA}
 #pgBody .fu-gh span{font:500 13px/18px var(--sys);color:#D58A82}#pgBody .fu-gate.cleared .fu-gh span{color:#8FD0A6}
@@ -1671,8 +1711,10 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 #pgBody .fu-log textarea{width:100%;box-sizing:border-box}
 #pgBody .fu-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #pgBody .fu-btn{all:unset;box-sizing:border-box;min-height:44px;padding:0 16px;display:inline-grid;place-items:center;border-radius:10px;border:1px solid #26354A;background:#0D1624;color:#F1F5FA;font:500 15px/20px var(--sys);cursor:pointer}
-#pgBody .fu-btn.primary{border-color:rgba(84,199,243,.45);background:rgba(84,199,243,.12);color:#D6F1FC}
-#pgBody .fu-btn:active{transform:scale(.97)}
+#pgBody .fu-btn{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border-color:rgba(160,190,230,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:transform .14s ease-out}
+#pgBody .fu-btn.primary{border-color:rgba(84,199,243,.45);background:linear-gradient(180deg,rgba(84,199,243,.26),rgba(84,199,243,.08));color:#E2F5FD;box-shadow:inset 0 1px 0 rgba(200,240,255,.28)}
+#pgBody .fu-btn:active,#pgBody .fu-mini:active,#pgBody .fu-chip:active{transform:scale(.96);background-image:radial-gradient(circle at 50% 0%,rgba(255,255,255,.24),rgba(255,255,255,0) 70%)}
+#pgBody .fuel .in{background:rgba(5,10,18,.55);border-color:rgba(160,190,230,.14);box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
 #pgBody .fu-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 #pgBody .fu-chip{all:unset;box-sizing:border-box;min-height:36px;padding:0 12px;display:inline-grid;place-items:center;border-radius:18px;background:#162235;color:#C8CFDA;font:500 13px/18px var(--sys);cursor:pointer}
 #pgBody .fu-msg{margin:8px 0 0;font:400 13px/18px var(--sys);color:#A4ACBC}#pgBody .fu-msg:empty{display:none}
@@ -2588,7 +2630,7 @@ function relicAwaken(){
   act.appendChild(pulse);
   run(pulse, [{ transform: "scale(.45)", opacity: .9 }, { transform: "scale(1.45)", opacity: 0 }], { duration: 400, delay: 90, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" })
     .finished.then(() => pulse.remove(), () => pulse.remove());
-  if (svgIcon) run(svgIcon, [{ transform: "translateY(0) scale(1)" }, { transform: "translateY(-2px) scale(1.1)", offset: .5 }, { transform: "translateY(0) scale(1)" }], { duration: 180, delay: 60, easing: "ease-out" });
+  if (svgIcon) run(svgIcon, [{ transform: "translateY(0) scale(1)" }, { transform: "translateY(-3px) scale(1.14)", offset: .45 }, { transform: "translateY(0) scale(1)" }], { duration: 260, delay: 40, easing: "cubic-bezier(.34,1.56,.64,1)" });
 }
 function syncNavActive(key){
   const tab = TAB(key), prev = document.querySelector(".nav.active")?.dataset.k;
@@ -2597,6 +2639,28 @@ function syncNavActive(key){
   if (prev !== undefined && prev !== tab) relicAwaken();
 }
 window.addEventListener("resize", placeNavPill);
+/* The magnifying dock, on a desktop pointer only (a phone has no hover, so taps work as before): icons near the pointer grow,
+   the nearest most, their neighbours less, and a soft light follows it along the dock. Transforms only, one frame at a time. */
+(() => {
+  const dock = document.querySelector(".dock");
+  if (!dock) return;
+  const fine = matchMedia("(hover: hover) and (pointer: fine)"), reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const shine = document.createElement("i"); shine.className = "dock-shine"; shine.setAttribute("aria-hidden", "true"); dock.prepend(shine);
+  let raf = 0, px = 0;
+  const paint = () => {
+    raf = 0;
+    const r = dock.getBoundingClientRect();
+    for (const btn of dock.querySelectorAll(".nav")) {
+      const svg = btn.querySelector("svg"); if (!svg) continue;
+      const b = btn.getBoundingClientRect(), c = b.left + parseFloat(getComputedStyle(btn).paddingLeft) + 12;   // the icon's centre, untransformed
+      const k = Math.max(0, 1 - Math.abs(px - c) / 120), sc = 1 + 0.42 * k * k;
+      svg.style.transform = sc > 1.005 ? `translateY(${(-(sc - 1) * 14).toFixed(1)}px) scale(${sc.toFixed(3)})` : "";
+    }
+    shine.style.transform = `translateX(${(px - r.left - 60).toFixed(1)}px)`; shine.style.opacity = "1";
+  };
+  dock.addEventListener("pointermove", e => { if (e.pointerType !== "mouse" || !fine.matches || reduced.matches) return; px = e.clientX; if (!raf) raf = requestAnimationFrame(paint); });
+  dock.addEventListener("pointerleave", () => { cancelAnimationFrame(raf); raf = 0; dock.querySelectorAll(".nav svg").forEach(s => s.style.transform = ""); shine.style.opacity = "0"; });
+})();
 // The carved rim follows the bar's size (its width changes while tab names open and close).
 if (window.ResizeObserver && document.querySelector(".dock")) new ResizeObserver(relicLayout).observe(document.querySelector(".dock"));
 window.addEventListener("load", placeNavPill);
@@ -4691,6 +4755,14 @@ function syncFood(){
 const lanternLitNow = () => { try { return !!(mana().lantern || lanternLocal.lit); } catch { return false; } };
 const kc = n => Math.round(n).toLocaleString();
 const sgn = n => (n > 0 ? "+" : n < 0 ? "−" : "") + kc(Math.abs(n));
+/* A choice group's glass pill flows to the tapped option (transform only), then the change applies and the page redraws. */
+function segGlide(btn, apply){
+  const seg = btn.closest(".fu-seg"), i = seg ? [...seg.querySelectorAll("button")].indexOf(btn) : -1;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!seg || i < 0 || reduced || String(i) === seg.style.getPropertyValue("--i")) { apply(); rerender(); return; }
+  seg.style.setProperty("--i", i); seg.classList.add("moving");
+  setTimeout(() => { apply(); rerender(); }, 300);
+}
 function fuRing(label, v, target, color){
   const pct = target ? Math.min(100, v / target * 100) : 0;
   return `<div class="fu-ring" style="--p:${pct.toFixed(1)};--c:${color}" role="img" aria-label="${label} ${fmt(v)} of ${fmt(target)} g">
@@ -4706,7 +4778,7 @@ function fuelHtml(){
   const ex = L.exerciseItems.length ? L.exerciseItems.map(x => `${esc(x.name)} ${kc(x.kcal)}`).join(" · ") : (L.byQuests ? "No exercise logged yet today" : "From your activity level");
   const T = Food.targets(), goal = Food.profile.goal || "maintain";
   return `<div class="fuel">
-    <div class="fu-goalrow"><div class="fu-seg" role="group" aria-label="Goal">${[["lose", "Lose", Food.GOAL_KCAL.lose], ["maintain", "Maintain", 0], ["gain", "Gain", Food.GOAL_KCAL.gain]].map(([k, l, d]) =>
+    <div class="fu-goalrow"><div class="fu-seg" role="group" aria-label="Goal" style="--n:3;--i:${Math.max(0, ["lose", "maintain", "gain"].indexOf(goal))}"><i class="fu-segpill" aria-hidden="true"></i>${[["lose", "Lose", Food.GOAL_KCAL.lose], ["maintain", "Maintain", 0], ["gain", "Gain", Food.GOAL_KCAL.gain]].map(([k, l, d]) =>
         `<button type="button" class="${goal === k ? "on" : ""}" aria-pressed="${goal === k}" data-fgoal="${k}">${l}<small>${d ? sgn(d) : "±0"}</small></button>`).join("")}</div>
       <button type="button" class="fu-bmi" id="fuBmi" aria-label="Body and targets: BMI ${T.bmi.toFixed(1)}"><span>BMI</span><b>${T.bmi.toFixed(1)}</b><small>${T.band}</small></button></div>
     ${T.safetyNote && goal === "lose" ? `<p class="fu-note">${esc(T.safetyNote)} The target stays at your daily burn.</p>` : ""}
@@ -4721,7 +4793,9 @@ function fuelHtml(){
     </section>
     <section class="fu-mac" aria-label="Macros">
       <div class="fu-rings">${fuRing("Protein", L.p, L.protein, "#54C7F3")}${fuRing("Carbs", L.c, L.carbs, "#D9B779")}${fuRing("Fat", L.f, L.fat, "#9A8FD8")}</div>
-      ${fuBar("Added sugar", L.sugar, L.sugarLimit, "g limit", L.sugar > L.sugarLimit ? "over" : "")}
+    </section>
+    <section class="fu-sug ${L.sugar > L.sugarLimit ? "over" : ""}" aria-label="Added sugar">${fuBar("Added sugar", L.sugar, L.sugarLimit, "g limit", L.sugar > L.sugarLimit ? "over" : "")}</section>
+    <section class="fu-hyd" aria-label="Hydration">
       <div class="fu-water"><div class="fu-wt"><span>Water</span><b>${fmt(L.water)}<small> / ${L.waterGlasses} glasses</small></b>${L.waterQuest ? `<small class="fu-src">from your “${esc(L.waterQuest)}” quest</small>` : ""}</div>
         <button type="button" class="fu-mini" data-water="-1" aria-label="One glass less">−</button><button type="button" class="fu-mini" data-water="1" aria-label="One glass more">+</button></div>
       <div class="fu-glasses" aria-hidden="true">${Array.from({ length: Math.max(L.waterGlasses, Math.ceil(L.water)) }, (_, k) => `<i class="${k < L.water ? "on" : ""}"></i>`).join("")}</div>
@@ -4784,7 +4858,7 @@ function bindFuel(){
     document.getElementById("mealFile").click(); });
   on("fuKey", () => { fx("click"); aiBack = "fuel"; show("ailink"); });
   on("fuBmi", () => { fx("click"); show("body"); });
-  body.querySelectorAll("[data-fgoal]").forEach(el => el.onclick = () => { fx("click"); Food.setProfile({ goal: el.dataset.fgoal }); rerender(); });
+  body.querySelectorAll("[data-fgoal]").forEach(el => el.onclick = () => { fx("click"); segGlide(el, () => Food.setProfile({ goal: el.dataset.fgoal })); });
   const file = document.getElementById("mealFile");
   if (file) file.onchange = async () => {
     const files = [...file.files].slice(0, 10); if (!files.length) return;
@@ -4817,7 +4891,7 @@ function bindFuel(){
 function bodyHtml(){
   const p = Food.profile, T = Food.targets();
   const acts = [["sedentary", "Desk"], ["light", "Light"], ["moderate", "Moderate"], ["active", "Active"], ["athlete", "Athlete"]];
-  const seg = (attr, list, val) => `<div class="fu-seg" role="group">${list.map(([k, l, d]) => `<button type="button" class="${val === k ? "on" : ""}" aria-pressed="${val === k}" data-${attr}="${k}">${l}${d != null ? `<small>${d}</small>` : ""}</button>`).join("")}</div>`;
+  const seg = (attr, list, val) => `<div class="fu-seg" role="group" style="--n:${list.length};--i:${Math.max(0, list.findIndex(([k]) => k === val))}"><i class="fu-segpill" aria-hidden="true"></i>${list.map(([k, l, d]) => `<button type="button" class="${val === k ? "on" : ""}" aria-pressed="${val === k}" data-${attr}="${k}">${l}${d != null ? `<small>${d}</small>` : ""}</button>`).join("")}</div>`;
   return `<div class="fuel">
     <section aria-label="You"><p class="fu-k">You</p>
       <p class="fu-lab">Sex, for the energy formula</p>${seg("sex", [["male", "Male"], ["female", "Female"]], p.sex)}
@@ -4844,7 +4918,7 @@ function bodyOut(T){
     ${T.safetyNote ? `<p class="fu-note warn">${esc(T.safetyNote)}</p>` : ""}`;
 }
 function bindBody(){
-  const on = (sel, fn) => body.querySelectorAll(sel).forEach(el => el.onclick = () => { fx("click"); fn(el); rerender(); });
+  const on = (sel, fn) => body.querySelectorAll(sel).forEach(el => el.onclick = () => { fx("click"); segGlide(el, () => fn(el)); });
   on("[data-sex]", el => Food.setProfile({ sex: el.dataset.sex }));
   on("[data-act]", el => Food.setProfile({ activity: el.dataset.act }));
   on("[data-goal]", el => Food.setProfile({ goal: el.dataset.goal }));
