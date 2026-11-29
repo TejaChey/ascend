@@ -1587,6 +1587,64 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 #pgBody .bplace{font:600 18px/24px var(--display)}
 #pgBody .form b{font:600 13px/16px var(--display)}
 #pgBody .invite{letter-spacing:.14em}
+/* ============ Fuel ============
+   The energy ledger, macros, the Burn Gate and the meal log, in the dossier's materials. */
+#pgBody .fuel{display:grid;gap:14px;padding-bottom:8px}
+#pgBody .fuel section,#pgBody .fu-card{display:block;width:100%;box-sizing:border-box;padding:14px 16px;border-radius:14px;background:#111B2A;border:1px solid #26354A;color:inherit;text-align:left;font:inherit}
+#pgBody .fu-card{cursor:pointer;margin:0 0 8px}#pgBody .fu-card:active{transform:scale(.985)}
+#pgBody .fu-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#pgBody .fu-three span{display:block;font:400 13px/18px var(--sys);color:#8592A6}
+#pgBody .fu-three b{display:block;font:600 24px/30px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums;white-space:nowrap}
+#pgBody .fu-three .plus b{color:#D9B779}#pgBody .fu-three .minus b{color:#54C7F3}
+#pgBody .fu-goal{margin:10px 0 0;font:400 14px/20px var(--sys);color:#A4ACBC}
+#pgBody .fu-goal .ok{font-style:normal;color:#8FD0A6}
+#pgBody .fu-burn{margin:6px 0 0;font:400 13px/18px var(--sys);color:#7F8BA0}
+#pgBody .fu-burn small{display:block;color:#5F6B80;overflow-wrap:anywhere}
+#pgBody .fu-mac{display:grid;gap:12px}
+#pgBody .fu-bl{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#pgBody .fu-bl span{font:500 14px/20px var(--sys);color:#A4ACBC}
+#pgBody .fu-bl b{font:600 15px/20px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums;white-space:nowrap}
+#pgBody .fu-bl small,#pgBody .fu-water small{font:400 13px/18px var(--sys);color:#7F8BA0}
+#pgBody .fu-track{height:5px;margin-top:6px;border-radius:3px;background:#1B2A3F;overflow:hidden}
+#pgBody .fu-track i{display:block;height:100%;border-radius:3px;background:#54C7F3}
+#pgBody .fu-bar.done .fu-track i{background:#8FD0A6}#pgBody .fu-bar.over .fu-track i{background:#C2615A}#pgBody .fu-bar.over .fu-bl b{color:#D58A82}
+#pgBody .fu-water{display:flex;align-items:center;gap:8px}
+#pgBody .fu-water span{flex:1;font:500 14px/20px var(--sys);color:#A4ACBC}
+#pgBody .fu-water b{font:600 15px/20px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums}
+#pgBody .fu-mini{all:unset;box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#0D1624;border:1px solid #26354A;color:#F1F5FA;font:500 20px/1 var(--sys);cursor:pointer}
+#pgBody .fu-mini:active{transform:scale(.95)}
+#pgBody .fu-gate{border-color:rgba(194,97,90,.5)!important;background:linear-gradient(rgba(194,97,90,.08),rgba(194,97,90,.08)),#111B2A!important}
+#pgBody .fu-gate.cleared{border-color:rgba(143,208,166,.45)!important;background:#111B2A!important}
+#pgBody .fu-gh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#pgBody .fu-gh b{font:600 18px/24px var(--display);color:#F1F5FA}
+#pgBody .fu-gh span{font:500 13px/18px var(--sys);color:#D58A82}#pgBody .fu-gate.cleared .fu-gh span{color:#8FD0A6}
+#pgBody .fu-gate p{margin:6px 0 0;font:400 14px/20px var(--text);color:#C8CFDA}
+#pgBody .fu-gate .fu-track i{background:#C2615A}#pgBody .fu-gate.cleared .fu-track i{background:#8FD0A6}
+#pgBody .fu-k{margin:0 0 8px;font:600 15px/20px var(--display);color:#F1F5FA}
+#pgBody .fu-log textarea{width:100%;box-sizing:border-box}
+#pgBody .fu-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#pgBody .fu-btn{all:unset;box-sizing:border-box;min-height:44px;padding:0 16px;display:inline-grid;place-items:center;border-radius:10px;border:1px solid #26354A;background:#0D1624;color:#F1F5FA;font:500 15px/20px var(--sys);cursor:pointer}
+#pgBody .fu-btn.primary{border-color:rgba(84,199,243,.45);background:rgba(84,199,243,.12);color:#D6F1FC}
+#pgBody .fu-btn:active{transform:scale(.97)}
+#pgBody .fu-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#pgBody .fu-chip{all:unset;box-sizing:border-box;min-height:36px;padding:0 12px;display:inline-grid;place-items:center;border-radius:18px;background:#162235;color:#C8CFDA;font:500 13px/18px var(--sys);cursor:pointer}
+#pgBody .fu-msg{margin:8px 0 0;font:400 13px/18px var(--sys);color:#A4ACBC}#pgBody .fu-msg:empty{display:none}
+#pgBody .fu-note{margin:8px 0 0;font:400 13px/18px var(--sys);color:#7F8BA0}
+#pgBody .fu-row{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 0;border-top:1px solid #1E2B3E}
+#pgBody .fu-row:first-of-type{border-top:0}
+#pgBody .fu-rt{flex:1;min-width:0}
+#pgBody .fu-rt>span{font:500 15px/20px var(--sys);color:#F1F5FA;overflow-wrap:anywhere}
+#pgBody .fu-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+#pgBody .fu-tag{padding:0 6px;border-radius:5px;font:500 11px/16px var(--sys);color:#A9BCD3;background:rgba(84,120,160,.2)}
+#pgBody .fu-tag.junk{color:#D58A82;background:rgba(194,97,90,.14)}#pgBody .fu-tag.sugar{color:#D9B779;background:rgba(217,183,121,.12)}
+#pgBody .fu-rn{flex:none;font:500 13px/18px var(--sys);color:#A4ACBC;font-variant-numeric:tabular-nums}
+#pgBody .fu-del{all:unset;flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:#7F8BA0;font:400 20px/1 var(--sys);cursor:pointer}
+#pgBody .fu-week{margin:0;font:400 14px/20px var(--sys);color:#A4ACBC}
+#pgBody .fu-pen{margin:0;font:400 13px/18px var(--sys);color:#5F6B80}
+#pgBody .fu-link{all:unset;cursor:pointer;color:#7FCDEB;font:500 13px/18px var(--sys);padding:12px 0}
+#pgBody .fu-cardsub{margin:8px 0 0;font:400 13px/18px var(--sys);color:#A4ACBC}
+#pgBody .fu-cardsub .gate{font-style:normal;color:#D58A82}
+@media (max-width:360px){#pgBody .fu-three b{font-size:20px;line-height:26px}}
 /* ============ The Guild Hall ============
    The Hunter Association: the same materials as the Hunter and System pages (#111B2A surfaces, a #26354A hairline, text #F1F5FA,
    muted #A4ACBC, gold #D9B779, cyan #54C7F3). A guild's own colour appears only as a thin accent and in its emblem. */
@@ -1735,6 +1793,7 @@ if (/[?&]demo=1/.test(location.search) && !window.System) document.write('<scrip
 <script src="engine.js"></script>
 <script src="templates.js"></script>
 <script src="food.js"></script>
+<script src="energy.js"></script>
 <script src="ai.js"></script>
 <script src="gates.js"></script>
 <script src="warp-carousel.js"></script>
@@ -3770,12 +3829,24 @@ function todayHtml(){
     ${todayManaBar(first ? "Drain apps cost Mana per minute" : null)}
     <p class="sechead">Streak</p>${streakCardHtml()}
     <p class="sechead">Daily Quest</p>${todayTasksHtml(first ? "Tap a task to log progress." : null)}
+    ${fuelCardHtml()}
     ${dashboardHtml()}
     ${guildCardHtml()}
     <p class="sechead">Next boss</p><div class="group">${todayStoryCard(first ? "Defeat bosses to grow your Shadow Army" : null)}</div></div>`;
 }
+/* The System page's way into Fuel: today's balance, protein, and the Burn Gate when one is open. */
+function fuelCardHtml(){
+  let L, g; try { L = Energy.day(); g = Energy.gate(); } catch { return ""; }
+  return `<p class="sechead">Fuel</p><button type="button" class="fu-card" data-go-fuel aria-label="Open Fuel">
+    <div class="fu-three"><div><span>In</span><b>${kc(L.intake)}</b></div><div><span>Burn</span><b>${kc(L.burn)}</b></div>
+      <div class="${L.balance > 0 ? "plus" : "minus"}"><span>${L.balance > 0 ? "Surplus" : "Deficit"}</span><b>${sgn(L.balance)}</b></div></div>
+    <div class="fu-track"><i style="width:${Math.min(100, L.p / (L.protein || 1) * 100).toFixed(0)}%"></i></div>
+    <p class="fu-cardsub">Protein ${fmt(L.p)} of ${L.protein} g${g && !g.cleared ? ` · <em class="gate">Burn Gate: ${g.minutes - g.done} min left</em>` : ""}${L.entries ? "" : " · Tap to log a meal"}</p>
+  </button>`;
+}
 function bindToday(){
   bindWatcher(); checkWatcher(); bindBriefing();
+  body.querySelector("[data-go-fuel]")?.addEventListener("click", () => { fx("click"); show("fuel"); });
   body.querySelectorAll(".hm-scroll").forEach(el => el.scrollLeft = el.scrollWidth);
   body.querySelectorAll("[data-qtab]").forEach(b => b.onclick = () => { fx("click"); todayTab = b.dataset.qtab; rerender(); });
   body.querySelectorAll("[data-dplus]").forEach(b => b.onclick = () => demoAdjust(+b.dataset.dplus, 1));
@@ -4581,28 +4652,78 @@ function syncFood(){
   return ev;
 }
 
+/* The Fuel screen: the day's energy ledger (what went in, what was burned, the balance), the macros, added sugar against its
+   limit and water, the Burn Gate when sugar or junk went past it, then the meal logger, today's meals and the 7-day trend.
+   Everything is worked out offline (food.js, energy.js); the AI, with the player's own key, only reads unknown food and photos. */
+const lanternLitNow = () => { try { return !!(mana().lantern || lanternLocal.lit); } catch { return false; } };
+const kc = n => Math.round(n).toLocaleString();
+const sgn = n => (n > 0 ? "+" : n < 0 ? "−" : "") + kc(Math.abs(n));
+function fuBar(label, v, target, unit, cls = ""){
+  const pct = target ? Math.min(100, v / target * 100) : 0;
+  return `<div class="fu-bar ${cls}"><div class="fu-bl"><span>${label}</span><b>${fmt(v)}<small> / ${fmt(target)} ${unit}</small></b></div><div class="fu-track"><i style="width:${pct.toFixed(1)}%"></i></div></div>`;
+}
 function fuelHtml(){
-  const T = Food.targets(), tot = Food.totals(), log = Food.log();
-  return `<div class="scroll">
-    ${meter("PROTEIN", tot.p, T.protein, "g")}${meter("ENERGY", tot.kcal, T.kcal, "kcal")}
-    <p class="row dim" style="margin-bottom:.4em;white-space:nowrap"><span>C ${Math.round(tot.c)}/${T.carbs}g</span><span>F ${Math.round(tot.f)}/${T.fat}g</span><span>MEALS ${tot.meals}</span></p>
-    <div class="f"><div class="k">What did you eat?</div>
-      <textarea class="in" id="meal" rows="2" placeholder="2 roti, 1 cup dal, 2 eggs"></textarea>
-      <div class="opts" style="margin-top:.45em"><span class="opt" id="mealRead">Read it</span>${AI.enabled() ? `<span class="opt" id="mealPhoto">Photo</span><input type="file" accept="image/*" capture="environment" id="mealFile" hidden>` : ""}
-        ${Food.recent().slice(0, 5).map(f => opt(false, `data-quick="${f.id}"`, "+ " + esc(f.name.split(" (")[0].split(",")[0]))).join("")}</div>
-      <div class="msg dim" id="mealMsg">${esc(mealMsg)}</div></div>
-    ${mealDraft.length ? `<div class="f impact"><div class="k">Confirm</div>${mealDraft.map(it => `<p class="fl"><span>${esc(it.name)} ×${it.servings}${it.src === "ai" ? '<span class="est">≈ AI</span>' : ""}</span><span class="n">${it.kcal} kcal · ${fmt(it.p)} g P</span></p>`).join("")}
-      <div class="opts" style="margin-top:.45em"><span class="opt on" id="mealLog">Log meal</span><span class="opt" id="mealCancel">Discard</span></div></div>` : ""}
-    <div class="f"><div class="k">Today</div>${log.length ? log.map((it, i) => `<p class="fl"><span>${esc(it.name)} ×${it.servings}${it.src === "ai" ? '<span class="est">≈</span>' : ""}</span><span><span class="n">${it.kcal} kcal · ${fmt(it.p)} g</span> <span class="x" data-del="${i}">×</span></span></p>`).join("") : '<p class="dim">[Nothing logged yet.]</p>'}</div>
+  const L = Energy.day(), W = Energy.week(), log = Food.log(), g = Energy.gate();
+  const goalName = { gain: "Gain", maintain: "Maintain", lose: "Lose" }[Food.profile.goal] || "Maintain";
+  const ex = L.exerciseItems.length ? L.exerciseItems.map(x => `${esc(x.name)} ${kc(x.kcal)}`).join(" · ") : (L.byQuests ? "No exercise logged yet today" : "From your activity level");
+  return `<div class="fuel">
+    <section class="fu-led" aria-label="Today's energy">
+      <div class="fu-three"><div><span>In</span><b>${kc(L.intake)}</b></div><div><span>Burn</span><b>${kc(L.burn)}</b></div>
+        <div class="${L.balance > 0 ? "plus" : "minus"}"><span>${L.balance > 0 ? "Surplus" : "Deficit"}</span><b>${sgn(L.balance)}</b></div></div>
+      <p class="fu-goal">Goal: ${goalName}${L.goal ? ` (${sgn(L.goal)} a day)` : ""} · ${L.entries ? (L.onTrack ? '<em class="ok">on track</em>' : L.balance < L.goal ? "below the goal" : "above the goal") : "log a meal to start"}</p>
+      <p class="fu-burn">Whole-day burn = rest ${kc(L.rest)} + daily living ${kc(L.living)} + exercise ${kc(L.exercise)}<small>${ex}</small></p>
+    </section>
+    <section class="fu-mac" aria-label="Macros">
+      ${fuBar("Protein", L.p, L.protein, "g", L.p >= L.protein ? "done" : "")}${fuBar("Carbs", L.c, L.carbs, "g")}${fuBar("Fat", L.f, L.fat, "g")}
+      ${fuBar("Added sugar", L.sugar, L.sugarLimit, "g limit", L.sugar > L.sugarLimit ? "over" : "")}
+      <div class="fu-water"><span>Water</span><b>${L.water}<small> / ${L.waterGlasses} glasses</small></b><button type="button" class="fu-mini" data-water="-1" aria-label="One glass less">−</button><button type="button" class="fu-mini" data-water="1" aria-label="One glass more">+</button></div>
+    </section>
+    ${g ? `<section class="fu-gate ${g.cleared ? "cleared" : ""}" aria-label="Burn Gate">
+      <div class="fu-gh"><b>Burn Gate</b><span>${g.cleared ? "Cleared" : `${g.done} of ${g.minutes} min`}</span></div>
+      <p>${g.cleared ? `Walked off the extra ${kc(g.excess)} kcal of ${esc(g.reason)}. +${Energy.RULES.gateXP} XP.` : `Too much ${esc(g.reason)} today: ${kc(g.excess)} kcal over. A ${g.minutes}-minute brisk walk burns it. It ends tonight and costs nothing if you skip it.`}</p>
+      <div class="fu-track"><i style="width:${Math.min(100, g.done / g.minutes * 100).toFixed(0)}%"></i></div>
+      ${g.cleared ? "" : `<div class="fu-acts"><button type="button" class="fu-btn" data-walk="5">+5 min</button><button type="button" class="fu-btn" data-walk="10">+10 min</button><button type="button" class="fu-btn primary" data-walk="${g.minutes - g.done}">Walked it all</button></div>`}
+    </section>` : ""}
+    <section class="fu-log" aria-label="Log a meal">
+      <p class="fu-k">What did you eat?</p>
+      <textarea class="in" id="meal" rows="2" placeholder="2 roti, 1 cup dal, 2 eggs, 1 cola"></textarea>
+      <div class="fu-acts"><button type="button" class="fu-btn primary" id="mealRead">Read it</button>${AI.enabled() ? `<button type="button" class="fu-btn" id="mealPhoto">Photos (up to 10)</button><input type="file" accept="image/*" multiple id="mealFile" hidden>` : ""}</div>
+      ${Food.recent().length ? `<div class="fu-quick">${Food.recent().slice(0, 6).map(f => `<button type="button" class="fu-chip" data-quick="${f.id}">+ ${esc(f.name.split(" (")[0].split(",")[0])}</button>`).join("")}</div>` : ""}
+      <p class="fu-msg" id="mealMsg">${esc(mealMsg)}</p>
+      ${AI.enabled() ? "" : `<p class="fu-note">Works offline from a table of ${Food.DB.length} common foods. Add your own AI key (Settings) to read photos and foods it doesn't know.</p>`}
+    </section>
+    ${mealDraft.length ? `<section class="fu-draft" aria-label="Confirm the meal"><p class="fu-k">Confirm</p>${mealDraft.map(it => fuRow(it)).join("")}
+      <div class="fu-acts"><button type="button" class="fu-btn primary" id="mealLog">Log meal</button><button type="button" class="fu-btn" id="mealCancel">Discard</button></div></section>` : ""}
+    <section class="fu-today" aria-label="Today's meals"><p class="fu-k">Today</p>${log.length ? log.map((it, i) => fuRow(it, i)).join("") : '<p class="fu-note">Nothing logged yet.</p>'}</section>
+    <p class="fu-week">${W.days ? `Last ${W.days} day${W.days === 1 ? "" : "s"}: ${sgn(W.avgBalance)} kcal a day on average, about ${W.kgPerWeek > 0 ? "+" : ""}${W.kgPerWeek} kg a week.` : "Your 7-day trend shows here once you log food."}</p>
+    <p class="fu-pen"><button type="button" class="fu-link" id="fuPen">Junk penalties: ${Energy.penalties ? "on" : "off"}</button> · <button type="button" class="fu-link" id="fuBody">Body and targets</button></p>
   </div>`;
 }
-async function readMeal(text, image){
+function fuRow(it, i){
+  const tags = `${it.src === "ai" ? '<span class="fu-tag">AI estimate</span>' : ""}${Food.junkOf(it) ? '<span class="fu-tag junk">junk</span>' : ""}${Food.sugarOf(it) >= 5 ? `<span class="fu-tag sugar">${fmt(Food.sugarOf(it))} g sugar</span>` : ""}`;
+  return `<div class="fu-row"><div class="fu-rt"><span>${esc(it.name)} ×${it.servings}</span>${tags ? `<div class="fu-tags">${tags}</div>` : ""}</div>
+    <span class="fu-rn">${kc(it.kcal)} kcal · ${fmt(it.p)} g P</span>${i != null ? `<button type="button" class="fu-del" data-del="${i}" aria-label="Remove ${esc(it.name)}">×</button>` : ""}</div>`;
+}
+/* Photos are shrunk on the phone before they are sent: at most 1024 px on the long side, JPEG, about 150 KB each, so ten fit
+   in one request and in a free key's limits. */
+function shrinkImage(file, max = 1024){
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); resolve(c.toDataURL("image/jpeg", 0.8)); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("could not read a photo")); };
+    img.src = url;
+  });
+}
+async function readMeal(text, images){
   const el = document.getElementById("mealMsg");
   const r = text ? Food.parse(text) : { items: [], unknown: [] };
-  mealDraft = r.items; mealMsg = "";
-  if ((r.unknown.length || image) && AI.enabled()){
-    if (el) el.textContent = "[The System is analysing…]"; fx("tick");
-    try { mealDraft = mealDraft.concat(await AI.parseMeal(image ? text : r.unknown.join(", "), image)); }
+  const photos = images && images.length ? images : null;
+  mealDraft = photos ? [] : r.items; mealMsg = "";
+  if ((r.unknown.length || photos) && AI.enabled()){
+    if (el) el.textContent = photos ? `[Reading ${photos.length} photo${photos.length === 1 ? "" : "s"}…]` : "[The System is analysing…]"; fx("tick");
+    try { mealDraft = mealDraft.concat(await AI.parseMeal(photos ? text : r.unknown.join(", "), photos)); }
     catch (e){ mealMsg = `[AI unavailable: ${e.message}.]`; }
   } else if (r.unknown.length) mealMsg = `[Not in the food table: ${r.unknown.join(", ")}. Turn on the AI link to estimate it.]`;
   if (!mealDraft.length && !mealMsg) mealMsg = "[No food recognised.]";
@@ -4613,12 +4734,28 @@ function bindFuel(){
   on("mealRead", () => { fx("click"); readMeal(document.getElementById("meal").value.trim()); });
   on("mealPhoto", () => document.getElementById("mealFile").click());
   const file = document.getElementById("mealFile");
-  if (file) file.onchange = () => { const f = file.files[0]; if (!f) return;
-    const r = new FileReader(); r.onload = () => readMeal(document.getElementById("meal").value.trim(), r.result); r.readAsDataURL(f); };
+  if (file) file.onchange = async () => {
+    const files = [...file.files].slice(0, 10); if (!files.length) return;
+    mealMsg = `[Preparing ${files.length} photo${files.length === 1 ? "" : "s"}…]`; rerender();
+    try { const imgs = []; for (const f of files) imgs.push(await shrinkImage(f)); readMeal(document.getElementById("meal")?.value.trim() || "", imgs); }
+    catch (e) { mealMsg = `[${e.message}.]`; rerender(); }
+  };
   on("mealCancel", () => { fx("click"); mealDraft = []; rerender(); });
-  on("mealLog", () => { Food.add(mealDraft); mealDraft = []; mealMsg = ""; fx("check"); const ev = syncFood(); rerender(); react(ev, true); });
+  on("mealLog", () => {
+    Food.add(mealDraft); mealDraft = []; mealMsg = ""; fx("check");
+    const ev = syncFood();
+    const g = Energy.check(Food.dayKey(), { lanternLit: lanternLitNow() });
+    if (g) { mealMsg = `[A Burn Gate has opened: a ${g.minutes}-minute brisk walk burns the extra ${kc(g.excess)} kcal of ${g.reason}.]`; fx("glitch"); }
+    try { const L = Energy.day(); console.log(`fuel logged: in ${L.intake} burn ${L.burn} balance ${L.balance} sugar ${L.sugar}/${L.sugarLimit} junk ${L.junkKcal}`); } catch {}
+    rerender(); react(ev, true);
+  });
   body.querySelectorAll("[data-quick]").forEach(el => el.onclick = () => { fx("click"); mealDraft = [Food.item(Food.byId(el.dataset.quick), 1, "table")]; rerender(); });
-  body.querySelectorAll("[data-del]").forEach(el => el.onclick = () => { fx("click"); Food.remove(+el.dataset.del); rerender(); });
+  body.querySelectorAll("[data-del]").forEach(el => el.onclick = () => { fx("click"); Food.remove(+el.dataset.del); syncFood(); rerender(); });
+  body.querySelectorAll("[data-water]").forEach(el => el.onclick = () => { fx("click"); Energy.addWater(+el.dataset.water); rerender(); });
+  body.querySelectorAll("[data-walk]").forEach(el => el.onclick = () => { const r = Energy.walk(+el.dataset.walk);
+    if (r?.cleared) { fx("complete"); react(r.events || [], true); } else fx("count"); rerender(); });
+  on("fuPen", () => { fx("click"); Energy.setPenalties(!Energy.penalties); rerender(); });
+  on("fuBody", () => { fx("click"); show("body"); });
 }
 
 /* ---------- Body: profile → targets → food quests ---------- */

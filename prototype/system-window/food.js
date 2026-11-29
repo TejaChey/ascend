@@ -6,6 +6,16 @@
  * (IFCT 2017 / common Indian portions) and are editable per user.
  */
 const Food = (() => {
+  /* Added (free) sugar in grams per serving, and whether a food counts as junk (deep-fried, ultra-processed or a sweet).
+     Natural sugar in fruit and plain milk is not counted. Foods not listed have 0 g and are not junk. */
+  const EXTRA = {
+    tea: [8], coffee: [8], lassi: [25], pb: [2], bread: [1.5], brownbread: [1.5], whey: [1],
+    pizza: [4, 1], burger: [6, 1], samosa: [1, 1], maggi: [2, 1],
+    gulabjamun: [18, 1], jalebi: [22, 1], rasgulla: [20, 1], ladoo: [14, 1], kheer: [25], halwa: [30, 1], icecream: [14, 1],
+    chocolate: [22, 1], cake: [25, 1], donut: [12, 1], chikki: [12, 1], sugar: [4],
+    cola: [35, 1], juice: [25, 1], energydrink: [27, 1], milkshake: [35, 1],
+    chips: [0.5, 1], biscuits: [10, 1], pakora: [1, 1], vadapav: [3, 1], panipuri: [6, 1], fries: [0, 1], noodles: [3, 1],
+  };
   // id, name, aliases, serving label, grams per serving, per-serving kcal / protein / carbs / fat
   const DB = [
     ["roti", "Roti / chapati", ["roti", "chapati", "chapatti", "phulka", "fulka"], "piece", 40, 110, 3.5, 18, 3],
@@ -60,10 +70,46 @@ const Food = (() => {
     ["lassi", "Sweet lassi", ["lassi"], "glass", 250, 220, 7, 35, 6],
     ["pizza", "Pizza slice", ["pizza"], "slice", 110, 285, 12, 36, 10],
     ["burger", "Burger", ["burger"], "piece", 200, 350, 17, 40, 14],
-  ].map(([id, name, aliases, serving, grams, kcal, p, c, f]) => ({ id, name, aliases, serving, grams, kcal, p, c, f }));
+    // sweets
+    ["gulabjamun", "Gulab jamun", ["gulab jamun", "gulabjamun", "jamun"], "piece", 50, 150, 2, 22, 6],
+    ["jalebi", "Jalebi (2 pieces)", ["jalebi", "jalebis"], "2 pcs", 50, 200, 1, 30, 8],
+    ["rasgulla", "Rasgulla", ["rasgulla", "rosogolla", "rasgolla"], "piece", 50, 120, 3, 25, 1],
+    ["ladoo", "Ladoo", ["ladoo", "laddu", "laddoo", "besan ladoo", "motichoor"], "piece", 40, 180, 3, 22, 9],
+    ["kheer", "Kheer / payasam", ["kheer", "payasam", "rice pudding"], "cup", 200, 270, 8, 40, 8],
+    ["halwa", "Halwa", ["halwa", "sooji halwa", "gajar halwa", "sheera"], "cup", 150, 400, 5, 55, 18],
+    ["icecream", "Ice cream", ["ice cream", "icecream", "kulfi"], "scoop", 70, 140, 2.5, 16, 7.5],
+    ["chocolate", "Chocolate bar", ["chocolate", "chocolate bar", "dairy milk", "kitkat", "snickers"], "bar", 40, 210, 3, 24, 12],
+    ["cake", "Cake slice", ["cake", "pastry", "cake slice"], "slice", 80, 300, 4, 40, 14],
+    ["donut", "Doughnut", ["donut", "doughnut"], "piece", 60, 250, 3, 30, 13],
+    ["chikki", "Chikki", ["chikki", "peanut chikki", "gajak"], "piece", 30, 150, 4, 18, 7],
+    ["sugar", "Sugar (teaspoon)", ["sugar", "teaspoon of sugar", "tsp sugar", "spoon of sugar"], "tsp", 4, 16, 0, 4, 0],
+    // drinks
+    ["cola", "Soft drink (can)", ["cola", "coke", "pepsi", "sprite", "soft drink", "soda", "thums up", "fanta"], "can", 330, 140, 0, 35, 0],
+    ["juice", "Packaged juice", ["juice", "fruit juice", "frooti", "maaza", "packaged juice"], "glass", 250, 115, 0.5, 28, 0],
+    ["energydrink", "Energy drink", ["energy drink", "red bull", "monster", "sting"], "can", 250, 110, 0, 28, 0],
+    ["milkshake", "Milkshake", ["milkshake", "shake", "cold coffee"], "glass", 300, 300, 9, 45, 9],
+    // snacks
+    ["chips", "Chips (small pack)", ["chips", "crisps", "lays", "kurkure", "namkeen"], "pack", 30, 160, 2, 15, 10],
+    ["biscuits", "Sweet biscuits (4)", ["biscuits", "biscuit", "cookies", "cookie", "parle g", "bourbon"], "4 pcs", 40, 190, 2.5, 28, 8],
+    ["pakora", "Pakora / bhajji", ["pakora", "pakoda", "bhaji", "bhajji", "bajji"], "100 g", 100, 300, 6, 25, 20],
+    ["vadapav", "Vada pav", ["vada pav", "vadapav", "wada pav"], "piece", 150, 300, 6, 40, 13],
+    ["panipuri", "Pani puri (6)", ["pani puri", "golgappa", "puchka", "panipuri"], "6 pcs", 120, 210, 4, 32, 8],
+    ["fries", "French fries", ["fries", "french fries", "finger chips"], "medium", 115, 365, 4, 48, 17],
+    ["noodles", "Hakka noodles", ["noodles", "hakka noodles", "chowmein", "chow mein"], "plate", 250, 450, 10, 65, 16],
+    ["friedrice", "Fried rice", ["fried rice"], "plate", 250, 420, 9, 60, 15],
+    // fruit and plain carbs (their sugar is natural, not counted as added sugar)
+    ["mango", "Mango", ["mango", "mangoes", "aam"], "piece", 200, 120, 1.6, 30, 0.8],
+    ["orange", "Orange", ["orange", "oranges", "santra", "mosambi"], "piece", 130, 60, 1.2, 15, 0.2],
+    ["dates", "Dates (3)", ["dates", "khajur"], "3 pcs", 24, 70, 0.6, 18, 0],
+    ["sweetpotato", "Sweet potato", ["sweet potato", "shakarkandi"], "piece", 150, 130, 2.4, 30, 0.2],
+  ].map(([id, name, aliases, serving, grams, kcal, p, c, f]) => ({ id, name, aliases, serving, grams, kcal, p, c, f,
+      sugar: (EXTRA[id] || [0])[0], junk: !!(EXTRA[id] || [])[1] }));
 
   const KEY = "cheyme.food.v1";
-  const dayKey = (d = new Date()) => d.toISOString().slice(0, 10);
+  // The game's day, 04:00 to 04:00 local (the same as Engine.dayKey). It used the UTC date, which put meals eaten after
+  // midnight in India on the wrong day.
+  const dayKey = (d = new Date()) => { const x = new Date(d.getTime() - 4 * 36e5);
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
   let S = load();
   function load() {
     try { return JSON.parse(localStorage.getItem(KEY)) || blank(); } catch { return blank(); }
@@ -129,7 +175,7 @@ const Food = (() => {
   function item(f, servings, src) {
     const r = x => Math.round(x * servings * 10) / 10;
     return { foodId: f.id, name: f.name, servings: Math.round(servings * 100) / 100, serving: f.serving,
-             kcal: Math.round(f.kcal * servings), p: r(f.p), c: r(f.c), f: r(f.f), src };
+             kcal: Math.round(f.kcal * servings), p: r(f.p), c: r(f.c), f: r(f.f), sugar: r(f.sugar || 0), junk: !!f.junk, src };
   }
 
   /* AI items: use the table when the food is known, otherwise keep the (bounded) estimate. */
@@ -142,7 +188,8 @@ const Food = (() => {
         return item(f, grams ? grams / f.grams : clampN(a.quantity, 20) || 1, "table");
       }
       return { foodId: null, name: String(a.name || "Food").slice(0, 40), servings: clampN(a.quantity, 20) || 1, serving: a.unit || "serving",
-               kcal: Math.round(clampN(a.kcal, 2500)), p: clampN(a.protein_g, 150), c: clampN(a.carbs_g, 400), f: clampN(a.fat_g, 200), src: "ai" };
+               kcal: Math.round(clampN(a.kcal, 2500)), p: clampN(a.protein_g, 150), c: clampN(a.carbs_g, 400), f: clampN(a.fat_g, 200),
+               sugar: clampN(a.sugar_g, 200), junk: a.junk === true, src: "ai" };
     });
   }
 
@@ -154,13 +201,20 @@ const Food = (() => {
     save();
   }
   function remove(i) { today().splice(i, 1); save(); }
-  function totals() {
-    const d = today();
+  /** An entry's added sugar and junk flag: its own values, or for entries saved before these existed, the table's. */
+  function sugarOf(x) { if (x.sugar != null) return x.sugar; const f = x.foodId && DB.find(d => d.id === x.foodId); return f ? (f.sugar || 0) * (x.servings || 1) : 0; }
+  function junkOf(x) { if (x.junk != null) return x.junk; const f = x.foodId && DB.find(d => d.id === x.foodId); return !!(f && f.junk); }
+  function totalsFor(d) {
     const sum = k => Math.round(d.reduce((a, x) => a + (x[k] || 0), 0) * 10) / 10;
-    return { kcal: sum("kcal"), p: sum("p"), c: sum("c"), f: sum("f"), meals: new Set(d.map(x => x.meal)).size, entries: d.length };
+    return { kcal: sum("kcal"), p: sum("p"), c: sum("c"), f: sum("f"), meals: new Set(d.map(x => x.meal)).size, entries: d.length,
+             sugar: Math.round(d.reduce((a, x) => a + sugarOf(x), 0) * 10) / 10,
+             junkKcal: Math.round(d.reduce((a, x) => a + (junkOf(x) ? x.kcal || 0 : 0), 0)) };
   }
+  function totals() { return totalsFor(today()); }
+  function totalsOn(k) { return totalsFor(S.days[k] || []); }
   function setProfile(p) { S.profile = { ...S.profile, ...p }; save(); }
 
-  return { DB, ACTIVITY, get profile() { return S.profile; }, setProfile, targets, parse, fromAi, item, add, remove, totals,
+  return { DB, ACTIVITY, GOAL_KCAL, get profile() { return S.profile; }, setProfile, targets, parse, fromAi, item, add, remove, totals, totalsOn, dayKey, sugarOf, junkOf,
+           daysLogged: () => Object.keys(S.days).filter(k => (S.days[k] || []).length).sort(), logOn: k => S.days[k] || [],
            log: () => today(), recent: () => S.recent.map(id => DB.find(f => f.id === id)).filter(Boolean), byId: id => DB.find(f => f.id === id) };
 })();

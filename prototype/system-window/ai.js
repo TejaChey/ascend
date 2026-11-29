@@ -94,14 +94,19 @@ const AI = (() => {
   /* ---------- tasks (fixed list; each has a schema, bounds and a fallback) ---------- */
 
   const MEAL_SYSTEM = `You convert a meal description (and optional photo) into JSON for a nutrition log in India.
-Return {"items":[{"name":string,"quantity":number,"unit":string,"grams":number,"kcal":number,"protein_g":number,"carbs_g":number,"fat_g":number,"confidence":"high"|"medium"|"low"}]}.
+Return {"items":[{"name":string,"quantity":number,"unit":string,"grams":number,"kcal":number,"protein_g":number,"carbs_g":number,"fat_g":number,"sugar_g":number,"junk":boolean,"confidence":"high"|"medium"|"low"}]}.
+sugar_g is ADDED sugar only (sugar, syrup, sweets, soft drinks), not the natural sugar in fruit or plain milk. junk is true for deep-fried, ultra-processed or sweet foods.
+With several photos, list every food from every photo once.
 Use common Indian home portions when none is given (1 roti ≈ 40 g, 1 katori dal ≈ 150–200 g, 1 plate biryani ≈ 300–350 g).
 Include cooking oil you can reasonably infer. Only list foods. No advice, no commentary.`;
 
   /** Text and/or photo → item list. Known foods get table values (Food.fromAi). */
-  async function parseMeal(text, imageDataUrl) {
-    const content = imageDataUrl
-      ? [{ type: "text", text: text || "Identify the foods and portions in this photo." }, { type: "image_url", image_url: { url: imageDataUrl } }]
+  /** One photo (a data URL) or up to 10, read in one request so a meal costs one call of the user's quota. */
+  async function parseMeal(text, images) {
+    const list = (Array.isArray(images) ? images : images ? [images] : []).slice(0, 10);
+    const content = list.length
+      ? [{ type: "text", text: text || (list.length > 1 ? "Identify the foods and portions in these photos." : "Identify the foods and portions in this photo.") },
+         ...list.map(url => ({ type: "image_url", image_url: { url } }))]
       : text;
     const out = await chat([{ role: "system", content: MEAL_SYSTEM }, { role: "user", content }]);
     if (!Array.isArray(out.items)) throw new Error("Unexpected AI reply");
