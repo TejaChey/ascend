@@ -1582,8 +1582,8 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 #pgBody .invite{letter-spacing:.14em}
 /* ============ Fuel ============
    A calorie counter's Today screen: a day switcher, the calories eaten under a flame with what is left of the goal and a
-   progress bar, three macro tiles, a list of rows (BMI, burn, balance, sugar, water), and two big actions. Solid near-black
-   cards with hairlines: the colour lives only in the flame, the bar, the tile icons and the two buttons. */
+   progress bar, three macro tiles, a list of rows (BMI, burn, balance, sugar, water), and one big action. Solid near-black
+   cards with hairlines: the colour lives only in the flame, the bar, the tile icons and the Add Food button. */
 #pgBody .fuel{display:grid;gap:12px;padding-bottom:8px}
 #pgBody .fuel section{position:relative;display:block;width:100%;box-sizing:border-box;padding:16px;border-radius:20px;color:inherit;text-align:left;font:inherit;
   background:#111114;border:1px solid rgba(255,255,255,.06)}
@@ -1632,10 +1632,10 @@ button.fu-li{cursor:pointer}button.fu-li:active{opacity:.7}
 #pgBody .fu-chev{width:16px;height:16px;fill:none;stroke:#48484A;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #pgBody .fu-mini{all:unset;box-sizing:border-box;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#1C1C20;color:#F5F5F7;font:500 20px/1 var(--sys);cursor:pointer}
 #pgBody .fu-mini:active{transform:scale(.92)}
-#pgBody .fu-cta{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#pgBody .fu-cta{display:grid}
 #pgBody .fu-add{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:18px;font:600 16px/20px var(--sys);color:#fff;cursor:pointer;transition:transform .12s ease-out}
 #pgBody .fu-add svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
-#pgBody .fu-add.food{background:#2F6BFF}#pgBody .fu-add.ex{background:#2FB457}
+#pgBody .fu-add.food{background:#2F6BFF}
 #pgBody .fu-add:active{transform:scale(.97)}
 #pgBody .fu-past{margin:0;text-align:center;font:400 13px/18px var(--sys);color:#8E8E93}
 #pgBody .fu-goalrow{display:flex}
@@ -4702,7 +4702,7 @@ function fuelHtml(){
         <div class="fu-lv">${fmt(L.water)}<small>/ ${L.waterGlasses}</small>${past ? "" : `<button type="button" class="fu-mini" data-water="-1" aria-label="One glass less">−</button><button type="button" class="fu-mini" data-water="1" aria-label="One glass more">+</button>`}</div></div>
     </section>
     ${past ? `<p class="fu-past">A past day, shown as it was logged.</p>` : `
-    <div class="fu-cta"><button type="button" class="fu-add food" id="fuAddFood">${fuSvg("plus")}Add Food</button><button type="button" class="fu-add ex" id="fuAddEx">${fuSvg("plus")}Add Exercise</button></div>
+    <div class="fu-cta"><button type="button" class="fu-add food" id="fuAddFood">${fuSvg("plus")}Add Food</button></div>
     <div class="fu-goalrow"><div class="fu-seg" role="group" aria-label="Goal" style="--n:3;--i:${Math.max(0, ["lose", "maintain", "gain"].indexOf(goal))}"><i class="fu-segpill" aria-hidden="true"></i>${[["lose", "Lose", Food.GOAL_KCAL.lose], ["maintain", "Maintain", 0], ["gain", "Gain", Food.GOAL_KCAL.gain]].map(([gk, l, d]) =>
         `<button type="button" class="${goal === gk ? "on" : ""}" aria-pressed="${goal === gk}" data-fgoal="${gk}">${l}<small>${d ? sgn(d) : "±0"}</small></button>`).join("")}</div></div>
     ${T.safetyNote && goal === "lose" ? `<p class="fu-note">${esc(T.safetyNote)} The target stays at your daily burn.</p>` : ""}`}
@@ -4766,7 +4766,6 @@ function bindFuel(){
   on("fuBmi", () => { fx("click"); show("body"); });
   body.querySelectorAll("[data-fday]").forEach(el => el.onclick = () => { fx("click"); fuelDay = Math.min(0, Math.max(-6, fuelDay + +el.dataset.fday)); mealDraft = []; rerender(); });
   on("fuAddFood", () => { fx("click"); const m = document.getElementById("meal"); if (m) { m.scrollIntoView({ behavior: "smooth", block: "center" }); m.focus({ preventScroll: true }); } });
-  on("fuAddEx", () => { fx("click"); show("status"); });
   body.querySelectorAll("[data-fgoal]").forEach(el => el.onclick = () => { fx("click"); segGlide(el, () => Food.setProfile({ goal: el.dataset.fgoal })); });
   const file = document.getElementById("mealFile");
   if (file) file.onchange = async () => {
