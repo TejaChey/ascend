@@ -238,8 +238,6 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .shop-pic{position:absolute;inset:0;display:block}
 #pgBody .shop-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:12px}
 #pgBody .shop-glyph svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#pgBody .sw-frame{width:26px;height:26px;border-radius:7px;border:2px solid rgb(var(--fc));box-shadow:0 0 10px rgba(var(--fc),.35)}
-#pgBody .sw-portal{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,rgba(var(--pc),1) 30%,rgba(var(--pc),.2) 72%);box-shadow:0 0 12px rgba(var(--pc),.5)}
 #pgBody .shop-text b{display:block;font:600 17px/22px var(--sys);color:var(--label)}
 #pgBody .shop-text small{display:block;font:400 13px/18px var(--sys);color:var(--label2)}
 #pgBody .shop-text small.why{color:#ffb340;margin-top:2px}
@@ -251,7 +249,6 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .shop-buy i{position:absolute;inset:0 auto 0 0;width:0;background:rgba(var(--tint),.45);pointer-events:none}
 #pgBody .shop-buy span{position:relative}
 /* Inventory (docs/15 T08): tiles peek past the edge; a locked item is a silhouette. */
-#pgBody .inv-row{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 24px) / 3.5);gap:8px;padding:4px 16px 14px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 #pgBody .inv-tile{position:relative;scroll-snap-align:start;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 6px;border:0;border-radius:16px;background:rgba(255,255,255,.06);color:var(--label);font:600 12px/16px var(--sys);text-align:center;touch-action:manipulation}
 #pgBody .inv-tile b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 #pgBody .inv-tile .n{position:absolute;top:6px;right:8px;color:var(--label2);font-variant-numeric:tabular-nums}
@@ -273,8 +270,6 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 .drop span{display:grid;gap:2px;font:400 13px/18px var(--sys)}
 .drop small{color:var(--label2);font-size:12px;line-height:16px}
 .drop em{font-style:normal;color:var(--label3)}
-#pgBody .shop-wear{min-height:48px;min-width:88px;border:0;background:none;color:rgb(var(--tint));font:600 15px/20px var(--sys)}
-#pgBody .shop-on{font:600 12px/16px var(--sys);color:#30d158}
 #pgBody .shop-none{margin:0;padding:14px;font:400 14px/20px var(--sys);color:var(--label2)}
 /* Frames on the Hunter card: drawn in CSS, no art needed */
 /* Decorative frames for the PLAYER card (the Shop's frames): each is an ornament drawn around the card, not a line.
@@ -600,7 +595,6 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .crest-pick.on{border-color:rgb(100,210,255);box-shadow:0 0 10px rgba(100,210,255,.5),inset 0 0 0 1px rgb(100,210,255)}
 #pgBody .crest-pick:active{transform:scale(.97)}
 #pgBody .crest-preview{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 0 4px}
-#pgBody .gmotto{font-style:normal;color:rgba(214,238,255,.75)}
 #pgBody .lrow{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;position:relative}
 #pgBody .lrow+.lrow::before{content:"";position:absolute;top:0;right:0;left:68px;border-top:.5px solid var(--sep)}
 #pgBody .lrow.tap{cursor:pointer}
@@ -619,7 +613,6 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .todaycard-body .ls{font:400 14px/20px var(--sys);color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the bracket readout (doc 14 §3.1 Signature): the one place the System's own habit lands on a page */
 #pgBody .br{font:600 1em var(--sys);letter-spacing:0;color:rgb(var(--tint));font-variant-numeric:tabular-nums}
-#pgBody .todaygauge.low i{background:rgb(255,69,58)}
 /* the hero card on Status: your current form, title, level and the path of forms */
 #pgBody .hero-name{font:600 22px/28px var(--display);color:var(--label)}
 #pgBody .hero-title{font:400 16px/22px var(--sys);color:rgb(var(--tint))}
@@ -639,7 +632,6 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .set-v{flex:none;max-width:60%;color:var(--label2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pgBody .set-row .chev{flex:none;margin-left:2px}
 #pgBody .set-blue{color:rgb(var(--tint))}
-#pgBody .set-red{color:rgb(var(--red))}
 #pgBody .set-in{flex:none;width:55%;min-width:0;border:0;border-radius:6px;padding:2px 4px;background:none;text-align:right;
   font:400 16px/22px var(--sys);color:var(--label);outline:none}
 #pgBody .set-in:focus-visible{box-shadow:0 0 0 2px rgba(var(--tint),.7)}
@@ -874,14 +866,6 @@ body.app #page .bg{animation:none}
 /* The Hunter page's atmosphere: the same smoke, at about half strength, so the dossier is what you see. */
 body.hunterpage #page .smk-a{opacity:.26}
 body.hunterpage #page .smk-b{opacity:.14}
-/* Monarch's slow light sweep: a band of light that crosses the card, transform only, off under reduced motion. */
-#pgBody .hp-sweep{display:none;position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
-#pgBody .hunter-card[data-frame="monarch"] .hp-sweep{display:block}
-#pgBody .hp-sweep::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;
-  background:linear-gradient(90deg,rgba(199,167,255,0),rgba(199,167,255,.16),rgba(199,167,255,0));
-  transform:translateX(-120%);animation:hpSweep 7s cubic-bezier(.65,0,.35,1) infinite}
-@keyframes hpSweep{to{transform:translateX(320%)}}
-@media (prefers-reduced-motion:reduce){#pgBody .hp-sweep::after{animation:none;transform:none;opacity:0}}
 #pgBody .hp-stage{position:relative;margin:0 0 24px}
 /* The header: the portrait, with the level insignia set into its right edge like a medallion, then the identity, all centred
    on the portrait. The text starts just past the insignia, so nothing floats in the middle of the row. */
@@ -1207,7 +1191,6 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 .navpill{opacity:0}
 .navpill::after{display:none}
 /* Selection: a short press-and-release on the pill (the scale property, so it keeps its translate). */
-@keyframes navbounce{0%{scale:1 1}35%{scale:.95 .9}100%{scale:1 1}}
 @media (prefers-reduced-motion:reduce){.relic .run,.relic .lit,.navpulse{display:none}}
 .navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform;
   /* the active medallion: a recessed blue-black well with a cyan core, held by a fine bronze outline */
@@ -1423,9 +1406,6 @@ body.lanternpage #page .shade{opacity:.3}
   background:radial-gradient(circle,rgba(255,255,255,.9) 0 18%,rgba(var(--tint),.45) 50%,rgba(var(--tint),0) 70%)}
 .breathing .borb{animation:box 16s infinite}
 @keyframes box{0%{transform:scale(.55);animation-timing-function:ease-in-out}25%{transform:scale(1)}50%{transform:scale(1);animation-timing-function:ease-in-out}75%{transform:scale(.55)}100%{transform:scale(.55)}}
-.calmlink{display:block;width:100%;text-align:left;font:500 1em Jost,sans-serif;color:#f2f9ff;background:rgba(255,255,255,.08);
-  border:1px solid rgba(255,214,160,.35);border-radius:10px;padding:.55em .8em;margin:.4em 0;cursor:pointer}
-.calmlink small{display:block;opacity:.7;font-weight:400}
 .breath{text-align:center;font-size:1.05em;margin:.6em 0;opacity:.9}
 body.overlay{background:transparent;--dock-h:0px}
 body.overlay .dock,body.overlay #appbg{display:none}
@@ -4784,11 +4764,6 @@ function shopWhy(id){
   if (it.level && Gates.playerLevel() < it.level) return `Opens at Level ${it.level}`;
   if (it.kind === "title") return "Earn it from a boss";
   return "";
-}
-/** A shop item's picture: the wiki art (window.SKIN_ITEMS) over its drawn icon, which stays underneath if the picture fails. */
-function shopPic(id, svgIcon){
-  const url = (window.SKIN_ITEMS || {})[id];
-  return url ? `<span class="shop-pic">${svgIcon}<img src="${esc(url)}" alt="" onerror="this.remove()"></span>` : svgIcon;
 }
 function shopHtml(){
   const s = Gates.state, F = Gates.SHOP.FRAMES, P = Gates.SHOP.PORTALS;
