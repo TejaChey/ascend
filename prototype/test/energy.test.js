@@ -139,3 +139,19 @@ test("a water quest is Fuel's water count, in glasses whatever its unit", () => 
   assert.equal(none.Energy.day(none.today).water, 3);
   assert.equal(none.Energy.day(none.today).waterQuest, null);
 });
+
+test("history adds up every logged day, with the streak and the net change in kg", () => {
+  const { Food, Energy, today } = load({ profile: P });
+  assert.deepEqual(plain({ days: Energy.history().days, streak: Energy.history().streak }), { days: 0, streak: 0 });
+  Food.add(Food.parse("2 roti, 1 cola").items);
+  const h = Energy.history(today);
+  assert.equal(h.days, 1);
+  assert.equal(h.streak, 1);
+  assert.equal(h.first, today);
+  assert.equal(h.netKcal, Energy.day(today).balance);
+  assert.equal(h.kgChange, Math.round(h.netKcal / 7700 * 100) / 100);
+  assert.equal(h.recent.length, 14);
+  assert.equal(h.recent[13].day, today);
+  assert.equal(h.recent[13].balance, h.netKcal);
+  assert.equal(h.recent[0].balance, null);
+});

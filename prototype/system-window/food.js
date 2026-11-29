@@ -112,7 +112,9 @@ const Food = (() => {
     return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
   let S = load();
   function load() {
-    try { return JSON.parse(localStorage.getItem(KEY)) || blank(); } catch { return blank(); }
+    // saved data keeps every field it has; anything missing (a profile, the day log) takes its default
+    try { const b = blank(), s = JSON.parse(localStorage.getItem(KEY)) || {};
+      return { ...b, ...s, profile: { ...b.profile, ...(s.profile || {}) }, days: s.days || b.days }; } catch { return blank(); }
   }
   function blank() {
     return { profile: { sex: "male", age: 22, heightCm: 183, weightKg: 63, activity: "light", goal: "gain" }, days: {}, recent: [] };

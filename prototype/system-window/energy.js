@@ -122,6 +122,26 @@ const Energy = (() => {
     return { days: days.length, avgBalance: Math.round(avg), kgPerWeek: Math.round(avg * 7 / RULES.kcalPerKg * 100) / 100 };
   }
 
+  /** Every day with food logged, added up: for the System page's Fuel record.
+   *  Days are read with today's profile (weight, goal), so older days are estimates on the same footing. */
+  function history(today = Food.dayKey(), span = 14){
+    const keys = Food.daysLogged().filter(k => k <= today);
+    const back = n => Food.dayKey(new Date(Date.now() - n * 864e5));
+    const recent = [];
+    for (let i = span - 1; i >= 0; i--) { const k = back(i); recent.push({ day: k, balance: keys.includes(k) ? day(k).balance : null }); }
+    if (!keys.length) return { days: 0, first: null, streak: 0, recent };
+    const L = keys.map(k => day(k)), sum = f => L.reduce((a, x) => a + f(x), 0), n = L.length;
+    const set = new Set(keys); let streak = 0, i = set.has(today) ? 0 : 1;   // today not logged yet does not break it
+    while (set.has(back(i))) { streak++; i++; }
+    const net = sum(x => x.balance), gates = Object.values(S.gates);
+    return { days: n, first: keys[0], streak, recent,
+      netKcal: Math.round(net), kgChange: Math.round(net / RULES.kcalPerKg * 100) / 100,
+      avgIntake: Math.round(sum(x => x.intake) / n), avgBurn: Math.round(sum(x => x.burn) / n), avgBalance: Math.round(net / n),
+      onTrackDays: L.filter(x => x.onTrack).length, proteinDays: L.filter(x => x.p >= x.protein * 0.9).length,
+      sugarOverDays: L.filter(x => x.sugar > x.sugarLimit).length, avgProtein: Math.round(sum(x => x.p) / n),
+      gatesOpened: gates.length, gatesCleared: gates.filter(g => g.cleared).length };
+  }
+
   /* ---------- the Burn Gate ---------- */
   /** Check the day after food is logged. Opens (or enlarges) the day's Gate when sugar or junk is past its limit and it is safe
    *  to ask for a walk. Returns the Gate when it just opened or grew, else null. */
@@ -157,5 +177,5 @@ const Energy = (() => {
   function setPenalties(on){ S.penalties = !!on; save(); }
   function addWater(n, dayKey = Food.dayKey()){ S.water[dayKey] = Math.max(0, (S.water[dayKey] || 0) + n); save(); return S.water[dayKey]; }
 
-  return { RULES, ACTS, burnOf, questBurn, day, week, check, gate, walk, addWater, waterQuest, setPenalties, get penalties(){ return S.penalties; }, reload(){ S = load(); } };
+  return { RULES, ACTS, burnOf, questBurn, day, week, history, check, gate, walk, addWater, waterQuest, setPenalties, get penalties(){ return S.penalties; }, reload(){ S = load(); } };
 })();
