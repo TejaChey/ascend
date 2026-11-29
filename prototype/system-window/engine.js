@@ -147,20 +147,38 @@ const Engine = (() => {
     const W = list.reduce((a, t) => a + weight(t, today), 0) || 1;
     return list.map(t => ({ id: t.id, name: t.name, trial: isTrial(t, today), xp: Math.round(pot(today) * weight(t, today) / W) }));
   }
-  /** Before/after preview for the Forge screen: how adding `candidate` re-splits today's pot. */
-  /** `replaceId`: the quest being edited, which the candidate replaces rather than joins. */
+  /** Before/after preview for the Forge screen. `replaceId`: the quest being edited, which the candidate replaces rather
+   *  than joins. A new quest goes to the end of the list and the Daily Quest takes the first RULES.maxDaily that are due, so
+   *  when a day is full (quests retiring tomorrow still count today) the new one waits: the preview finds the first day in
+   *  the next week where it fits and splits that day's pot. `startsOn` is that day (null: no room all week); `today` says
+   *  whether it is today. A new quest never pushes another out of a list, so `dropped` is always null. */
   function impactPreview(candidate, replaceId) {
     const today = dayKey();
     const cur = todaysObjectives(today);
-    const before = split(cur, today);
     const original = replaceId ? S.trackables.find(x => x.id === replaceId) : null;
-    const c = original
-      ? { ...candidate, id: original.id, createdDay: original.createdDay, lifecycle: "active" }
-      : { ...candidate, id: "new", createdDay: today, lifecycle: "active" };
-    const rest = original ? cur.filter(t => t.id !== original.id) : cur;
-    const after = split([...rest.slice(0, RULES.maxDaily - 1), c], today);
-    const dropped = rest.length >= RULES.maxDaily ? rest[rest.length - 1] : null;
-    return { before, after, dropped, cap: RULES.maxDaily };
+    if (original) {
+      const c = { ...candidate, id: original.id, createdDay: original.createdDay, lifecycle: "active" };
+      const rest = cur.filter(t => t.id !== original.id);
+      return { before: split(cur, today), after: split([...rest.slice(0, RULES.maxDaily - 1), c], today), dropped: null, cap: RULES.maxDaily, startsOn: today, today: true };
+    }
+    const c = { ...candidate, id: "new", createdDay: today, lifecycle: "active" };
+    for (let n = 0, key = today; n < 8; n++, key = nextDay(key)) {
+      const list = S.trackables.concat([c]).filter(t => isLive(t, key) && isDue(t, key)).slice(0, RULES.maxDaily);
+      if (list.some(t => t.id === "new"))
+        return { before: split(list.filter(t => t.id !== "new"), key), after: split(list, key), dropped: null, cap: RULES.maxDaily, startsOn: key, today: n === 0 };
+    }
+    return { before: split(cur, today), after: [], dropped: null, cap: RULES.maxDaily, startsOn: null, today: false };
+  }
+  /** Quests made today that are not in today's Daily Quest (it was full, or they are not due today), with the first day in
+   *  the next week they join it (`from`; null when every day is full). For the System page's "Starting soon" list. */
+  function waiting(today = dayKey()) {
+    const now = new Set(todaysObjectives(today).map(t => t.id));
+    const listOn = key => S.trackables.filter(x => isLive(x, key) && isDue(x, key)).slice(0, RULES.maxDaily);
+    return S.trackables.filter(t => t.lifecycle === "active" && !t.retiredFrom && t.createdDay === today && !now.has(t.id)).map(t => {
+      let from = null;
+      for (let n = 1, key = nextDay(today); n < 8 && !from; n++, key = nextDay(key)) if (listOn(key).some(x => x.id === t.id)) from = key;
+      return { id: t.id, name: t.name, from };
+    });
   }
 
   /* ---------- logging ---------- */
@@ -474,7 +492,7 @@ const Engine = (() => {
     reload() { S = load(); },
     /** Has today's Daily Quest been cleared? */
     clearedToday: () => !!day().cleared,
-    levelInfo, displayStat, credit, progressText, todaysObjectives, split, impactPreview,
+    levelInfo, displayStat, credit, progressText, todaysObjectives, split, impactPreview, waiting,
     setCondition, shieldStreak,
     isDue: (spec, d = new Date()) => isDue({ lifecycle: "active", createdDay: dayKey(), ...spec }, d),
     log, awardBonus, create, update, archive, retire, restore, isLive, setTarget, allocate, deallocate, reset, dayKey, isTrial, suggestStat, value: id => day().values[id],

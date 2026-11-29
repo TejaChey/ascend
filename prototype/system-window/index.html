@@ -1580,6 +1580,16 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 #pgBody .bplace{font:600 18px/24px var(--display)}
 #pgBody .form b{font:600 13px/16px var(--display)}
 #pgBody .invite{letter-spacing:.14em}
+/* the update pop-up */
+#body .upd-v{margin:0 0 10px;font:500 14px/20px var(--sys);color:#8FA3BC}
+#body .upd-list{margin:0 0 12px;padding:0 0 0 18px;display:grid;gap:6px;max-height:42vh;overflow:auto;text-align:left}
+#body .upd-list li{font:400 15px/21px var(--text,var(--sys));color:#E4EEF8}
+#body .upd-keep{margin:0 0 14px;font:400 13px/18px var(--sys);color:#8FA3BC}
+#body .upd-act{display:grid;justify-items:center;gap:8px}
+#body .upd-bar{width:100%;height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+#body .upd-bar i{display:block;height:100%;width:0;background:#54C7F3;transition:width .3s ease}
+#body .upd-st{margin:0;font:400 13px/18px var(--sys);color:#A9BCD3;text-align:center}
+#body .upd-st.bad{color:#FF8A7A}
 /* ============ Fuel ============
    A calorie counter's Today screen: a day switcher, the calories eaten under a flame with what is left of the goal and a
    progress bar, three macro tiles, a list of rows (BMI, burn, balance, sugar, water), and one big action. Solid near-black
@@ -3872,12 +3882,23 @@ function todayStoryCard(tip){
 }
 /* A one-time pass of tips (doc 14 §5.3 step 6): the first time Today ever renders, card subtitles explain
    themselves instead of showing their real value. Normal content returns on the very next render. */
+/* Quests made today that are not in today's Daily Quest yet (it was full, or they are not due today): when each one starts,
+   so a new quest never just seems to vanish. */
+function waitingHtml(){
+  let w = []; try { w = Engine.waiting?.() || []; } catch {}
+  if (!w.length) return "";
+  const when = k => { if (!k) return "when a slot frees up"; const tm = Engine.dayKey(new Date(Date.now() + 864e5));
+    return (k === tm ? "Tomorrow" : new Date(k + "T12:00").toLocaleDateString(undefined, { weekday: "long" })) + " at 04:00"; };
+  return `<p class="sechead">Starting soon</p><div class="group">${w.map(x => `<div class="lrow"><div class="lt"><div class="ln">${esc(x.name)}</div>
+    <div class="ls">${when(x.from)} · today's Daily Quest is set</div></div></div>`).join("")}</div>`;
+}
 function todayHtml(){
   let first = false; try { first = !localStorage.getItem("cheyme.todayTips"); localStorage.setItem("cheyme.todayTips", "1"); } catch {}
   return `<div class="today">${watcherBanner()}
     ${todayManaBar(first ? "Drain apps cost Mana per minute" : null)}
     <p class="sechead">Streak</p>${streakCardHtml()}
     <p class="sechead">Daily Quest</p>${todayTasksHtml(first ? "Tap a task to log progress." : null)}
+    ${waitingHtml()}
     ${dashboardHtml()}
     ${fuelRecordHtml()}
     ${guildCardHtml()}
@@ -4536,15 +4557,17 @@ function renderImpact(){
   refreshActions();
   const el = document.getElementById("impact"); if (!el) return;
   const spec = forgeSpec(), p = Engine.impactPreview(spec, F.editId), before = Object.fromEntries(p.before.map(x => [x.id, x.xp]));
-  const dueNote = Engine.isDue(spec) ? "" : (() => {
-    const next = [1, 2, 3, 4, 5, 6, 7].map(n => new Date(Date.now() + n * 864e5)).find(d => Engine.isDue(spec, d));
-    return `<p class="fnote">Not due today. On its days it splits the pot like this. Next: ${next ? next.toLocaleDateString(undefined, { weekday: "long" }) : "—"}.</p>`;
-  })();
+  // When it first counts: today; a later day it is due on; a later day because today's Daily Quest is full; or no room at all.
+  const dayName = k => { const d = new Date(k + "T12:00"), tm = new Date(Date.now() + 864e5); return Engine.dayKey(tm) === k ? "tomorrow" : d.toLocaleDateString(undefined, { weekday: "long" }); };
+  const full = !F.editId && Engine.isDue(spec) && !p.today;
+  const dueNote = F.editId || p.today ? ""
+    : !p.startsOn ? `<p class="fnote">Your Daily Quest is full (${p.cap} of ${p.cap}) every day this week. It waits until you retire a quest.</p>`
+    : full ? `<p class="fnote">Today's Daily Quest is full (${p.cap} of ${p.cap}, including quests retiring tonight), so this one starts ${dayName(p.startsOn)} at 04:00. That day's XP split:</p>`
+    : `<p class="fnote">Not due today. It starts ${dayName(p.startsOn)}. That day's XP split:</p>`;
   el.innerHTML = dueNote + p.after.map(x => x.id === "new" || !(x.id in before)
       ? `<p class="row new"><span>+ ${esc(F.name || "New quest")} <span class="tag">TRIAL</span></span><span class="n">${x.xp} XP</span></p>`
       : `<p class="row"><span>${esc(x.name)}</span><span class="n">${before[x.id]} → ${x.xp} XP</span></p>`).join("")
-    + (p.dropped ? `<p class="fnote">Quest capacity ${p.cap}/${p.cap}: “${esc(p.dropped.name)}” moves to side quests.</p>` : "")
-    + `<p class="fnote">The daily pot stays the same. A new objective takes a share, at half weight during its 7-day trial.</p>`;
+    + `<p class="fnote">The daily pot stays the same. A new quest takes a share at half weight for its first 7 days (its trial: no penalty if you miss it).</p>`;
 }
 
 function bindForge(){
@@ -5826,6 +5849,57 @@ const appInfo = () => { try { return JSON.parse(window.System?.appInfo?.() || "{
 const appVersionText = () => appInfo().version || "Browser preview";
 /** The update row (friends build only): "Up to date", or the newer version with an Install button. */
 const updateInfo = () => { try { return JSON.parse(window.System?.updateInfo?.() || "{}"); } catch { return {}; } };
+/* The update pop-up (friends build). When the server has a newer build, a System window lists what changed and offers
+   Update. Update downloads it inside the app with a progress bar; once the download matches its checksum, Android's package
+   installer opens (Install on the window opens it again if it was dismissed). Later hides it for a day. */
+let updMsg = "", updPollT = 0, updAutoInstall = false;
+const UPD_SNOOZE = "cheyme.updSnooze";
+function updSnoozed(code){ try { const s = JSON.parse(localStorage.getItem(UPD_SNOOZE) || "{}"); return s.code === code && s.until > Date.now(); } catch { return false; } }
+function updateWinHtml(){
+  const u = updateInfo(), list = (u.changes || []).length ? u.changes : (u.notes ? [u.notes] : []);
+  const mb = u.size ? ` · ${(u.size / 1048576).toFixed(1)} MB` : "";
+  let act;
+  if (u.state === "downloading") act = `<div class="upd-bar" role="progressbar" aria-valuenow="${u.progress || 0}" aria-valuemin="0" aria-valuemax="100"><i id="updFill" style="width:${u.progress || 0}%"></i></div>
+      <p class="upd-st" id="updPct">Downloading… ${u.progress || 0}%</p>`;
+  else if (u.state === "ready") act = `<button type="button" class="btn show" id="updGo">Install</button><p class="upd-st">Downloaded and checked. Android will ask you to confirm.</p>`;
+  else act = `<button type="button" class="btn show" id="updGo">Update</button>${u.state === "failed" ? `<p class="upd-st bad">The download stopped: ${esc(u.error || "try again")}.</p>` : ""}`;
+  return `<p class="upd-v">Version ${esc(u.versionName || "")}, build ${u.versionCode || ""}${mb}</p>
+    ${list.length ? `<ul class="upd-list">${list.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    <p class="upd-keep">Your progress, Guild and settings are kept.</p>
+    <div class="upd-act">${act}</div>${updMsg ? `<p class="upd-st">${esc(updMsg)}</p>` : ""}`;
+}
+function bindUpdateWin(){
+  clearInterval(updPollT);
+  document.getElementById("updGo")?.addEventListener("click", () => {
+    fx("click");
+    const ready = updateInfo().state === "ready";
+    updMsg = ready ? (window.System?.installUpdate?.() || "") : (window.System?.startUpdate?.() || "Updates are not available here.");
+    if (!ready) updAutoInstall = true;   // they asked to update: open the installer as soon as the download checks out
+    console.log("update: " + updMsg);
+    rerender();
+  });
+  if (updateInfo().state !== "downloading") return;
+  updPollT = setInterval(() => {
+    if (cur !== "update" || !state.visible) { clearInterval(updPollT); return; }
+    const u = updateInfo();
+    if (u.state === "downloading") { const f = document.getElementById("updFill"), t = document.getElementById("updPct");
+      if (f) f.style.width = (u.progress || 0) + "%"; if (t) t.textContent = `Downloading… ${u.progress || 0}%`; return; }
+    clearInterval(updPollT);
+    if (u.state === "ready" && updAutoInstall) { updAutoInstall = false; updMsg = window.System?.installUpdate?.() || ""; fx("check"); }
+    rerender();
+  }, 400);
+}
+V.update = { hidden: true, title: "UPDATE AVAILABLE", accent: [48,190,255], noType: true, html: updateWinHtml, after: bindUpdateWin,
+  buttons: () => [["Later", () => { try { localStorage.setItem(UPD_SNOOZE, JSON.stringify({ code: updateInfo().versionCode, until: Date.now() + 864e5 })); } catch {} }]] };
+let updTries = 0;
+function maybeShowUpdate(){
+  if (OVERLAY) return;
+  const u = updateInfo();
+  if (!u.available || updSnoozed(u.versionCode) || cur === "update") return;
+  if (state.visible || ["firstrun", "setup"].includes(cur)) { if (++updTries < 20) setTimeout(maybeShowUpdate, 5000); return; }   // after the open window
+  updMsg = ""; show("update");
+}
+window.updateReady = maybeShowUpdate;
 function updateSection(){
   const u = updateInfo();
   if (!u.enabled) return "";
@@ -5957,7 +6031,7 @@ function bindSettings(){
   body.querySelectorAll("[data-t]").forEach(el => el.onclick = () => { if (el.dataset.t === "sound") A.on = !A.on; else H.on = !H.on; fx("click"); rerender(); });
   $("sSetup")?.addEventListener("click", () => { fx("click"); close(() => show("setup")); });
   $("sLantern")?.addEventListener("click", () => { fx("click"); close(() => show("lantern")); });
-  $("sUpdate")?.addEventListener("click", () => { fx("click"); sMsg = `[${window.System?.startUpdate?.() || "Updates are not available here."}]`; rerender(); });
+  $("sUpdate")?.addEventListener("click", () => { fx("click"); updMsg = ""; show("update"); });
   $("sReset")?.addEventListener("click", ev => { const el = ev.currentTarget;
     if (el.dataset.sure !== "1") { el.dataset.sure = "1"; el.textContent = "Tap again to erase"; return; }
     fx("click"); startOver(); });
@@ -6194,7 +6268,7 @@ function finishFirstRun(){
   show("status");
 }
 /* The app came back to the front (e.g. from a settings screen): refresh the setup ticks. */
-window.systemResume = () => { publishCard(); if (cur === "setup" || cur === "settings" || cur === "guild" || cur === "firstrun") rerender(); if (!claimRaids()) guildAlert(); settleGate(); showGaway(); };
+window.systemResume = () => { if (cur === "update" && state.visible) rerender(); publishCard(); if (cur === "setup" || cur === "settings" || cur === "guild" || cur === "firstrun") rerender(); if (!claimRaids()) guildAlert(); settleGate(); showGaway(); };
 /* Android Back: close the window back to Status; at Status, let the app go to the background. */
 window.systemBack = () => {
   if (state.visible && !["intro1", "intro2", "intro3", "setup", "secret", "player", "onboardQuests", "onboardDrain", "onboardDemo"].includes(cur)) { close(); return true; }
@@ -6744,6 +6818,7 @@ if (OVERLAY){
   A.init(); resize(); requestAnimationFrame(frame);
   show(param("page") === "lantern" ? "lantern" : !setupDone() ? "firstrun" : setupReady() ? "status" : "setup");
   if (setupDone() && setupReady()) questReviewOnOpen();   // the weekly review (T06b), once per game week
+  setTimeout(maybeShowUpdate, 2500);           // a newer build: the update pop-up
 } else {
   // A desktop browser: no awaken tap. Sound wakes on the first click anywhere (the audio engine resumes itself).
   A.init(); resize(); requestAnimationFrame(frame);

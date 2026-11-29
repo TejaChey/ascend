@@ -78,3 +78,26 @@ test("the impact preview replaces the quest being edited instead of adding a cop
   assert.equal(p.after.filter(x => x.id === read.id).length, 1);
   assert.equal(p.after.find(x => x.id === read.id).name, "Read more");
 });
+
+test("a new quest on a full day waits for the first day it fits; nothing is pushed out", () => {
+  const Engine = load();
+  const today = Engine.dayKey();
+  const tomorrow = new Date(Date.parse(today) + 864e5).toISOString().slice(0, 10);
+  const daily = n => Engine.create({ name: n, kind: "habit", measurement: { type: "boolean" }, statMap: { VIT: 1 }, schedule: { type: "daily" } });
+  const old = ["Water", "Push-ups", "Read", "Bed", "Walk"].map(daily);
+  old.forEach(t => Engine.retire(t.id, today));                       // retiring from tomorrow: still today's five
+  const spec = { name: "DSA", kind: "habit", measurement: { type: "boolean" }, statMap: { INT: 1 }, schedule: { type: "daily" } };
+  const p = plain(Engine.impactPreview(spec));
+  assert.equal(p.today, false);
+  assert.equal(p.startsOn, tomorrow);
+  assert.equal(p.dropped, null);
+  assert.deepEqual(p.after.map(x => x.id), ["new"], "tomorrow the retired five are gone: it has the day to itself");
+  const dsa = Engine.create(spec);
+  assert.ok(!Engine.todaysObjectives(today).some(t => t.id === dsa.id), "not in today's list");
+  assert.deepEqual(plain(Engine.waiting(today)), [{ id: dsa.id, name: "DSA", from: tomorrow }]);
+  // with room today it joins today
+  const E2 = load(); ["A", "B"].forEach(n => E2.create({ name: n, kind: "habit", measurement: { type: "boolean" }, statMap: { VIT: 1 }, schedule: { type: "daily" } }));
+  const p2 = plain(E2.impactPreview(spec));
+  assert.equal(p2.today, true);
+  assert.equal(p2.after.length, 3);
+});

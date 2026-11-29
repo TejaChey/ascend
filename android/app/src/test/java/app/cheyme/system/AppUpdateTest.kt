@@ -38,4 +38,11 @@ class AppUpdateTest {
         assertEquals("https://guild.example.dev/app/Ascend-friends-0.5.apk",
             AppUpdate.apkUrl("https://guild.example.dev/app/latest.json", l))
     }
+
+    @Test fun `the pop-up lists the changes, or the one-line notes from an older version file`() {
+        val withList = AppUpdate.parse("""{"versionCode":13,"versionName":"0.5","apk":"a.apk","sha256":"ab","notes":"Fuel",
+            "changes":["New tab bar","Photos now reach the food reader",""]}""")!!
+        assertEquals(listOf("New tab bar", "Photos now reach the food reader"), withList.changes)
+        assertEquals(listOf("Gate fixes"), AppUpdate.parse(file)!!.changes)
+    }
 }

@@ -71,6 +71,9 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
     /** Download the newer build and hand it to Android's installer. Returns a line for the screen. */
     @JavascriptInterface fun startUpdate(): String = AppUpdate.start(context)
 
+    /** Open Android's package installer on the downloaded update (the pop-up calls this once the download is checked). */
+    @JavascriptInterface fun installUpdate(): String = AppUpdate.install(context)
+
     /** The app's version name, for the Settings About row. */
     @JavascriptInterface fun appInfo(): String {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)

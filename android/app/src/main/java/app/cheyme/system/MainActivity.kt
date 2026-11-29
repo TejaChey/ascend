@@ -129,7 +129,8 @@ class MainActivity : Activity() {
         }
         this.web = web
         app.cheyme.system.guild.GuildSync.get(this).addListener(guildListener)
-        AppUpdate.check(this)   // friends build: look for a newer build (silent when offline)
+        // friends build: look for a newer build (silent when offline); when there is one, the page shows the update pop-up
+        AppUpdate.check(this) { runOnUiThread { web?.evaluateJavascript("window.updateReady && window.updateReady()", null) } }
         web.setBackgroundColor(Color.rgb(2, 4, 10))
         // Edge to edge on Android 15+: a WebView ignores its own padding, so a container keeps the page
         // clear of the status and navigation bars.
@@ -155,7 +156,13 @@ class MainActivity : Activity() {
                 web?.evaluateJavascript("window.backupSaved && window.backupSaved($saved)", null)
             }
             REQ_PICK_FILE -> {
-                fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+                // Several photos come back in clipData, which parseResult ignores: read both, or the page gets nothing.
+                val clip = data?.clipData
+                val picked: Array<Uri>? = if (resultCode != RESULT_OK) null
+                    else if (clip != null && clip.itemCount > 0) Array(clip.itemCount) { clip.getItemAt(it).uri }
+                    else WebChromeClient.FileChooserParams.parseResult(resultCode, data)
+                DebugLog.add(this, "Cheyme", "file picker: ${picked?.size ?: 0} file(s)")
+                fileCallback?.onReceiveValue(picked)
                 fileCallback = null
             }
         }
