@@ -126,3 +126,16 @@ test("the week averages the balance of the days with food logged", () => {
   assert.equal(w.days, 1);
   assert.equal(w.kgPerWeek, Math.round(w.avgBalance * 7 / 7700 * 100) / 100);
 });
+
+test("a water quest is Fuel's water count, in glasses whatever its unit", () => {
+  const glasses = load({ profile: P, quests: [{ id: "w", name: "Drink water", measurement: { type: "count", unit: "glasses", target: 8 } }], values: { w: 5 } });
+  assert.equal(glasses.Energy.day(glasses.today).water, 5);
+  assert.equal(glasses.Energy.day(glasses.today).waterQuest, "Drink water");
+  const ml = load({ profile: P, quests: [{ id: "w", name: "Water", measurement: { type: "quantity", unit: "ml", target: 2500 } }], values: { w: 1500 } });
+  assert.equal(ml.Energy.day(ml.today).water, 6);
+  assert.equal(ml.Energy.waterQuest().perGlass, 250);
+  const none = load({ profile: P });
+  none.Energy.addWater(3, none.today);
+  assert.equal(none.Energy.day(none.today).water, 3);
+  assert.equal(none.Energy.day(none.today).waterQuest, null);
+});

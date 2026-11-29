@@ -82,6 +82,21 @@ const Energy = (() => {
   const tracksExercise = () => typeof Engine !== "undefined" && Engine.state.trackables.some(t => t.lifecycle === "active" &&
     (actFor(t.name) || (t.measurement?.items || []).some(it => actFor(it.name))));
 
+  /** A water quest, if the player has one: its glasses are Fuel's water count, and Fuel's + and − log to it.
+   *  perGlass converts its unit (ml, litres, or glasses / cups / a plain count) to glasses of 250 ml. */
+  function waterQuest(){
+    if (typeof Engine === "undefined") return null;
+    const t = Engine.state.trackables.find(x => x.lifecycle === "active" && /\bwater\b|hydrat/i.test(x.name || "") && ["count", "quantity"].includes(x.measurement?.type));
+    if (!t) return null;
+    const u = String(t.measurement.unit || "").toLowerCase();
+    return { t, perGlass: /\bml\b|millil/.test(u) ? 250 : /^(l|ltr|litres?|liters?)$/.test(u) ? 0.25 : 1 };
+  }
+  function waterOn(dayKey){
+    const w = waterQuest();
+    if (!w) return { glasses: S.water[dayKey] || 0, quest: null };
+    const v = (typeof Engine !== "undefined" && Engine.state.days[dayKey]?.values?.[w.t.id]) || 0;
+    return { glasses: Math.round(v / w.perGlass * 10) / 10, quest: w.t.name };
+  }
   /** The day's ledger: what went in, what went out, and the balance. */
   function day(dayKey = Food.dayKey()){
     const p = Food.profile, T = Food.targets(), kg = p.weightKg, tot = Food.totalsOn(dayKey);
@@ -95,7 +110,8 @@ const Energy = (() => {
     return { day: dayKey, intake: Math.round(tot.kcal), burn, rest: Math.round(T.bmr), living: Math.round(base - T.bmr), exercise: Math.round(exKcal),
              exerciseItems: ex.map(x => ({ name: x.name, kcal: Math.round(x.kcal) })), byQuests, balance, goal,
              onTrack: Math.abs(balance - goal) <= 200, p: tot.p, c: tot.c, f: tot.f, sugar: tot.sugar, sugarLimit, junkKcal: tot.junkKcal,
-             protein: T.protein, carbs: T.carbs, fat: T.fat, target: T.kcal, water: S.water[dayKey] || 0, waterGlasses: Math.round(T.waterL * 4),
+             protein: T.protein, carbs: T.carbs, fat: T.fat, target: T.kcal, water: waterOn(dayKey).glasses, waterQuest: waterOn(dayKey).quest, waterGlasses: Math.round(T.waterL * 4),
+             goalIntake: Math.round(burn + goal),
              meals: tot.meals, entries: tot.entries };
   }
   /** The last 7 days that have food logged: average balance and the weight change it points to. */
@@ -141,5 +157,5 @@ const Energy = (() => {
   function setPenalties(on){ S.penalties = !!on; save(); }
   function addWater(n, dayKey = Food.dayKey()){ S.water[dayKey] = Math.max(0, (S.water[dayKey] || 0) + n); save(); return S.water[dayKey]; }
 
-  return { RULES, ACTS, burnOf, questBurn, day, week, check, gate, walk, addWater, setPenalties, get penalties(){ return S.penalties; }, reload(){ S = load(); } };
+  return { RULES, ACTS, burnOf, questBurn, day, week, check, gate, walk, addWater, waterQuest, setPenalties, get penalties(){ return S.penalties; }, reload(){ S = load(); } };
 })();

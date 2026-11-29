@@ -1592,12 +1592,36 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
    The energy ledger, macros, the Burn Gate and the meal log, in the dossier's materials. */
 #pgBody .fuel{display:grid;gap:14px;padding-bottom:8px}
 #pgBody .fuel section{display:block;width:100%;box-sizing:border-box;padding:14px 16px;border-radius:14px;background:#111B2A;border:1px solid #26354A;color:inherit;text-align:left;font:inherit}
-#pgBody .fu-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#pgBody .fu-three span{display:block;font:400 13px/18px var(--sys);color:#8592A6}
-#pgBody .fu-three b{display:block;font:600 24px/30px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums;white-space:nowrap}
-#pgBody .fu-three .plus b{color:#D9B779}#pgBody .fu-three .minus b{color:#54C7F3}
-#pgBody .fu-goal{margin:10px 0 0;font:400 14px/20px var(--sys);color:#A4ACBC}
-#pgBody .fu-goal .ok{font-style:normal;color:#8FD0A6}
+#pgBody .fu-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#pgBody .fu-cap{display:block;font:400 13px/18px var(--sys);color:#8592A6}
+#pgBody .fu-big{display:block;font:600 34px/40px var(--display);font-variant-numeric:tabular-nums;color:#F1F5FA}
+#pgBody .fu-big small{font:400 15px/20px var(--sys);color:#7F8BA0}
+#pgBody .fu-big.plus{color:#D9B779}#pgBody .fu-big.minus{color:#54C7F3}
+#pgBody .fu-state{flex:none;padding:4px 10px;border-radius:999px;font:500 12px/16px var(--sys);color:#A4ACBC;background:#162235}
+#pgBody .fu-state.ok{color:#8FD0A6;background:rgba(98,176,128,.14)}#pgBody .fu-state.off{color:#D9B779;background:rgba(217,183,121,.12)}
+#pgBody .fu-ebar{position:relative;height:14px;margin:14px 0 8px;border-radius:7px;background:#1B2A3F}
+#pgBody .fu-ebar .eat{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,#2E7FA6,#54C7F3)}
+#pgBody .fu-ebar .mk{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px}
+#pgBody .fu-ebar .mk.burn{background:#F1F5FA}#pgBody .fu-ebar .mk.goal{background:#D9B779}
+#pgBody .fu-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font:400 13px/18px var(--sys);color:#8592A6}
+#pgBody .fu-legend b{font-weight:600;color:#F1F5FA;font-variant-numeric:tabular-nums}
+#pgBody .fu-legend .dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:2px;vertical-align:0}
+#pgBody .dot.eat{background:#54C7F3}#pgBody .dot.burn{background:#F1F5FA}#pgBody .dot.goal{background:#D9B779}
+#pgBody .fu-rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+#pgBody .fu-ring{display:grid;justify-items:center;gap:6px}
+#pgBody .fu-ring .fu-rv{position:relative;width:84px;height:84px;border-radius:50%;display:grid;place-content:center;justify-items:center;text-align:center;
+  background:radial-gradient(closest-side,#111B2A 76%,transparent 77% 100%),conic-gradient(var(--c) calc(var(--p) * 1%),#1B2A3F 0)}
+#pgBody .fu-rv b{font:600 20px/22px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums}
+#pgBody .fu-rv small{font:400 11px/14px var(--sys);color:#7F8BA0}
+#pgBody .fu-ring>span{font:500 13px/18px var(--sys);color:#A4ACBC}
+#pgBody .fu-wt{flex:1;min-width:0}
+#pgBody .fu-wt>span{display:block;font:500 14px/20px var(--sys);color:#A4ACBC}
+#pgBody .fu-wt b{font:600 15px/20px var(--display);color:#F1F5FA;font-variant-numeric:tabular-nums}
+#pgBody .fu-src{display:block;font:400 12px/16px var(--sys);color:#7FCDEB}
+#pgBody .fu-glasses{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+#pgBody .fu-glasses i{width:16px;height:22px;border-radius:2px 2px 5px 5px;border:1.5px solid #3A4B63;background:linear-gradient(#0000 0 0) bottom/100% 0 no-repeat}
+#pgBody .fu-glasses i.on{border-color:#54C7F3;background:linear-gradient(#54C7F3,#2E7FA6) bottom/100% 72% no-repeat}
+@media (max-width:340px){#pgBody .fu-ring .fu-rv{width:72px;height:72px}#pgBody .fu-big{font-size:28px;line-height:34px}}
 #pgBody .fu-burn{margin:6px 0 0;font:400 13px/18px var(--sys);color:#7F8BA0}
 #pgBody .fu-burn small{display:block;color:#5F6B80;overflow-wrap:anywhere}
 #pgBody .fu-mac{display:grid;gap:12px}
@@ -1665,7 +1689,6 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 #pgBody .fu-week{margin:0;font:400 14px/20px var(--sys);color:#A4ACBC}
 #pgBody .fu-pen{margin:0;font:400 13px/18px var(--sys);color:#5F6B80}
 #pgBody .fu-link{all:unset;cursor:pointer;color:#7FCDEB;font:500 13px/18px var(--sys);padding:12px 0}
-@media (max-width:360px){#pgBody .fu-three b{font-size:20px;line-height:26px}}
 /* ============ The Guild Hall ============
    The Hunter Association: the same materials as the Hunter and System pages (#111B2A surfaces, a #26354A hairline, text #F1F5FA,
    muted #A4ACBC, gold #D9B779, cyan #54C7F3). A guild's own colour appears only as a thin accent and in its emblem. */
@@ -4668,6 +4691,11 @@ function syncFood(){
 const lanternLitNow = () => { try { return !!(mana().lantern || lanternLocal.lit); } catch { return false; } };
 const kc = n => Math.round(n).toLocaleString();
 const sgn = n => (n > 0 ? "+" : n < 0 ? "−" : "") + kc(Math.abs(n));
+function fuRing(label, v, target, color){
+  const pct = target ? Math.min(100, v / target * 100) : 0;
+  return `<div class="fu-ring" style="--p:${pct.toFixed(1)};--c:${color}" role="img" aria-label="${label} ${fmt(v)} of ${fmt(target)} g">
+    <div class="fu-rv"><b>${Math.round(v)}</b><small>of ${Math.round(target)} g</small></div><span>${label}</span></div>`;
+}
 function fuBar(label, v, target, unit, cls = ""){
   const pct = target ? Math.min(100, v / target * 100) : 0;
   return `<div class="fu-bar ${cls}"><div class="fu-bl"><span>${label}</span><b>${fmt(v)}<small> / ${fmt(target)} ${unit}</small></b></div><div class="fu-track"><i style="width:${pct.toFixed(1)}%"></i></div></div>`;
@@ -4683,15 +4711,20 @@ function fuelHtml(){
       <button type="button" class="fu-bmi" id="fuBmi" aria-label="Body and targets: BMI ${T.bmi.toFixed(1)}"><span>BMI</span><b>${T.bmi.toFixed(1)}</b><small>${T.band}</small></button></div>
     ${T.safetyNote && goal === "lose" ? `<p class="fu-note">${esc(T.safetyNote)} The target stays at your daily burn.</p>` : ""}
     <section class="fu-led" aria-label="Today's energy">
-      <div class="fu-three"><div><span>In</span><b>${kc(L.intake)}</b></div><div><span>Burn</span><b>${kc(L.burn)}</b></div>
-        <div class="${L.balance > 0 ? "plus" : "minus"}"><span>${L.balance > 0 ? "Surplus" : "Deficit"}</span><b>${sgn(L.balance)}</b></div></div>
-      <p class="fu-goal">Goal: ${goalName}${L.goal ? ` (${sgn(L.goal)} a day)` : ""} · ${L.entries ? (L.onTrack ? '<em class="ok">on track</em>' : L.balance < L.goal ? "below the goal" : "above the goal") : "log a meal to start"}</p>
+      <div class="fu-head"><div><span class="fu-cap">${L.balance > 0 ? "Surplus" : "Deficit"} today</span><b class="fu-big ${L.balance > 0 ? "plus" : "minus"}">${sgn(L.balance)}<small> kcal</small></b></div>
+        <span class="fu-state ${!L.entries ? "" : L.onTrack ? "ok" : "off"}">${!L.entries ? "No meals yet" : L.onTrack ? "On track" : L.balance < L.goal ? "Below your goal" : "Above your goal"}</span></div>
+      ${(() => { const top = Math.max(L.intake, L.burn, L.goalIntake, 1) * 1.08, pc = v => Math.min(100, v / top * 100).toFixed(1);
+        return `<div class="fu-ebar" role="img" aria-label="Eaten ${kc(L.intake)} of ${kc(L.burn)} burned; your goal is to eat ${kc(L.goalIntake)}">
+          <i class="eat" style="width:${pc(L.intake)}%"></i><span class="mk burn" style="left:${pc(L.burn)}%"></span><span class="mk goal" style="left:${pc(L.goalIntake)}%"></span></div>`; })()}
+      <div class="fu-legend"><span><i class="dot eat"></i>Eaten <b>${kc(L.intake)}</b></span><span><i class="dot burn"></i>Burn <b>${kc(L.burn)}</b></span><span><i class="dot goal"></i>Goal <b>${kc(L.goalIntake)}</b></span></div>
       <p class="fu-burn">Whole-day burn = rest ${kc(L.rest)} + daily living ${kc(L.living)} + exercise ${kc(L.exercise)}<small>${ex}</small></p>
     </section>
     <section class="fu-mac" aria-label="Macros">
-      ${fuBar("Protein", L.p, L.protein, "g", L.p >= L.protein ? "done" : "")}${fuBar("Carbs", L.c, L.carbs, "g")}${fuBar("Fat", L.f, L.fat, "g")}
+      <div class="fu-rings">${fuRing("Protein", L.p, L.protein, "#54C7F3")}${fuRing("Carbs", L.c, L.carbs, "#D9B779")}${fuRing("Fat", L.f, L.fat, "#9A8FD8")}</div>
       ${fuBar("Added sugar", L.sugar, L.sugarLimit, "g limit", L.sugar > L.sugarLimit ? "over" : "")}
-      <div class="fu-water"><span>Water</span><b>${L.water}<small> / ${L.waterGlasses} glasses</small></b><button type="button" class="fu-mini" data-water="-1" aria-label="One glass less">−</button><button type="button" class="fu-mini" data-water="1" aria-label="One glass more">+</button></div>
+      <div class="fu-water"><div class="fu-wt"><span>Water</span><b>${fmt(L.water)}<small> / ${L.waterGlasses} glasses</small></b>${L.waterQuest ? `<small class="fu-src">from your “${esc(L.waterQuest)}” quest</small>` : ""}</div>
+        <button type="button" class="fu-mini" data-water="-1" aria-label="One glass less">−</button><button type="button" class="fu-mini" data-water="1" aria-label="One glass more">+</button></div>
+      <div class="fu-glasses" aria-hidden="true">${Array.from({ length: Math.max(L.waterGlasses, Math.ceil(L.water)) }, (_, k) => `<i class="${k < L.water ? "on" : ""}"></i>`).join("")}</div>
     </section>
     ${g ? `<section class="fu-gate ${g.cleared ? "cleared" : ""}" aria-label="Burn Gate">
       <div class="fu-gh"><b>Burn Gate</b><span>${g.cleared ? "Cleared" : `${g.done} of ${g.minutes} min`}</span></div>
@@ -4770,7 +4803,10 @@ function bindFuel(){
   });
   body.querySelectorAll("[data-quick]").forEach(el => el.onclick = () => { fx("click"); mealDraft = [Food.item(Food.byId(el.dataset.quick), 1, "table")]; rerender(); });
   body.querySelectorAll("[data-del]").forEach(el => el.onclick = () => { fx("click"); Food.remove(+el.dataset.del); syncFood(); rerender(); });
-  body.querySelectorAll("[data-water]").forEach(el => el.onclick = () => { fx("click"); Energy.addWater(+el.dataset.water); rerender(); });
+  body.querySelectorAll("[data-water]").forEach(el => el.onclick = () => { fx("click");
+    const n = +el.dataset.water, w = Energy.waterQuest();
+    if (w) { const v = Math.max(0, (Engine.value(w.t.id) || 0) + n * w.perGlass), ev = Engine.log(w.t.id, v); syncWindowAlerts(); rerender(); react(ev, true); }
+    else { Energy.addWater(n); rerender(); } });
   body.querySelectorAll("[data-walk]").forEach(el => el.onclick = () => { const r = Energy.walk(+el.dataset.walk);
     if (r?.cleared) { fx("complete"); react(r.events || [], true); } else fx("count"); rerender(); });
   on("fuPen", () => { fx("click"); Energy.setPenalties(!Energy.penalties); rerender(); });
