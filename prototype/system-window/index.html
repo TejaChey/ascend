@@ -1192,14 +1192,14 @@ body.paged .dock,body.app .dock{left:0;right:0;margin:0 auto;width:max-content;m
 .navpill::after{display:none}
 /* Selection: a short press-and-release on the pill (the scale property, so it keeps its translate). */
 @media (prefers-reduced-motion:reduce){.relic .run,.relic .lit,.navpulse{display:none}}
-.navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform;
+.navpill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;will-change:transform;transform-origin:0 50%;
   /* the active medallion: a recessed blue-black well with a cyan core, held by a fine bronze outline */
   background:radial-gradient(closest-side,rgba(84,199,243,.5),rgba(84,199,243,.14) 48%,rgba(84,199,243,0) 76%),linear-gradient(180deg,#0E1828,#05090F);
   box-shadow:inset 0 0 0 1px #80613B,inset 0 2px 5px rgba(0,0,0,.75),inset 0 -1px 0 rgba(217,183,121,.25)}
 .nav{position:relative;z-index:1;flex:0 0 auto;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0;min-height:56px;padding:0 12px;background:none;border:0;cursor:pointer;
   color:#8795A8;font:600 12px/16px var(--sys);letter-spacing:.01em}
 .nav svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
-.nav span{display:inline-block;max-width:0;margin-left:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .3s var(--ease),margin-left .3s var(--ease),opacity .2s ease}
+.nav span{display:inline-block;max-width:0;margin-left:0;overflow:hidden;white-space:nowrap;opacity:0;transition:opacity .2s ease}
 .nav.active span{max-width:96px;margin-left:6px;opacity:1}
 .nav.active{color:#E4F5FF}
 .nav.active svg{filter:drop-shadow(0 0 3px rgba(84,199,243,.4));transform:translateY(-1px)}
@@ -2390,23 +2390,29 @@ function initSmoke(){
 }
 initSmoke();
 document.addEventListener("visibilitychange", applySmokePause);
-/* The pill glides to the chosen tab in about 350 ms, easing out. It eases toward the tab's live position, because the tab
-   names open and close while it moves; a tap mid-glide starts the next glide from wherever the pill is. */
+/* The pill glides to the chosen tab in about 350 ms, easing out. The glide is a compositor animation (transform only: a
+   translate for the position and a scaleX for the width), so it keeps moving smoothly even while the new page is being
+   built on the main thread, which is what used to stall it. The pill's real geometry is set to the end state at once;
+   the animation only carries it there from wherever it was showing, so a tap mid-glide starts from where it is. */
+let navGlide = null;
 function followNavPill(ms = 350){
   cancelAnimationFrame(navFollowRaf);
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) ms = 0;
-  const t0 = performance.now(), from = navCur ? { ...navCur } : null;
-  const step = now => {
-    const t = navTarget();
-    if (!t){ navCur = null; applyNavPill(null); return; }
-    if (!from || ms === 0){ navCur = { left: t.left, width: t.width }; applyNavPill(navCur); if (ms && now - t0 < 400) navFollowRaf = requestAnimationFrame(step); return; }
-    const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3);
-    navCur = { left: from.left + (t.left - from.left) * e, width: from.width + (t.width - from.width) * e };
-    applyNavPill(navCur);
-    if (now - t0 < ms + 80) navFollowRaf = requestAnimationFrame(step);       // a few frames more while the names finish opening
-    else { navCur = { left: t.left, width: t.width }; applyNavPill(navCur); }
-  };
-  navFollowRaf = requestAnimationFrame(step);
+  const pill = document.querySelector(".navpill"), t = navTarget();
+  if (!pill || !t){ navCur = null; applyNavPill(null); return; }
+  let from = null;
+  if (navCur && pill.style.opacity !== "0"){
+    const dock = pill.parentElement, pr = pill.getBoundingClientRect(), dr = dock.getBoundingClientRect();
+    from = { left: pr.left - dr.left - dock.clientLeft, width: pr.width };   // where it shows now, mid-glide included
+  }
+  navGlide?.cancel(); navGlide = null;
+  navCur = { left: t.left, width: t.width };
+  applyNavPill(navCur);
+  if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches || ms === 0) return;
+  if (Math.abs(from.left - t.left) < 1 && Math.abs(from.width - t.width) < 1) return;
+  navGlide = pill.animate([
+    { transform: `translate3d(${from.left.toFixed(2)}px,0,0) scaleX(${(from.width / t.width).toFixed(4)})` },
+    { transform: `translate3d(${t.left.toFixed(2)}px,0,0) scaleX(1)` }
+  ], { duration: ms, easing: "cubic-bezier(.22,.8,.26,1)" });
 }
 /* The relic's rim: one SVG over the bar. A carved groove 4.5 px inside the rim (a dark cut with a faint lit lip), bronze
    notches along it, an angular stud at each end, and two cyan paths in the same groove that only show while it awakens.
@@ -2440,7 +2446,9 @@ function relicLayout(){
 }
 /* The awakening, once per tab change. Every part is transform, opacity or a stroke offset on a few short paths, and each
    new tap cancels the last one's animations first, so quick taps never stack. Off under reduced motion. */
+let navQuietAt = 0;   // until then the tab bar is animating: heavy page work (WebGL carousels) waits
 function relicAwaken(){
+  navQuietAt = performance.now() + 600;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   relicLayout();
   const act = document.querySelector(".nav.active"), pill = document.querySelector(".navpill");
@@ -2449,7 +2457,7 @@ function relicAwaken(){
   document.querySelectorAll(".navpulse").forEach(p => p.remove());
   const run = (el, kf, opt) => { const a = el.animate(kf, opt); relic.anims.push(a); return a; };
   // A: the selection presses and releases
-  run(pill, [{ scale: "1 1" }, { scale: ".95 .9", offset: .35 }, { scale: "1 1" }], { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" });
+  run(pill, [{ scale: "1 1" }, { scale: "1 .88", offset: .35 }, { scale: "1 1" }], { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" });
   // B: cyan runs both ways through the groove from above the chosen tab and meets underneath, about 500 ms
   // an <svg> has no offsetLeft: measure the icon against the bar (and against its own button, for the pulse)
   const svgIcon = act.querySelector("svg"), dock = act.parentElement, ir = (svgIcon || act).getBoundingClientRect(), dr = dock.getBoundingClientRect(), ar = act.getBoundingClientRect();
@@ -2510,7 +2518,12 @@ function syncWindowAlerts(){
       return { id: t.id, name: t.name, start: s.start, end: rep ? `${String(Math.floor(last / 60)).padStart(2, "0")}:${String(last % 60).padStart(2, "0")}` : s.end,
         retiredFrom: t.retiredFrom || null, every: rep ? s.every : 0, times: rep ? s.times : 1 }; });
   const done = defs.filter(d => isQuestDone(Engine.state.trackables.find(t => t.id === d.id))).map(d => d.id);
-  System.setWindowAlerts(JSON.stringify({ defs, doneDay: Engine.dayKey(), done }));
+  // The phone keeps what it was last sent. A tab change used to resend the same list every time: a synchronous call to the
+  // phone (and two log writes) inside the tap. Now it is sent when it changes, and at least every 10 minutes regardless.
+  const json = JSON.stringify({ defs, doneDay: Engine.dayKey(), done }), now = Date.now();
+  if (json === syncWindowAlerts.last && now - (syncWindowAlerts.at || 0) < 600000) return;
+  syncWindowAlerts.last = json; syncWindowAlerts.at = now;
+  System.setWindowAlerts(json);
 }
 /* Redraw a section without losing the reading position: the page's own scroll and any scroller inside it
    (a horizontal strip, a list) go back where they were. Every edit that redraws goes through here. */
@@ -4019,7 +4032,7 @@ function bindHunterPage(){
   };
   const statCards = statWarpCards();
   // The stat card waits for the card faces too (cardFontsReady), as the Army, Boss and Trophy strips do.
-  cardFontsReady().then(() => setTimeout(() => mountIfCurrent("statsWarp", {
+  cardFontsReady().then(() => setTimeout(() => mountIfCurrent("statsWarp", {   // after the tab bar's awakening, so its WebGL start-up doesn't freeze the glide
     cards: statCards, onTap: i => openInfo(statCards[i]?.info), background: WARP_STAGE_BG, autoplay: false, warp: 0, ambient: false, halo: false, spread: 0.78, zoom: 1.18, adjustable: true,
     // Repaint just the one card that changed (setCardData) instead of rerender()'s full page
     // teardown/remount — that kept recreating all three WebGL contexts and resetting drag position
@@ -4031,7 +4044,7 @@ function bindHunterPage(){
       carouselHandle[0]?.setCardData(i, statWarpCard(s));
       const head = document.getElementById("statsHead"); if (head) head.textContent = statsHeadText();
     },
-  }), 40));
+  }), Math.max(40, navQuietAt - performance.now())));
   // Each carousel creates its own WebGL context, which is the slow part of entering this page. They mount one after
   // another, a frame apart, so no single frame has to build all of them (the frame that did was over 100 ms).
   // A carousel mounts once it scrolls near the screen, so entering the page only builds the one you can see.
