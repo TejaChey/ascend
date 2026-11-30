@@ -2415,8 +2415,8 @@ const V = {
     buttons: () => [["Start", () => { if (window.Setup?.test) Setup.test("drain"); show("arrived"); }],
                      ["Skip for now", () => show("arrived")]] },
   lantern: { label: "Lantern", title: "THE LANTERN", accent: [10,132,255], noType: true, calm: true,
-    html: lanternPageHtml, after: bindLantern,   // the same page in the app and in the companion pill
-    buttons: () => OVERLAY ? [["Close", () => null]] : [] },   // a page needs no Close: the tab bar is right there
+    html: lanternPageHtml, after: bindLantern,   // a page in the app only: over other apps the button opens the app
+    buttons: () => [] },
   returned: { hidden: true, title: "NOTIFICATION", accent: [48,190,255], sfx: "complete", bigcheck: true,
     html: () => `<p class="center">[Re-entry Quest: <em>complete</em>.]</p><p class="center">[The door reopens.]</p>
       <p class="center dim">[Title progress: <em>One Who Returned</em> · ${mana().returned || 1}]</p>`,
@@ -6396,10 +6396,9 @@ function bindLantern(){
   body.querySelectorAll("[data-dial]").forEach(b => b.onclick = () => { if (window.System?.dial) System.dial(b.dataset.dial); else location.href = "tel:" + b.dataset.dial; });
   $("breathe").onclick = () => { const steps = ["Breathe in…", "Hold…", "Breathe out…", "Hold…"]; let i = 0;
     $("breathe").classList.add("breathing");
-    const t = () => { const el = $("breathT"); if (!el || cur !== "lantern" || i >= 16) { if (el) { el.textContent = OVERLAY ? "" : "Tap to breathe again"; $("breathe")?.classList.remove("breathing"); } return; }
+    const t = () => { const el = $("breathT"); if (!el || cur !== "lantern" || i >= 16) { if (el) { el.textContent = "Tap to breathe again"; $("breathe")?.classList.remove("breathing"); } return; }
       el.textContent = steps[i++ % 4]; later(t, 4000); }; t(); };
   $("lanternOut")?.addEventListener("click", putOutLantern);
-  $("openAscend")?.addEventListener("click", () => { fx("click"); window.System?.openLantern ? System.openLantern() : show("lantern"); });
   // The hold button: holdButton() runs the 1.2 s hold and calls lightLantern() when it completes.
   // The wick brightens with the hold's progress (the bar's own width, read each frame).
   const lb = $("lightBtn");
@@ -6511,7 +6510,11 @@ document.querySelectorAll(".nav").forEach(b => b.onclick = () => {
 });
 // "I'm not okay": always reachable, from every page and every window (bug fix 2026-11-23: this
 // lost its handler when the app moved onto pages in 98bc364, and nothing reconnected it).
-document.getElementById("lanternBtn").onclick = () => { fx("click"); openLantern(); };
+// Over another app the button opens Ascend itself on the Lantern page (and the floating window goes away). It used to draw
+// the Lantern inside the floating window: a full-screen page squeezed into it, which could hold the screen until a lock.
+document.getElementById("lanternBtn").onclick = () => { fx("click");
+  if (OVERLAY) { console.log("lantern: opening Ascend from a window"); return window.System?.openLantern ? System.openLantern() : close(); }
+  openLantern(); };
 const setupDone = () => { try { return localStorage.getItem("cheyme.setup") === "1"; } catch { return false; } };
 
 const OVERLAY = param("overlay") === "1";
