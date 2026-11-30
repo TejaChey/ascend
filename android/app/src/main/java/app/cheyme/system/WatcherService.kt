@@ -317,33 +317,52 @@ class WatcherService : Service(), OverlayController.Listener {
         DebugLog.add(this, "Cheyme", "Gate: Still here? is due (notification)")
     }
 
+    /** Fixed-time windows and repeating reminders, as System windows. One waits until it can show (screen on and unlocked,
+     *  not over Ascend, a call, the camera or maps, and three minutes after the last pop-up), and reminders that waited are
+     *  merged into one window per quest. Only when Ascend may not draw over other apps does it fall back to a notification. */
     private fun windowTick(force: Boolean = false) {
         val now = System.currentTimeMillis()
         if (!force && now - lastWindowCheck < 5_000) return
         lastWindowCheck = now
-        val due = WindowAlerts.dueNow(this, now)
-        if (due.isEmpty()) return
-        val lantern = ledger.lanternLit
-        for (o in due) {
-            if (lantern) { WindowAlerts.markFired(this, o); continue }   // the Lantern is lit: no pop-ups, no alerts
-            if (overlay.isShowing) continue                              // one thing at a time: try again on a later check
-            val app = lastApp
-            val popup = power.isInteractive && overlay.canDraw() && app != packageName && app !in ARRIVAL_EXEMPT
-                && !inCall() && now - WindowAlerts.lastPopupAt(this) >= WindowAlerts.POPUP_GAP_MS
-            if (popup) {
-                WindowAlerts.recordPopup(this, now)
-                val reminder = o.def.times > 1
-                overlay.show("windowopen", mapOf("name" to if (reminder) "${o.def.name} · ${o.k + 1} of ${o.def.times}" else o.def.name,
-                    "start" to WindowAlerts.clockText((o.def.start + o.k * o.def.every) % 1440),
-                    "end" to if (reminder) "" else WindowAlerts.clockText(o.def.end), "id" to o.def.id))
-                DebugLog.add(this, "Cheyme", "window open: ${o.def.name} (pop-up)")
-            } else {
-                WindowAlerts.notify(this, o, loud = power.isInteractive && !inCall())
-                DebugLog.add(this, "Cheyme", "window open: ${o.def.name} (notification)")
-            }
-            WindowAlerts.markFired(this, o)
-            return   // one per check; the others follow on the next
+        val (show, stale) = WindowAlerts.pendingNow(this, now)
+        if (stale.isNotEmpty()) {
+            WindowAlerts.markAll(this, stale)
+            DebugLog.add(this, "Cheyme", "window: ${stale.size} closed before it could show (dropped)")
         }
+        if (show.isEmpty()) return
+        if (ledger.lanternLit) { show.forEach { WindowAlerts.markAll(this, it.opens()) }; return }   // the Lantern: nothing
+        if (!overlay.canDraw()) {                       // no "display over other apps": a notification, so nothing is lost
+            for (b in show) { WindowAlerts.notify(this, b, loud = power.isInteractive && !inCall()); WindowAlerts.markAll(this, b.opens()) }
+            DebugLog.add(this, "Cheyme", "window: ${show.size} as notification(s) (Ascend may not draw over apps)")
+            return
+        }
+        if (overlay.isShowing) return                   // one thing at a time: try again on a later check
+        val locked = getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
+        val app = lastApp
+        val why = when {
+            !power.isInteractive -> "screen off"
+            locked -> "phone locked"
+            app == packageName -> "Ascend is open"
+            app in ARRIVAL_EXEMPT -> "over a call/camera/maps app"
+            inCall() -> "mid-call"
+            now - WindowAlerts.lastPopupAt(this) < WindowAlerts.POPUP_GAP_MS -> "a pop-up a moment ago"
+            else -> null
+        }
+        if (why != null) {
+            if (force) DebugLog.add(this, "Cheyme", "window: ${show.first().def.name} waits ($why)")
+            return
+        }
+        val b = show.first()
+        WindowAlerts.recordPopup(this, now)
+        val rep = b.def.times > 1
+        overlay.show("windowopen", mapOf("name" to b.def.name, "id" to b.def.id,
+            "start" to WindowAlerts.clockText(((b.def.start + b.ks.first() * b.def.every) % 1440)),
+            "last" to WindowAlerts.clockText(((b.def.start + b.ks.last() * b.def.every) % 1440)),
+            "end" to if (rep) "" else WindowAlerts.clockText(b.def.end),
+            "count" to b.count.toString(), "k" to (b.ks.last() + 1).toString(), "times" to b.def.times.toString(),
+            "rep" to if (rep) "1" else ""))
+        WindowAlerts.markAll(this, b.opens())
+        DebugLog.add(this, "Cheyme", "window open: ${b.def.name}" + if (rep) " (${b.count} reminder(s), up to ${b.ks.last() + 1} of ${b.def.times})" else "")
     }
 
     private fun buzz() {

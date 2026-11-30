@@ -25,21 +25,24 @@ class WindowAlertsTest {
         assertEquals(at("2026-11-26T02:00:00+05:30"), WindowAlerts.opensAt("2026-11-25", 2 * 60, zone))
     }
 
-    @Test fun duePopsUpOnceWhenTheWindowOpens() {
+    // what pending() would show, for one day's windows (yesterday's unshown ones are dropped, not shown)
+    private fun shows(s: WindowAlerts.Sync, fired: Set<String>, now: Long) = WindowAlerts.pending(s, fired, now, zone).first
+
+    @Test fun aWindowShowsOnceWhenItOpens() {
         val now = at("2026-11-25T07:05:00+05:30")
-        assertEquals(listOf("meds"), WindowAlerts.due(sync(meds), emptySet(), now, zone).map { it.def.id })
-        assertTrue(WindowAlerts.due(sync(meds), setOf("2026-11-25|meds"), now, zone).isEmpty())   // already shown
+        assertEquals(listOf("meds"), shows(sync(meds), emptySet(), now).map { it.def.id })
+        assertTrue(shows(sync(meds), setOf("2026-11-25|meds"), now).isEmpty())   // already shown
     }
 
-    @Test fun aDoneOrRetiredWindowIsNotDue() {
+    @Test fun aDoneOrRetiredWindowIsNotShown() {
         val now = at("2026-11-25T07:05:00+05:30")
-        assertTrue(WindowAlerts.due(sync(meds, doneDay = "2026-11-25", done = setOf("meds")), emptySet(), now, zone).isEmpty())
-        assertTrue(WindowAlerts.due(sync(meds.copy(retiredFrom = "2026-11-25")), emptySet(), now, zone).isEmpty())
+        assertTrue(shows(sync(meds, doneDay = "2026-11-25", done = setOf("meds")), emptySet(), now).isEmpty())
+        assertTrue(shows(sync(meds.copy(retiredFrom = "2026-11-25")), emptySet(), now).isEmpty())
     }
 
-    @Test fun aLongOverdueWindowStaysQuiet() {
-        val late = at("2026-11-25T09:30:00+05:30")   // two and a half hours after it opened
-        assertTrue(WindowAlerts.due(sync(meds), emptySet(), late, zone).isEmpty())
+    @Test fun aWindowThatHasClosedStaysQuiet() {
+        val late = at("2026-11-25T09:30:00+05:30")   // it closed at 08:00
+        assertTrue(shows(sync(meds), emptySet(), late).isEmpty())
     }
 
     @Test fun theNextOpenIsTheNextStartStillWanted() {
@@ -56,25 +59,21 @@ class WindowAlertsTest {
         // 09:00, 09:40 and 10:20
         val times = WindowAlerts.occurrences(water, "2026-11-25", zone).map { it.second }
         assertEquals(listOf(at("2026-11-25T09:00:00+05:30"), at("2026-11-25T09:40:00+05:30"), at("2026-11-25T10:20:00+05:30")), times)
-        // at 09:41 the first reminder is over the grace period, the second is due
-        assertEquals(listOf(1), WindowAlerts.due(sync(water), emptySet(), at("2026-11-25T09:41:00+05:30"), zone).map { it.k })
+        // at 09:41 neither has been shown: both wait, merged into one window
+        assertEquals(listOf(0, 1), shows(sync(water), emptySet(), at("2026-11-25T09:41:00+05:30")).single().ks)
     }
 
     @Test fun aShownReminderIsNotShownAgainAndTheOthersStillAre() {
-        val fired = setOf(WindowAlerts.key("2026-11-25", water, 1))
-        assertTrue(WindowAlerts.due(sync(water), fired, at("2026-11-25T09:41:00+05:30"), zone).isEmpty())
-        assertEquals(listOf(2), WindowAlerts.due(sync(water), fired, at("2026-11-25T10:21:00+05:30"), zone).map { it.k })
+        val fired = setOf(WindowAlerts.key("2026-11-25", water, 0), WindowAlerts.key("2026-11-25", water, 1))
+        assertTrue(shows(sync(water), fired, at("2026-11-25T09:41:00+05:30")).isEmpty())
+        assertEquals(listOf(2), shows(sync(water), fired, at("2026-11-25T10:21:00+05:30")).single().ks)
     }
 
     @Test fun doneStopsEveryReminderThatDay() {
         val done = sync(water, doneDay = "2026-11-25", done = setOf("water"))
-        assertTrue(WindowAlerts.due(done, emptySet(), at("2026-11-25T09:41:00+05:30"), zone).isEmpty())
+        assertTrue(shows(done, emptySet(), at("2026-11-25T09:41:00+05:30")).isEmpty())
         // the next reminder is tomorrow's first one
         assertEquals(at("2026-11-26T09:00:00+05:30"), WindowAlerts.nextOpen(done, emptySet(), at("2026-11-25T09:05:00+05:30"), zone))
-    }
-
-    @Test fun theNextReminderIsTheNextOneStillWanted() {
-        assertEquals(at("2026-11-25T09:40:00+05:30"), WindowAlerts.nextOpen(sync(water), emptySet(), at("2026-11-25T09:05:00+05:30"), zone))
     }
 
     @Test fun keysKeepTheWindowFormForTheFirstPopUp() {
@@ -94,5 +93,42 @@ class WindowAlertsTest {
         assertEquals(listOf(meds), s.defs)
         assertEquals("2026-11-25", s.doneDay)
         assertEquals(setOf("x"), s.done)
+    }
+
+    /* ----- Waiting and merging (the phone locked from 07:00 to 11:00) ----- */
+
+    private val drink = WindowAlerts.Def("drink", "Drink water", 7 * 60, 19 * 60 + 40, null, every = 40, times = 20)
+
+    @Test fun remindersMissedWhileLockedBecomeOneWindow() {
+        // 07:00, 07:40, 08:20, 09:00, 09:40, 10:20 were due; at 11:00 the 11:00 one is due too
+        val (show, stale) = WindowAlerts.pending(sync(drink), emptySet(), at("2026-11-25T10:59:00+05:30"), zone)
+        assertEquals(1, show.size)
+        assertEquals(listOf(0, 1, 2, 3, 4, 5), show[0].ks)
+        assertEquals(at("2026-11-25T07:00:00+05:30"), show[0].firstAt)
+        assertEquals(at("2026-11-25T10:20:00+05:30"), show[0].lastAt)
+        assertTrue(stale.none { it.day == "2026-11-25" })          // only yesterday's unshown ones are dropped
+    }
+
+    @Test fun shownRemindersDontComeBackAndTheNextOneStandsAlone() {
+        val shown = (0..5).map { WindowAlerts.key("2026-11-25", drink, it) }.toSet()
+        val (show, _) = WindowAlerts.pending(sync(drink), shown, at("2026-11-25T11:01:00+05:30"), zone)
+        assertEquals(listOf(6), show.single().ks)                       // 11:00, on its own
+    }
+
+    @Test fun yesterdaysRemindersAndClosedWindowsGoStale() {
+        // just after 04:00: yesterday's unshown reminders are dropped, not shown
+        val (show, stale) = WindowAlerts.pending(sync(drink), emptySet(), at("2026-11-26T04:30:00+05:30"), zone)
+        assertTrue(show.isEmpty())
+        assertEquals(20, stale.size)
+        // a fixed-time window waits while it is open, and is dropped once it has closed
+        assertEquals(listOf("meds"), WindowAlerts.pending(sync(meds), emptySet(), at("2026-11-25T07:50:00+05:30"), zone).first.map { it.def.id })
+        val late = WindowAlerts.pending(sync(meds), emptySet(), at("2026-11-25T08:10:00+05:30"), zone)
+        assertTrue(late.first.isEmpty()); assertEquals(1, late.second.count { it.day == "2026-11-25" })
+    }
+
+    @Test fun doneQuestsWantNothing() {
+        val done = sync(drink, doneDay = "2026-11-25", done = setOf("drink"))
+        val (show, stale) = WindowAlerts.pending(done, emptySet(), at("2026-11-25T11:00:00+05:30"), zone)
+        assertTrue(show.isEmpty()); assertTrue(stale.none { it.day == "2026-11-25" })
     }
 }

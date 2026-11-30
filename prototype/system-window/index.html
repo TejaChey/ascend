@@ -199,8 +199,6 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
   box-shadow:inset 0 1px 1px rgba(255,255,255,.25)}
 #pgBody .in{border-radius:10px;padding:11px 12px;font:400 18px/24px var(--sys);background:rgba(118,118,128,.24);border:0;color:var(--label);text-shadow:none}
 #pgBody .in:focus{box-shadow:0 0 0 2px rgba(var(--tint),.8)}
-#pgBody .gcard{border-radius:16px;padding:12px 16px;background:var(--material);border:0;margin:0 0 12px;-webkit-backdrop-filter:none;backdrop-filter:none}
-#pgBody .gcard.locked{opacity:.55}
 #pgBody .gn{font:600 18px/24px var(--sys)} #pgBody .gd{font:400 14px/20px var(--sys);color:var(--label2);opacity:1}
 #pgBody .center{text-align:left}
 #pgBody p.center:first-child{font:400 16px/22px var(--sys);color:var(--label2);margin-bottom:12px}
@@ -234,9 +232,6 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 .hero-plate{margin-top:2px;font-size:13px;color:var(--label2)}
 #pgBody .hunter-card[data-cracked]::after{filter:grayscale(.9) brightness(.55)}
 #pgBody .shop-glyph{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--label)}
-#pgBody .shop-glyph:has(.shop-pic){position:relative;overflow:hidden;padding:0}
-#pgBody .shop-pic{position:absolute;inset:0;display:block}
-#pgBody .shop-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:12px}
 #pgBody .shop-glyph svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #pgBody .shop-text b{display:block;font:600 17px/22px var(--sys);color:var(--label)}
 #pgBody .shop-text small{display:block;font:400 13px/18px var(--sys);color:var(--label2)}
@@ -249,18 +244,9 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .shop-buy i{position:absolute;inset:0 auto 0 0;width:0;background:rgba(var(--tint),.45);pointer-events:none}
 #pgBody .shop-buy span{position:relative}
 /* Inventory (docs/15 T08): tiles peek past the edge; a locked item is a silhouette. */
-#pgBody .inv-tile{position:relative;scroll-snap-align:start;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 6px;border:0;border-radius:16px;background:rgba(255,255,255,.06);color:var(--label);font:600 12px/16px var(--sys);text-align:center;touch-action:manipulation}
-#pgBody .inv-tile b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-#pgBody .inv-tile .n{position:absolute;top:6px;right:8px;color:var(--label2);font-variant-numeric:tabular-nums}
-#pgBody .inv-tile.locked{background:rgba(255,255,255,.03);color:var(--label3)}
-#pgBody .inv-tile.worn{box-shadow:inset 0 0 0 1px rgba(70,160,255,.65)}
 .itm-art{position:relative;width:44px;height:44px;display:grid;place-items:center;flex:none}
 .itm-art svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .itm-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:12px}
-.inv-tile .itm-art{color:rgb(160,212,255)}
-.inv-tile.locked .itm-art{color:var(--label3)}
-.inv-tile.locked .itm-art svg{fill:rgba(118,118,128,.42);stroke:var(--label3)}
-.inv-tile.locked .itm-art img{display:none}
 .ic-act{padding:8px 16px 0;display:grid}
 .item-use{position:relative;overflow:hidden;min-height:48px;padding:0 16px;border:0;border-radius:14px;background:rgba(70,160,255,.22);color:rgb(160,212,255);font:600 15px/20px var(--sys);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .item-use i{position:absolute;inset:0 auto 0 0;width:0;background:rgba(70,160,255,.45);pointer-events:none}
@@ -644,10 +630,6 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .set-sw.on i{transform:translateX(20px)}
 #pgBody .set-act{margin:0;padding:0;border:0;background:none;font:400 16px/22px var(--sys);color:rgb(var(--tint));text-align:left;cursor:pointer}
 #pgBody .set-act.danger{color:rgb(var(--red))}
-#pgBody .set-field-row{padding:10px 16px}
-#pgBody .set-field{display:block;width:100%;box-sizing:border-box;margin:0;border:0;border-radius:10px;padding:11px 12px;
-  background:rgba(118,118,128,.24);font:400 16px/22px var(--sys);color:var(--label);outline:none}
-#pgBody .set-field:focus-visible{box-shadow:0 0 0 2px rgba(var(--tint),.7)}
 #pgBody .set-chips{display:flex;gap:8px;padding:12px 16px;overflow-x:auto;scrollbar-width:none}
 #pgBody .set-chips::-webkit-scrollbar{display:none}
 #pgBody .set-chips.wrap{flex-wrap:wrap;overflow:visible}
@@ -656,10 +638,7 @@ body.gatepage #page .shade::after{display:none}                       /* the smo
 #pgBody .set-chip.on{background:rgb(var(--tint));color:#fff}
 #pgBody .set-foot{margin:8px 16px 0;font:400 14px/20px var(--sys);color:var(--label2)}
 #pgBody .set-code{margin:0;padding:0 16px 14px;font:500 22px/28px var(--display);letter-spacing:.01em;color:var(--label);user-select:text}
-#pgBody .set-dev summary{list-style:none}
-#pgBody .set-dev summary::-webkit-details-marker{display:none}
-#pgBody .set-dev[open]>summary .chev{transform:rotate(90deg)}
-#pgBody :is(.set-row,.set-sw,.set-act,.set-chip,.set-field,.set-in):focus-visible{outline:2px solid rgb(var(--tint));outline-offset:-2px}
+#pgBody :is(.set-row,.set-sw,.set-act,.set-chip,.set-in):focus-visible{outline:2px solid rgb(var(--tint));outline-offset:-2px}
 
 /* Codex (codexHtml): the System's registry of everyone you have met. Each tab says how many you know. The featured entry is
    the one you are reading; the index lists what you know (grouped by tier for shadows); the sealed ones are dots, not rows.
@@ -813,7 +792,7 @@ body.firstrun #pgBody{min-height:100vh;min-height:100dvh;display:flex;flex-direc
 
 /* Performance (Android WebView): blur is the costliest thing a frame can do, so only the tab bar keeps it. Cards and
    chips stay translucent; the small Gate arches in lists stay still (only the featured Gate moves). */
-#pgBody .glasscard,#pgBody .gcard,#pgBody .aibar,#pgBody .segc{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#pgBody .glasscard,#pgBody .aibar,#pgBody .segc{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #pgBody .ga-mini,#pgBody .ga-mini *{animation:none!important}
 body.app #page .bg{animation:none}
 /* The info sheet (infoHtml): what a card is, where it stands, and how you get it. Each part sits in its own small block. */
@@ -1151,7 +1130,7 @@ body.hunterpage #page .smk-b{opacity:.14}
 .pbtn.primary::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;
   background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.06) 38%,rgba(255,255,255,0) 62%,rgba(255,255,255,.3));
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-.pbtn:active,#pgBody .row[data-id]:active,#pgBody .gcard[data-type]:active{transform:scale(.97);opacity:.85}
+.pbtn:active,#pgBody .row[data-id]:active{transform:scale(.97);opacity:.85}
 .pbtn.hold{position:relative;overflow:hidden}
 /* transitions: tabs swap almost instantly; sub-screens push in from the right and back out (motion.md) */
 #pgBody.tabin,.pghead.tabin{animation:tabIn .16s ease-out}
@@ -1168,7 +1147,7 @@ body.paged.speaking #stage{background:rgba(2,4,10,.76);pointer-events:auto}
 body.speaking #page .smk{animation-play-state:paused}
 #win.on{pointer-events:auto}
 @media (prefers-reduced-motion:reduce){#page .bg{animation:none}#pgBody,.pghead{animation:none !important}}
-@media (prefers-contrast:more){#pgBody .f,#pgBody .gcard,#pgBody>.scroll{border:1px solid rgba(255,255,255,.35)}}
+@media (prefers-contrast:more){#pgBody .f,#pgBody>.scroll{border:1px solid rgba(255,255,255,.35)}}
 
 /* The tab bar: a black capsule with seven equal tabs. The open tab sits under a raised glass lens, a little taller and wider
    than its tab so it stands proud of the bar above and below; its icon turns white and lifts, and its name shows beneath.
@@ -1238,10 +1217,7 @@ textarea.in{resize:none;line-height:1.45}
 .badge{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:0 .2em;font-weight:600;color:#fff;
   border:1.2px solid rgba(var(--rk,var(--acc)),.95);background:rgba(var(--rk,var(--acc)),.16);
   box-shadow:0 0 10px rgba(var(--rk,var(--acc)),.7),inset 0 0 8px rgba(var(--rk,var(--acc)),.35);text-shadow:0 0 8px rgb(var(--rk,var(--acc)))}
-.gcard,.boss{display:flex;gap:.7em;align-items:center}
-.gcard{padding:.5em .6em;margin:.45em 0;border:1px solid rgba(var(--rk,var(--acc)),.45);background:rgba(5,15,30,.4);cursor:pointer}
-.gcard:active{background:rgba(var(--rk,var(--acc)),.15)}
-.gcard.locked{opacity:.5;cursor:default;border-color:rgba(220,235,255,.18)}
+.boss{display:flex;gap:.7em;align-items:center}
 .gt{flex:1 1 auto;min-width:0}
 .gn{font-weight:500;line-height:1.3}
 .gd{font-size:.72em;opacity:.8;line-height:1.4}
@@ -1252,7 +1228,6 @@ textarea.in{resize:none;line-height:1.45}
 .por img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 .por img+b{display:none}
 .boss .por{width:4.2em}
-.gcard .por{width:3.4em}
 .por.big{width:6.5em;margin:.2em auto .5em}
 .hp{height:5px;background:rgba(255,255,255,.1);position:relative;margin:.3em 0 .15em}
 .hp i{position:absolute;inset:0 auto 0 0;background:rgb(var(--red));box-shadow:0 0 10px rgba(var(--red),.9);transition:width .5s}
@@ -1580,6 +1555,12 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 #pgBody .bplace{font:600 18px/24px var(--display)}
 #pgBody .form b{font:600 13px/16px var(--display)}
 #pgBody .invite{letter-spacing:.14em}
+/* the reminder window's catch-up stepper */
+#body .rem-step{display:flex;align-items:center;justify-content:center;gap:18px;margin:.6em 0 .2em}
+#body .rem-b{all:unset;box-sizing:border-box;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid rgba(120,200,255,.45);color:#E4F5FF;font:500 26px/1 var(--sys);cursor:pointer}
+#body .rem-b:active{transform:scale(.92)}
+#body .rem-n{min-width:2.2em;text-align:center;font:600 34px/40px var(--display);color:#F1F8FF;font-variant-numeric:tabular-nums}
+#body .rem-all{all:unset;cursor:pointer;padding:6px 14px;border-radius:999px;border:1px solid rgba(120,200,255,.3);color:#9BE3FF;font:500 14px/18px var(--sys)}
 /* the update pop-up */
 #body .upd-v{margin:0 0 10px;font:500 14px/20px var(--sys);color:#8FA3BC}
 #body .upd-list{margin:0 0 12px;padding:0 0 0 18px;display:grid;gap:6px;max-height:42vh;overflow:auto;text-align:left}
@@ -2300,10 +2281,12 @@ const V = {
     buttons: () => OVERLAY ? [] : [["Guild", () => show("guild")], ["Close", () => null]] },
   /* A fixed-time quest's window has opened (docs/05 §1.2). Over other apps it asks once: Accept opens Ascend,
      Later closes it (the quest stays on the list). In the app, the Today page shows the quest itself. */
-  windowopen: { label: "Window open", title: "WINDOW OPEN", accent: [48,190,255], noType: true, overApp: () => OVERLAY,
+  windowopen: { label: "Window open", title: () => remInfo() ? "REMINDER" : "WINDOW OPEN", accent: [48,190,255], noType: true, overApp: () => OVERLAY,
     sfx: "open",
     html: windowOpenHtml, after: bindWindowOpen,
-    buttons: () => OVERLAY ? [["Later", () => questClosed()], ["Accept", openSystem]] : [["Today", () => show("status")]] },
+    buttons: () => { const r = remInfo();
+      if (r) return r.count > 1 ? [["Skip", () => { remPick = 0; questClosed(); }], ["Log", () => remLog(remPick)]] : [["Later", () => questClosed()], ["Done (+1)", () => remLog(1)]];
+      return OVERLAY ? [["Later", () => questClosed()], ["Accept", openSystem]] : [["Today", () => show("status")]]; } },
   questreview: { label: "Growth", title: "NOTIFICATION", accent: [48,190,255], noType: true,
     html: questReviewHtml, after: bindQuestReview,
     buttons: () => reviewState?.proposals.length ? [["Accept", acceptReview], ["Not this week", () => { reviewState = null; }]] : [["Continue", () => { reviewState = null; }]] },
@@ -4259,13 +4242,49 @@ function bindQuestRows(scope){
 }
 function bindQuest(){ bindQuestRows(body); }
 /* The window-open pop-up: the same quest row under the line that says the window has opened. */
+/* A fixed-time window, or a repeating quest's reminder, shown by the phone as a System window (never an Android notification).
+   Reminders that came while the phone was locked arrive merged (count > 1): the window asks how many of them were done, with
+   a − / + stepper from 0 up to what is missed (never past the quest's target), "All N", Log and Skip. A single reminder has
+   Done (+1) and Later. Either way it is logged from the window, without opening the app. */
+let remPick = 0;
+const remInfo = () => param("rep") ? { count: Math.max(1, +param("count") || 1), k: +param("k") || 1, times: +param("times") || 1 } : null;
+function remRoom(t){ const m = t?.measurement || {}; return Math.max(0, (m.target || 0) - (Engine.value(t.id) || 0)); }
 function windowOpenHtml(){
-  const head = `<p class="center">[Window open: <em>${esc(param("name") || "a quest")}</em>.]</p>
+  const t = Engine.state.trackables.find(x => x.id === param("id")), r = remInfo(), name = esc(param("name") || t?.name || "a quest");
+  if (r && t) {
+    const room = remRoom(t), max = Math.min(r.count, room);
+    if (r.count === 1) return `<p class="center">[Reminder ${r.k} of ${r.times}: <em>${name}</em>.]</p>
+      <p class="center g">${esc(param("start") || "")} · ${Engine.value(t.id) || 0} of ${t.measurement.target} done today</p>`;
+    remPick = Math.min(remPick, max);
+    return `<p class="center"><em>${name}</em>: ${r.count} reminders came while your phone was locked (${esc(param("start"))} to ${esc(param("last"))}).</p>
+      <p class="center">How many of them did you do?</p>
+      <div class="rem-step" role="group" aria-label="How many"><button type="button" class="rem-b" data-rem="-1" aria-label="One fewer">−</button>
+        <b class="rem-n" id="remN" aria-live="polite">${remPick}</b><button type="button" class="rem-b" data-rem="1" aria-label="One more">+</button></div>
+      <p class="center"><button type="button" class="rem-all" data-rem-all="${max}">All ${max}</button></p>
+      <p class="center g">${Engine.value(t.id) || 0} of ${t.measurement.target} done today${room < r.count ? ` · only ${room} left to reach it` : ""}</p>`;
+  }
+  const head = `<p class="center">[Window open: <em>${name}</em>.]</p>
     <p class="center g">${esc(param("start") || "")}${param("end") ? ` – ${esc(param("end"))}` : ""}</p>`;
-  const t = Engine.state.trackables.find(x => x.id === param("id"));
   return t ? head + questRowHtml(t) : head;
 }
-function bindWindowOpen(){ bindQuestRows(body); }
+function bindWindowOpen(){
+  if (!remInfo()) return bindQuestRows(body);
+  const t = Engine.state.trackables.find(x => x.id === param("id")); if (!t) return;
+  const max = Math.min(remInfo().count, remRoom(t)), n = document.getElementById("remN");
+  body.querySelectorAll("[data-rem]").forEach(b => b.onclick = () => { remPick = Math.max(0, Math.min(max, remPick + +b.dataset.rem)); fx("count"); if (n) n.textContent = remPick; });
+  body.querySelector("[data-rem-all]")?.addEventListener("click", () => { remPick = max; fx("check"); if (n) n.textContent = remPick; });
+}
+/** Log [n] of a reminder quest from the window (capped at its target), tell the phone, and play what it earned. */
+function remLog(n){
+  const t = Engine.state.trackables.find(x => x.id === param("id")); if (!t) return questClosed();
+  const add = Math.min(n, remRoom(t)); remPick = 0;
+  console.log(`reminder ${t.name}: logged ${add} of ${remInfo()?.count || 1}`);
+  if (!add) return questClosed();
+  const ev = Engine.log(t.id, (Engine.value(t.id) || 0) + add); syncWindowAlerts(); fx("check");
+  react(ev, true);   // records a level-up and the day's drops (the window is closing, so it shows nothing itself)
+  // what it earned shows next, before the phone's window goes away: the cleared day, else a level-up
+  return ev.some(e => e.type === "daily-clear") ? show("clear") : questClosed();
+}
 function routineHtml(){
   const t = curRoutine(); if (!t) return "";
   const v = Engine.value(t.id) || [];
