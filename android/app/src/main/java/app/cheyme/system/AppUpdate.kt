@@ -28,7 +28,7 @@ object AppUpdate {
 
     private const val PREFS = "update"
     private const val KEY = "latest"
-    private const val CHECK_EVERY_MS = 3 * 3_600_000L
+    private const val CHECK_EVERY_MS = 3_600_000L   // at most once an hour
     const val AUTHORITY = "app.cheyme.system.updates"
 
     /** The download, for the pop-up: idle, downloading, ready (verified, waiting for the installer) or failed. */
@@ -66,13 +66,16 @@ object AppUpdate {
         return (sha256(f) == l.sha256).also { if (it) okKey = key }
     }
 
-    /** Background check, at most every few hours. Silent offline, and silent in builds with no update address (personal).
+    @Volatile private var checking = false   // one check at a time (quick returns to the app don't start more)
+
+    /** Background check, at most once an hour. Silent offline, and silent in builds with no update address (personal).
      *  `onNewer` runs (on the check's thread) when the server has a build newer than this one, so the page can show it. */
     fun check(ctx: Context, onNewer: (() -> Unit)? = null) {
         val url = BuildConfig.UPDATE_URL
         if (url.isEmpty()) return
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (System.currentTimeMillis() - prefs.getLong("checkedAt", 0) < CHECK_EVERY_MS) return
+        if (checking || System.currentTimeMillis() - prefs.getLong("checkedAt", 0) < CHECK_EVERY_MS) return
+        checking = true
         Thread {
             try {
                 val c = URL(url).openConnection() as HttpURLConnection
@@ -87,6 +90,7 @@ object AppUpdate {
                 }
                 c.disconnect()
             } catch (_: Exception) { /* offline: the next check tries again */ }
+            finally { checking = false }
         }.start()
     }
 

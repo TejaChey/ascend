@@ -5915,7 +5915,9 @@ function maybeShowUpdate(){
   if (OVERLAY) return;
   const u = updateInfo();
   if (!u.available || updSnoozed(u.versionCode) || cur === "update") return;
-  if (state.visible || ["firstrun", "setup"].includes(cur)) { if (++updTries < 20) setTimeout(maybeShowUpdate, 5000); return; }   // after the open window
+  if (state.visible || ["firstrun", "setup"].includes(cur)) {   // after the open window: one retry at a time
+    if (!maybeShowUpdate.t && ++updTries < 20) maybeShowUpdate.t = setTimeout(() => { maybeShowUpdate.t = 0; maybeShowUpdate(); }, 5000);
+    return; }
   updMsg = ""; show("update");
 }
 window.updateReady = maybeShowUpdate;

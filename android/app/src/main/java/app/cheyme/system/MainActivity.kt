@@ -72,6 +72,10 @@ class MainActivity : Activity() {
         if (::status.isInitialized) refresh()
         // back from a settings screen: let the System re-check what's been granted
         web?.evaluateJavascript("window.systemResume && window.systemResume()", null)
+        // friends build: on every return to the app, look for a newer build (at most once an hour, silent offline). A newer
+        // one, found now or earlier, shows the update pop-up (unless Later was tapped for it today).
+        AppUpdate.check(this) { runOnUiThread { web?.evaluateJavascript("window.updateReady && window.updateReady()", null) } }
+        web?.evaluateJavascript("window.updateReady && window.updateReady()", null)
     }
 
     private fun refresh() {
@@ -129,8 +133,6 @@ class MainActivity : Activity() {
         }
         this.web = web
         app.cheyme.system.guild.GuildSync.get(this).addListener(guildListener)
-        // friends build: look for a newer build (silent when offline); when there is one, the page shows the update pop-up
-        AppUpdate.check(this) { runOnUiThread { web?.evaluateJavascript("window.updateReady && window.updateReady()", null) } }
         web.setBackgroundColor(Color.rgb(2, 4, 10))
         // Edge to edge on Android 15+: a WebView ignores its own padding, so a container keeps the page
         // clear of the status and navigation bars.
