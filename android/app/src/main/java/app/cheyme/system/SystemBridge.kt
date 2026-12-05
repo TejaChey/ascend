@@ -46,7 +46,11 @@ class SystemBridge(private val context: Context, private val onOpen: () -> Unit 
         ledger.reportGate(until.toDoubleOrNull()?.toLong() ?: 0L, boss, hpPct)
 
     /** The next "Still here?" of a Gate falls due at [at] (epoch ms as a string; "0" for none). The Watcher posts it once. */
-    @JavascriptInterface fun reportCheckin(at: String) = ledger.reportCheckin(at.toDoubleOrNull()?.toLong() ?: 0L)
+    @JavascriptInterface fun reportCheckin(at: String) {
+        val t = at.toDoubleOrNull()?.toLong() ?: 0L
+        ledger.reportCheckin(t)
+        GateCheckIns.schedule(context, t)   // an exact alarm, so it rings on time with the phone locked
+    }
 
     /** A brief reward on the companion: "Level 4", "+30 Gold"… */
     @JavascriptInterface fun flash(text: String, sub: String) { WatcherService.instance?.flash(text, sub.ifBlank { null }) }

@@ -96,6 +96,11 @@
             android:name=".WindowAlertReceiver"
             android:exported="false" />
 
+        <!-- A Gate's "Still here?": rings on time even when the phone is locked and idle -->
+        <receiver
+            android:name=".GateCheckInReceiver"
+            android:exported="false" />
+
         <!-- The watchdog alarm: restarts the Watcher if the phone's battery manager killed it (T02) -->
         <receiver
             android:name=".WatchdogReceiver"

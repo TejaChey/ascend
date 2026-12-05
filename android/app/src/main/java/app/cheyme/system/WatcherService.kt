@@ -306,16 +306,9 @@ class WatcherService : Service(), OverlayController.Listener {
 
     /* ---------- Fixed-time quests (WindowAlerts): a window's pop-up when it opens ---------- */
     private var lastWindowCheck = 0L
-    /** A Gate's "Still here?" falls due: one quiet notification, once. The Lantern silences it, as it silences the windows. */
-    private fun checkInTick() {
-        val now = System.currentTimeMillis()
-        val due = ledger.checkinAt()
-        if (ledger.gate() == null || !GateCheckIns.shouldPost(now, due, ledger.checkinPosted())) return
-        ledger.markCheckinPosted(due)
-        if (ledger.lanternLit) return
-        GateCheckIns.post(this)
-        DebugLog.add(this, "Cheyme", "Gate: Still here? is due (notification)")
-    }
+    /** A Gate's "Still here?" falls due: one alert that rings, once (an exact alarm does the same while the phone sleeps).
+     *  The Lantern silences it, as it silences the windows. */
+    private fun checkInTick() { GateCheckIns.fireIfDue(this) }
 
     /** Fixed-time windows and repeating reminders, as System windows. One waits until it can show (screen on and unlocked,
      *  not over Ascend, a call, the camera or maps, and three minutes after the last pop-up), and reminders that waited are
