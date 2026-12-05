@@ -1,3 +1,5 @@
+# Copy this file to wrangler.toml and put your own D1 database id in it (wrangler d1 create cheyme-guild prints it).
+# The real wrangler.toml is not in git: it stays on the machine that deploys.
 # Cheyme Guilds (doc 12). Free plan: Workers + D1. Over the free limits, requests fail until 00:00 UTC; nothing is billed.
 name = "cheyme-guild"
 main = "src/index.js"

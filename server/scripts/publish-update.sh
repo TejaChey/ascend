@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Publish the friends build as the app's update: builds the APK, copies it and the version file into the Guild server's
-# static folder (server/public/app), and deploys the Worker. Phones see it on their next check and offer Install.
+# static folder (server/public/app), deploys the Worker, then pushes the code to GitHub (the current branch, and main).
+# Phones see the update on their next check and offer Install.
 #
 #   server/scripts/publish-update.sh "what changed, in a few words" [changes.txt]
 #
@@ -45,5 +46,12 @@ mkdir -p "$SERVER/public/app"
 rm -f "$SERVER/public/app"/Ascend-friends-*.apk
 cp "$APK" "$SERVER/public/app/$NAME"
 cp "$MANIFEST" "$SERVER/public/app/latest.json"
+[ -f "$SERVER/wrangler.toml" ] || { echo "server/wrangler.toml is missing: copy wrangler.example.toml and put the database id in it." >&2; exit 1; }
 cd "$SERVER" && npx wrangler deploy
 echo "Published $VNAME (code $CODE) as $NAME. Phones will offer it on their next check."
+# The same code goes to GitHub: this branch, and main (fast-forward only). A failed push doesn't undo the publish.
+if git -C "$ROOT" remote get-url origin >/dev/null 2>&1; then
+  BRANCH="$(git -C "$ROOT" branch --show-current)"
+  if git -C "$ROOT" push origin "HEAD:refs/heads/$BRANCH" "HEAD:refs/heads/main"; then echo "Pushed $BRANCH and main to GitHub."
+  else echo "The GitHub push failed: the update is live, run 'git push origin HEAD HEAD:main' to send the code." >&2; fi
+fi
