@@ -3211,7 +3211,7 @@ function guildStartHtml(st){
       <div class="ln">Compete with your friends</div>
       <div class="ls">A Guild is 2 to 12 friends. Every week, <em class='w-pos'>whoever clears the most days wins the crown</em>. Only what you did is shared: <em class='w-neg'>never what you missed</em>, your quests, your apps or the Lantern.</div></div>`}
     ${f === "create" ? create : f === "join" ? join : f === "recover" ? recover : `<div class="group">
-      <div class="lrow tap" data-gf="create"><span class="gico"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="lt"><div class="ln">Create a Guild</div><div class="ls">You get a code to share with friends</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>
+      <div class="lrow tap" data-gf="${st.registered ? "create" : "join"}"><span class="gico"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="lt"><div class="ln">Create a Guild</div><div class="ls">${st.registered ? "You get a code to share with friends" : "Guilds are invite only: join a friend's Guild with their code first, then you can make your own"}</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div>
       <div class="lrow tap" data-gf="join"><span class="gico"><svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6"/></svg></span><div class="lt"><div class="ln">Join with a code</div><div class="ls">A friend shares a 6-letter code</div></div><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></div></div>
       ${st.registered ? "" : `<button class="plainbtn" data-gf="recover">Sign in with a recovery code</button>`}`}
     ${f ? `<button class="plainbtn" data-gf="">Back</button>` : ""}

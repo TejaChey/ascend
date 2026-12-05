@@ -57,6 +57,9 @@ class GuildStore(context: Context) : SQLiteOpenHelper(context, "guild.db", null,
     fun next(): Op? = readableDatabase.rawQuery("SELECT id, kind, method, path, body, label, attempts FROM outbox ORDER BY id LIMIT 1", null).use {
         if (it.moveToFirst()) Op(it.getLong(0), it.getString(1), it.getString(2), it.getString(3), it.getString(4), it.getString(5), it.getInt(6)) else null }
     fun done(id: Long) = writableDatabase.delete("outbox", "id = ?", arrayOf(id.toString()))
+    /** Every queued action, oldest first (sign-up looks for a Join's invite code among them). */
+    fun all(): List<Op> = readableDatabase.rawQuery("SELECT id, kind, method, path, body, label, attempts FROM outbox ORDER BY id", null).use { c ->
+        buildList { while (c.moveToNext()) add(Op(c.getLong(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getString(5), c.getInt(6))) } }
     fun retried(id: Long, error: String) = writableDatabase.execSQL("UPDATE outbox SET attempts = attempts + 1, last_error = ? WHERE id = ?", arrayOf<Any>(error, id))
     fun pending(): JSONArray = JSONArray().apply { readableDatabase.rawQuery("SELECT kind, label, created, attempts, last_error FROM outbox ORDER BY id", null).use { c ->
         while (c.moveToNext()) put(JSONObject().put("kind", c.getString(0)).put("label", c.getString(1)).put("created", c.getLong(2))

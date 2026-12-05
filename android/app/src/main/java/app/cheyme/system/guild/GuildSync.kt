@@ -124,6 +124,7 @@ class GuildSync private constructor(private val ctx: Context) {
             nextPollAt = System.currentTimeMillis() + 1000 * if (active) cfg.optLong("pollActiveSec", 180) else cfg.optLong("pollQuietSec", 900)
         } catch (e: HttpError) {
             if (e.code == 401 && e.error == "unknown_player") forgetServer()   // the server doesn't know us: re-register
+            if (e.code == 403 && e.error == "invite_required") { needInvite(); return }
             fail(e)
         } catch (e: Exception) {
             fail(e)
@@ -198,9 +199,24 @@ class GuildSync private constructor(private val ctx: Context) {
         val id = GuildKeys.b64u(ByteArray(16).also(random::nextBytes))
         val code = store.get("recovery") ?: newCode().also { store.put("recovery", it) }
         val name = store.json("card").optString("name", "Player").ifBlank { "Player" }
-        call("POST", "/v1/register", JSONObject().put("spki", keys.spki()).put("name", name).put("tz", tzMinutes()).put("recoveryHash", codeHash(code)), id)
+        // Guilds are invite only: a new profile is made with the code of the Join it was made for.
+        val invite = store.all().firstOrNull { it.kind == "join" }?.let { JSONObject(it.body).optString("code") } ?: ""
+        call("POST", "/v1/register", JSONObject().put("spki", keys.spki()).put("name", name).put("tz", tzMinutes()).put("recoveryHash", codeHash(code))
+            .put("invite", invite), id)
         store.put("pid", id)
         DebugLog.add(ctx, "Guild", "registered")
+    }
+
+    /** No profile yet and no live invite code: Guilds are invite only. Whatever was queued is undone, syncing stops until
+     *  the player joins with a friend's code, and they are told why (once, not on every retry). */
+    private fun needInvite() {
+        val triedCode = store.all().any { it.kind == "join" }
+        while (true) { val op = store.next() ?: break; store.done(op.id); rollback(op) }
+        store.put("enabled", null); store.put("lastError", null)
+        alert("error", if (triedCode) "[That invite code is wrong or has expired. Ask your friend for a new one.]"
+                       else "[Guilds are invite only. Ask a friend for their Guild's invite code and join with it.]", force = true)
+        DebugLog.add(ctx, "Guild", "sign-up needs an invite code")
+        changed()
     }
 
     /** Move an existing profile to this phone with its recovery code (doc 12 §4.3). Blocking: call off the main thread. */

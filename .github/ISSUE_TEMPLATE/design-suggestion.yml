@@ -1,0 +1,39 @@
+name: Design suggestion
+description: An idea or a problem with how the app looks or feels
+title: "[Design] "
+labels: ["design"]
+body:
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Which screen?
+      options:
+        - System (the home page)
+        - Forge (making quests)
+        - Fuel (food and calories)
+        - Gates
+        - Guild
+        - Hunter (profile)
+        - Settings
+        - A window over other apps (Drain, reminders, the Lantern)
+        - The tab bar
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What feels wrong, or what's your idea?
+      description: A reason helps most, like "the button is hard to reach with one thumb".
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you do instead?
+      description: Drop a screenshot, a sketch or a mock-up here if you have one.
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version (if it's about how it looks on your phone)
+      placeholder: e.g. Pixel 7, Android 15

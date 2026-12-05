@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Publish the friends build as the app's update: builds the APK, copies it and the version file into the Guild server's
-# static folder (server/public/app), deploys the Worker, then pushes the code to GitHub (the current branch, and main).
+# static folder (server/public/app), deploys the Worker, pushes the code to GitHub (the current branch, and main), and
+# makes a GitHub Release for the build with the APK and the changes list.
 # Phones see the update on their next check and offer Install.
 #
 #   server/scripts/publish-update.sh "what changed, in a few words" [changes.txt]
@@ -54,4 +55,14 @@ if git -C "$ROOT" remote get-url origin >/dev/null 2>&1; then
   BRANCH="$(git -C "$ROOT" branch --show-current)"
   if git -C "$ROOT" push origin "HEAD:refs/heads/$BRANCH" "HEAD:refs/heads/main"; then echo "Pushed $BRANCH and main to GitHub."
   else echo "The GitHub push failed: the update is live, run 'git push origin HEAD HEAD:main' to send the code." >&2; fi
+  # A Release for this build: the APK to download and what changed (the same list the app's update pop-up shows).
+  if command -v gh >/dev/null 2>&1; then
+    RN="$(mktemp)"
+    { [ -n "$NOTES" ] && printf '%s\n\n' "$NOTES"
+      [ -n "$CHANGES_FILE" ] && sed -e 's/^[-• ]*//' -e '/^$/d' -e 's/^/- /' "$CHANGES_FILE"
+      printf '\nDownload the APK below on your Android phone and tap it to install. Ascend updates itself after that.\n'; } > "$RN"
+    if gh release create "v$VNAME-$CODE" "$APK#$NAME" --target "$(git -C "$ROOT" rev-parse HEAD)" --title "Ascend $VNAME (build $CODE)" \
+         --notes-file "$RN" --latest >/dev/null; then echo "GitHub Release v$VNAME-$CODE made."
+    else echo "Making the GitHub Release failed: run gh release create by hand." >&2; fi
+  fi
 fi

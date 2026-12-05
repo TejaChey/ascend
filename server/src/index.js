@@ -364,8 +364,15 @@ const routes = {
     const existing = await env.DB.prepare('SELECT spki FROM players WHERE id = ?').bind(pid).first();
     if (existing) return existing.spki === spki ? json({ id: pid, existing: true }) : fail(409, 'taken', 'That player id is taken');
     const now = Date.now();
-    // Registration is the one open door: cap how many profiles can be made per hour, so a script can't fill the
-    // free database. Friends signing up in a normal hour never get near it.
+    // Invite only: a new profile needs a live Guild invite code from someone already in (it is used to join right after).
+    // Without one the server can't be entered at all: strangers with the app keep using it offline. Existing profiles
+    // and recovery codes are unaffected. OPEN_SIGNUP=1 (local test servers only, never set live) turns the check off.
+    if (env.OPEN_SIGNUP !== '1') {
+      const code = typeof body.invite === 'string' ? body.invite.toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
+      const inv = code && await env.DB.prepare('SELECT gid, expires FROM invites WHERE code = ?').bind(code).first();
+      if (!inv || inv.expires < now) fail(403, 'invite_required', 'Ascend Guilds are invite only: join with a friend\'s invite code');
+    }
+    // A cap on how many profiles can be made per hour, so even invited sign-ups can't fill the free database.
     const cap = Number(env.REG_PER_HOUR) || REGISTER_PER_HOUR;
     const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM players WHERE created > ?').bind(now - 3_600_000).first();
     if (recent.n >= cap) fail(503, 'busy', 'Too many new profiles right now. Try again in a little while.');
