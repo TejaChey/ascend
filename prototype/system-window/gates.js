@@ -1,7 +1,7 @@
 /* Gates and the cast: data plus a small session model.
  *
  * A Gate is a commitment with a boundary: a rank chosen up front, a timer, sealed Drain
- * apps inside, a boss that takes damage per minute, and loot on clear. Retreat is always
+ * apps inside, a boss that takes damage for every minute you hold the Gate, and loot on clear. Retreat is always
  * allowed except in a Red Gate, and it keeps what was earned (docs/11 §1.3).
  * Characters are records, not code: windows look them up by id (docs/11 §3.7).
  */
@@ -274,7 +274,7 @@ const Gates = (() => {
       dmg0: a.dmg0 ?? (s.damage?.[boss] || 0), trials,
       // A save from before check-ins: the ones already past count as answered, so no block is voided after the fact.
       checkins: Array.isArray(a.checkins) ? a.checkins
-        : checkinsFor(min, trials).map(c => ({ ...c, done: (Date.now() - (a.start ?? Date.now())) / 60000 * (a.speed || 1) >= c.due })) };
+        : checkinsFor(min).map(c => ({ ...c, done: (Date.now() - (a.start ?? Date.now())) / 60000 * (a.speed || 1) >= c.due })) };
   }
   function load(){
     try { const saved = JSON.parse(localStorage.getItem(KEY)), s = { ...blank(), ...saved };
@@ -335,7 +335,7 @@ const Gates = (() => {
     const boss = nextBoss(), swap = pendingSwap(rank), trials = buildTrials(rank, sources, swap), min = RANKS[rank].min;
     if (swap) st.swap = null;                               // the Rune Stone is spent once the Gate starts
     st.active = { type, rank, boss: boss.id, start: Date.now(), min, speed, encounters: 0, dmg0: st.damage[boss.id] || 0,
-                  bossOpen: bossOpen(), trials, checkins: checkinsFor(min, trials) };
+                  bossOpen: bossOpen(), trials, checkins: checkinsFor(min) };
     save(); return st.active;
   }
   function elapsedMin(a = st.active){ return a ? Math.min(a.min, (Date.now() - a.start) / 60000 * a.speed) : 0; }
@@ -364,17 +364,37 @@ const Gates = (() => {
     const a = st.active, t = a?.trials[i]; if (!t) return null;
     return { value: trialValue(t, a), frac: trialFrac(t, a), done: trialFrac(t, a) >= 1 };
   }
+  /* Boss damage (2026-12): the minutes you hold the Gate with your Drain apps sealed, 1 a minute, times the Gate type's
+     loot multiplier and a worn weapon. The trials don't change it; they win the clear and its loot. A minute counts once its
+     "Still here?" is answered. Clearing early (every trial done) counts the whole time box as held, so speed is never
+     punished; a retreat or a timed-out Gate counts the minutes actually held. Then the limits: nothing while no boss is open
+     at your level, at most a quarter of the boss's HP per game day, and focus alone takes a metric boss only to half.
+     `why` names the limit that cut it ("closed", "day", "metric" or "hp"), so the screens can say so. */
+  function heldMin(a, cleared){ return Math.max(0, (cleared ? a.min : Math.floor(elapsedMin(a))) - voidedMin(a)); }
+  function damageFor(a, cleared){
+    const b = cast(a.boss), x = TYPES[a.type]?.lootX || 1, wb = WEAPON_BONUS[st.equipped.weapon] || { dmg: 1, mana: 1 };
+    const held = heldMin(a, cleared), want = Math.round(held * x * wb.dmg);
+    const day = dayOf(new Date(a.start)), used = ((st.dayDamage[day] || {})[a.boss]) || 0;
+    const dayRoom = Math.max(0, dayCap(b) - used), woundRoom = Math.max(0, woundCap(b) - (st.damage[a.boss] || 0));
+    if (a.bossOpen === false) return { held, want, dealt: 0, why: "closed", dayRoom, woundRoom };
+    const dealt = Math.max(0, Math.min(want, woundRoom, dayRoom));
+    const why = dealt >= want ? null : dayRoom <= woundRoom ? "day" : b.fight === "metric" ? "metric" : "hp";
+    return { held, want, dealt, why, dayRoom, woundRoom };
+  }
+  /** What the active Gate has earned against its boss so far (and what a clear would deal), for the screens. */
+  const damageNow = (a = st.active) => a ? { sofar: damageFor(a, false), ifCleared: damageFor(a, true) } : null;
+  /** Before entering: what a Gate of this type and rank would deal if held to the end, and the limit that would cut it. */
+  function damagePreview(type, rank){
+    const boss = nextBoss();
+    return damageFor({ type, rank, boss: boss.id, start: Date.now(), min: RANKS[rank].min, speed: 1, checkins: [], bossOpen: bossOpen() }, true);
+  }
   function finish(cleared){
     const a = st.active; if (!a) return null;
     const x = TYPES[a.type].lootX || 1, mins = Math.floor(elapsedMin(a));
-    // Boss damage is what the trials earned: the rank's minutes times the share done, at half strength for a focus-only Gate.
     const completion = a.trials.reduce((s, t) => s + trialFrac(t, a), 0) / a.trials.length;
-    const focusOnly = a.trials.every(t => t.kind === "focus");
     const b = cast(a.boss), wb = WEAPON_BONUS[st.equipped.weapon] || { dmg: 1, mana: 1 };   // a worn weapon (docs/15 T08)
-    // Damage: what the trials earned, capped by the boss's wound cap and by today's share for this boss (docs/15 T06).
     const today_ = dayOf(new Date(a.start)), dd = (st.dayDamage[today_] ||= {}), usedToday = dd[a.boss] || 0;   // the day it was entered
-    const want = Math.round(RANKS[a.rank].min * completion * x * (focusOnly ? 0.5 : 1) * wb.dmg);
-    const dealt = a.bossOpen === false ? 0 : Math.max(0, Math.min(want, woundCap(b) - (st.damage[a.boss] || 0), dayCap(b) - usedToday));
+    const D = damageFor(a, cleared), dealt = D.dealt;
     st.damage[a.boss] = (st.damage[a.boss] || 0) + dealt; dd[a.boss] = usedToday + dealt;
     for (const k of Object.keys(st.dayDamage)) if (k < addDays(today_, -7)) delete st.dayDamage[k];
     const trials = a.trials.map(t => ({ ...t, value: trialValue(t, a), done: trialFrac(t, a) >= 1 }));
@@ -385,6 +405,7 @@ const Gates = (() => {
     let gold = cleared ? Math.round(a.min * 0.6 * x) : 0;
     if (cleared && st.boost){ gold *= 2; if (--st.boost.left <= 0) st.boost = null; }   // the Orb of Avarice: the next 3 clears
     const loot = { cleared, mins, mana, xp, gold, damage: (st.damage[a.boss] || 0) - a.dmg0, boss: a.boss, rank: a.rank, drop: null, trials, items: [],
+                   held: D.held, damageWant: D.want, damageWhy: D.why, nextBossLevel: D.why === "closed" ? (bossAhead()?.level || null) : null,
                    weapon: WEAPON_NAME[st.equipped.weapon] || null };
     if (cleared && b.hp && bossHp(b) <= 0 && !st.defeated.includes(b.id)){ st.defeated.push(b.id); loot.drop = b.drop; loot.defeated = true; loot.items.push(...bossItems(b.id)); }
     if (cleared){   // the Healing Potion: ten clears in a row, every trial done, once you have 100 cleared days
@@ -448,10 +469,11 @@ const Gates = (() => {
   }
   const hoursNow = () => hoursFor(today());
 
-  /* Check-ins: a focus-only Gate asks "Still here?" every 20 minutes. The 20 minutes before a check-in count only once it is
-     answered. An unanswered check-in (open, or missed after its 5 minutes) voids that block. */
-  function checkinsFor(min, trials){
-    if (!trials.every(t => t.kind === "focus")) return [];
+  /* Check-ins: every Gate asks "Still here?" every 20 minutes (a 15-minute Gate never does). The 20 minutes before a
+     check-in count only once it is answered. An unanswered check-in (open, or missed after its 5 minutes) voids that block:
+     it adds no boss damage, and a focus trial doesn't fill for it. This is what keeps a Gate left in a drawer from hurting
+     the boss. */
+  function checkinsFor(min){
     const out = []; for (let due = CHECKIN_EVERY; due < min; due += CHECKIN_EVERY) out.push({ due, done: false });
     return out;
   }
@@ -745,7 +767,7 @@ const Gates = (() => {
   function reset(){ st = blank(); save(); }
   return { RANKS, RANK_MANA, RED, TYPES, CAST, DRAIN, guardFor, cast, get state(){ return st; }, claim, reload(){ st = load(); }, nextBoss, bossHp, woundCap,
            playerLevel, rankOpen, topRankOpen, bossOpen, bossAhead, shadowEarned, dayCap, dayLeft, DAY_CAP, GATE_XP,
-           enter, tick, finish, retreat, encounter, elapsedMin, remainingMs,
+           enter, tick, finish, retreat, encounter, elapsedMin, remainingMs, damageNow, damagePreview,
            buildTrials, logTrial, trialState, TRIAL_COUNT,
            canEnter, tryEnter, entriesLeft, capToday, useDungeonKey, setHours, hoursNow, inHours, DEFAULT_HOURS, CAP,
            checkinState, checkIn, voidedMin, CHECKIN_EVERY, CHECKIN_GRACE,

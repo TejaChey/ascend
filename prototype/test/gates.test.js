@@ -163,30 +163,33 @@ test("a checklist clears when every item reaches its trial target", () => {
   assert.equal(Gates.logTrial(0, [30, 60]).loot.cleared, true);
 });
 
-test("the timer running out first ends the Gate unfinished: no gold, a retreat, half the damage", () => {
+test("the timer running out first ends the Gate unfinished: no gold, a retreat, damage for the minutes held", () => {
   const Gates = load();
   Gates.enter("instant", "D", 1, [pushups]);
-  Gates.logTrial(0, 45);                        // half of the 90 reps
+  Gates.logTrial(0, 45);                        // half of the 90 reps: the trials don't change the damage
+  startedAgo(Gates, 20.5); assert.equal(Gates.checkIn(), true);   // the 20-minute Still here? is answered
   startedAgo(Gates, 25.01);                     // the 25-minute box is over
   const loot = Gates.tick();
   assert.equal(loot.cleared, false);
   assert.equal(loot.timedOut, true);
   assert.equal(loot.gold, 0);
   assert.equal(Gates.state.retreats, 1);
-  assert.equal(loot.damage, 13, "half of 25 minutes, rounded");
+  assert.equal(loot.held, 25, "all 25 minutes were held");
+  assert.equal(loot.damage, 18, "cut to Raikan's daily share (a quarter of 75)");
 });
 
-test("a retreat keeps the damage the trials earned", () => {
+test("a retreat keeps the damage for the minutes held so far", () => {
   const Gates = load();
   Gates.enter("instant", "D", 1, [pushups]);
   Gates.logTrial(0, 45);
+  startedAgo(Gates, 13.2);
   const loot = Gates.retreat();
   assert.equal(loot.cleared, false);
-  assert.equal(loot.damage, 13);
+  assert.equal(loot.damage, 13, "13 whole minutes");
   assert.equal(Gates.state.damage.raikan, 13);
 });
 
-test("a focus-only Gate that runs its full time clears at half strength", () => {
+test("a focus-only Gate that runs its full time clears at full strength, like any other", () => {
   const Gates = load();
   Gates.enter("instant", "D", 1, [meds]);
   startedAgo(Gates, 20.5);                       // the 20-minute "Still here?" (T05) is answered in time
@@ -194,7 +197,8 @@ test("a focus-only Gate that runs its full time clears at half strength", () => 
   startedAgo(Gates, 25.01);
   const loot = Gates.tick();
   assert.equal(loot.cleared, true, "the focus trial fills with the clock");
-  assert.equal(loot.damage, 13, "half of the 25-minute rank");
+  assert.equal(loot.held, 25, "the whole 25 minutes: no half strength any more");
+  assert.equal(loot.damage, 18, "then Raikan's daily share");
   assert.ok(loot.gold > 0);
 });
 
@@ -296,7 +300,7 @@ test("an old save can be retreated from, and gets a boss if it had none", () => 
   const loot = Gates.retreat();
   assert.equal(loot.cleared, false);
   assert.equal(loot.boss, "raikan");
-  assert.equal(loot.damage, 3, "five of 25 minutes is a fifth: 2.5 at half strength, rounded");
+  assert.equal(loot.damage, 5, "five minutes held");
 });
 
 /* ---------- T04b: Gate rewards always arrive, and say what they are ---------- */
@@ -958,4 +962,55 @@ test("loot waits for consistency: nothing under 100 cleared days, a Rune Stone a
   assert.deepEqual(plain(mid.bossItems("igris")).map(x => x.id), ["rune"], "120 days: the Rune Stone, not yet the Knight Killer");
   const high = load(undefined, { ...engineStub(), days: days(160) });
   assert.deepEqual(plain(high.bossItems("igris")).map(x => x.id), ["rune", "knight-killer"], "160 days: the weapon too");
+});
+
+/* ---------- boss damage is the minutes the Gate is held (2026-12) ---------- */
+
+test("clearing early counts the whole time box as held: being quick is never punished", () => {
+  const Gates = load();
+  Gates.enter("instant", "D", 1, [pushups]);
+  startedAgo(Gates, 3);
+  const { loot } = Gates.logTrial(0, 90);                       // done in 3 minutes
+  assert.equal(loot.cleared, true);
+  assert.equal(loot.held, 25);
+  assert.equal(loot.damage, 18, "25 earned, Raikan's daily share is 18");
+});
+
+test("every Gate asks Still here?, and an unanswered one takes its 20 minutes off the damage", () => {
+  const Gates = load();
+  Gates.enter("instant", "C", 1, [pushups]);                    // a counted Gate, 45 minutes: check-ins at 20 and 40
+  assert.deepEqual(plain(Gates.state.active.checkins), [{ due: 20, done: false }, { due: 40, done: false }]);
+  startedAgo(Gates, 30);                                        // the 20-minute one was never answered
+  const loot = Gates.retreat();
+  assert.equal(loot.held, 10, "30 minutes minus the unanswered 20");
+  assert.equal(loot.damage, 10);
+  const E = load(); E.enter("instant", "E", 1, [pushups]);
+  assert.deepEqual(plain(E.state.active.checkins), [], "a 15-minute Gate never asks");
+});
+
+test("the screens are told why damage was cut: the day's share, a closed boss, a metric boss", () => {
+  const day = load(undefined, { level: 20, awards: [] });
+  day.state.dayDamage = { [new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10)]: {} };
+  day.enter("instant", "S", 1, [pushups]);
+  const first = day.logTrial(0, 90).loot;
+  assert.equal(first.damage, 18); assert.equal(first.damageWant, 120); assert.equal(first.damageWhy, "day");
+  assert.equal(day.damagePreview("instant", "E").why, "day", "before entering, the next Gate already says so");
+  const closed = load(undefined, { level: 1, awards: [] });
+  closed.state.defeated.push("raikan");
+  closed.enter("instant", "E", 1, [pushups]);
+  const c = closed.logTrial(0, 90).loot;
+  assert.equal(c.damage, 0); assert.equal(c.damageWhy, "closed"); assert.equal(c.nextBossLevel, 4);
+  const fresh = load(undefined, { level: 1, awards: [] });
+  assert.equal(fresh.damagePreview("instant", "E").why, null, "Raikan, fresh: the whole 15 lands");
+  assert.equal(fresh.damagePreview("instant", "E").dealt, 15);
+});
+
+test("damageNow shows what the active Gate has earned so far and what a clear would deal", () => {
+  const Gates = load();
+  Gates.enter("instant", "D", 1, [pushups]);
+  startedAgo(Gates, 7.5);
+  const d = Gates.damageNow();
+  assert.equal(d.sofar.dealt, 7);
+  assert.equal(d.ifCleared.dealt, 18, "a clear would be 25, cut to Raikan's 18 for the day");
+  assert.equal(d.ifCleared.why, "day");
 });

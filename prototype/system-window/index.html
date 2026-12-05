@@ -1555,6 +1555,8 @@ body.gatepage #pgBody .shop-row{border-top:1px solid rgba(255,160,178,.28)}
 #pgBody .bplace{font:600 18px/24px var(--display)}
 #pgBody .form b{font:600 13px/16px var(--display)}
 #pgBody .invite{letter-spacing:.14em}
+/* in a Gate: the boss damage waiting to land, a lighter piece at the end of the HP bar */
+.hp{position:relative}.hp .hp-wait{position:absolute;top:0;bottom:0;background:rgba(255,255,255,.55);border-radius:inherit;pointer-events:none}
 /* the reminder window's catch-up stepper */
 #body .rem-step{display:flex;align-items:center;justify-content:center;gap:18px;margin:.6em 0 .2em}
 #body .rem-b{all:unset;box-sizing:border-box;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid rgba(120,200,255,.45);color:#E4F5FF;font:500 26px/1 var(--sys);cursor:pointer}
@@ -5420,7 +5422,7 @@ function briefHtml(){
     return `<button class="rowbtn" data-swap="${i}">Swap · Rune Stone (${runes})</button>` + (G.swapAt === i
       ? `<div class="opts">${alts.map(s => `<span class="opt" data-pick="${esc(s.id)}" role="button" tabindex="0">${esc(s.name)}</span>`).join("") || `<span class="gd">No other Daily Quest can take this place.</span>`}</div>` : "");
   };
-  const dmg = Math.min(R.min * t.lootX * (focusOnly ? .5 : 1), Gates.woundCap(b) - (Gates.state.damage[b.id] || 0), Gates.dayLeft(b));
+  const DP = Gates.damagePreview(G.type, G.rank), dmg = DP.dealt;
   const open = Gates.bossOpen(), xp = Gates.GATE_XP * (Object.keys(Gates.RANKS).indexOf(G.rank) + 1);
   // A rank above your level is shown dimmed with the level it needs (docs/15 T06).
   const rankOpt = r => Gates.rankOpen(r) ? opt(G.rank === r, `data-rank="${r}"`, `${r} · ${Gates.RANKS[r].min}m`)
@@ -5429,14 +5431,13 @@ function briefHtml(){
   <div class="scroll">
    <div class="f"><div class="k">Rank · time box</div><div class="opts">${Object.keys(Gates.RANKS).map(rankOpt).join("")}</div></div>
    <div class="f"><div class="k">Trials</div>${plan.map((p, i) => `<span class="seal">${trialLine(p)}</span>${swapRow(p, i)}`).join("")}
-     ${focusOnly ? `<p class="gd r">Forge a counted quest to fight here at full strength.</p><p class="gd">“Still here?” every 20 minutes. A block you don't answer doesn't count.</p>` : `<p class="gd">Do them inside the time box. Boss damage follows what you finish.</p>`}</div>
+     <p class="gd">Finish them to clear the Gate and win its loot. The boss takes 1 damage for every minute you hold the Gate with your Drain apps sealed; clearing early counts the whole time box.</p>${R.min > 20 ? `<p class="gd">“Still here?” every 20 minutes: hold to answer. A block you don't answer adds no damage.</p>` : ""}</div>
    <div class="f"><div class="k">Sealed inside</div>${drainApps().map(app => `<span class="seal">${esc(app)} · ${esc(Gates.guardFor(app).minion)}</span>`).join("")}</div>
    <div class="f"><div class="k">Boss</div><div class="boss">${por(b, briefRgb())}<div class="gt"><div class="gn">${esc(b.name)}</div><div class="gd">${esc(b.represents)}</div>
      <div class="hp"><i style="width:${hp / b.hp * 100}%"></i></div><div class="gd">HP ${hp}/${b.hp} · ${open
-       ? `this Gate deals up to −${Math.max(0, dmg)}${b.fight === "metric" ? " · only its real metric can finish it" : ""}`
-       : `no boss is open at Level ${Gates.playerLevel()}, so this Gate deals no damage`}</div></div></div></div>
+       ? `held to the end, this Gate deals −${Math.max(0, dmg)}` : `this Gate deals no damage`}</div>${DP.why ? `<p class="gd r">${damageNote(DP, b, true)}</p>` : ""}</div></div></div>
    <div class="f"><div class="k">Loot on clear</div><p class="gd">Gold +${Math.round(R.min * .6 * t.lootX)} · ${manaLootLine(Gates.RANK_MANA[G.rank] * t.lootX)} · +${xp} XP · ${esc(b.drop)} when its HP reaches 0</p></div>
-   <div class="f"><div class="k">Exit</div><p class="gd">${t.retreat ? "Retreat any time (hold 3s). You keep the boss damage your trials earned and the Mana. You lose the clear loot."
+   <div class="f"><div class="k">Exit</div><p class="gd">${t.retreat ? "Retreat any time (hold 3s). You keep the boss damage for the minutes you held and the Mana your trials earned. You lose the clear loot."
       : '<span class="r">No retreat</span> until the timer ends. Calls, maps, banking and the Lantern stay open.'}</p></div>
    ${BROWSER_PREVIEW ? `<div class="f"><div class="k">Prototype speed</div><div class="opts">${opt(G.speed === 1, 'data-speed="1"', "Real time")}${opt(G.speed === 60, 'data-speed="60"', "Demo ×60")}</div></div>` : ""}
   </div>${comms("choi", "brief")}`;
@@ -5498,6 +5499,19 @@ function reportGate(){
   System.reportCheckin?.(ck && ck.status !== "none" ? String(Math.round(ck.at)) : "0");
 }
 
+/* Why a Gate's boss damage is less than the minutes held, in one plain sentence (the same words before, during and after a
+   Gate). D is Gates.damagePreview/damageNow/loot: { why, want, dealt, dayRoom } plus nextBossLevel on a loot. */
+function damageNote(D, b, before = false){
+  if (!D || !D.why) return "";
+  const pays = before ? " This Gate still pays its Mana, and gold and XP on a clear." : "";
+  if (D.why === "closed") { const nx = Gates.bossAhead();
+    return `No boss is open at Level ${Gates.playerLevel()}${nx ? `: ${esc(nx.name)} opens at Level ${nx.level}` : ""}.${pays}`; }
+  if (D.why === "day") return D.dayRoom > 0
+    ? `${esc(b.name)} can lose ${D.dayRoom} more HP today (a boss loses at most a quarter of its HP a day). More from 04:00.`
+    : `${esc(b.name)} has lost all it can today (a quarter of its HP a day). More damage from 04:00.${pays}`;
+  if (D.why === "metric") return `Focus can take ${esc(b.name)} only to half its HP. Only its real number can finish it.`;
+  return "";
+}
 function dungeonHtml(){
   const a = Gates.state.active; if (!a) return `<p class="center">[No active Gate.]</p>`;
   const b = Gates.cast(a.boss), hp = Gates.bossHp(b);
@@ -5506,9 +5520,10 @@ function dungeonHtml(){
    <div class="xpbar"><i id="dP" style="width:${Gates.elapsedMin() / a.min * 100}%"></i></div>
    <div id="dCk">${checkinHtml()}</div>
    <div class="boss" style="margin-top:.7em">${por(b, activeRgb())}<div class="gt"><div class="gn">${esc(b.name)}</div>
-     <div class="hp"><i id="dH" style="width:${hp / b.hp * 100}%"></i></div><div class="gd" id="dHt">HP ${hp}/${b.hp}</div></div></div>
+     <div class="hp"><i id="dH" style="width:${hp / b.hp * 100}%"></i><b id="dHw" class="hp-wait"></b></div><div class="gd" id="dHt">HP ${hp}/${b.hp}</div>
+     <div class="gd" id="dDm"></div><div class="gd r" id="dDn"></div></div></div>
    <div class="trials" style="margin-top:.6em">${a.trials.map((t, i) => trialRowHtml(t, i)).join("")}</div>
-   <p class="dim" style="font-size:.72em;margin-top:.3em">[The boss takes damage when you finish the Gate. Trials done: clear it.]</p>
+   <p class="dim" style="font-size:.72em;margin-top:.3em">[Every minute you hold the Gate hurts the boss; it lands when the Gate ends. Finish the trials to clear it.]</p>
    <div style="margin-top:.6em">${drainApps().map(app => `<span class="seal">✕ ${esc(app)}</span>`).join("")}</div>
    ${a.encounters ? `<p class="dim" style="font-size:.72em;margin-top:.4em">[Monsters turned back: ${a.encounters}]</p>` : ""}`;
 }
@@ -5577,6 +5592,11 @@ function bindDungeon(){
     $("dT").textContent = clock(Gates.remainingMs()); $("dP").style.width = (Gates.elapsedMin() / a.min * 100) + "%";
     if (lastHp !== null && hp < lastHp){ fx("count"); reportGate(); }
     lastHp = hp; $("dH").style.width = (hp / b.hp * 100) + "%"; $("dHt").textContent = `HP ${hp}/${b.hp}`;
+    // the damage waiting to land: a lighter piece at the end of the HP bar, and what a clear would deal
+    const DN = Gates.damageNow(), so = DN?.sofar.dealt || 0, ic = DN?.ifCleared.dealt || 0;
+    $("dHw").style.cssText = `left:${(Math.max(0, hp - so) / b.hp * 100).toFixed(2)}%;width:${(so / b.hp * 100).toFixed(2)}%`;
+    $("dDm").textContent = DN?.sofar.why === "closed" ? "" : `−${so} so far · −${ic} if you clear it · lands when the Gate ends`;
+    $("dDn").textContent = damageNote(DN?.ifCleared, b).replace(/&amp;/g, "&");
     const ck = Gates.checkinState(), key = ck ? `${ck.status}:${ck.due}:${ck.missed}` : "";
     if (key !== lastCk){ lastCk = key; rebuildCheckin(); }
     paintTrials();   // the clock fills the focus trial; the rest only change by a tap
@@ -5620,8 +5640,9 @@ function gclearHtml(){
       : `<p class="center">[${L.timedOut ? "The time ran out before every trial was done." : "You retreated from the Gate."}]</p>`) +
     `<div style="margin:.5em 0">${row("TIME", L.mins + " min")}${row("DAMAGE · " + esc(b.name.toUpperCase()), `<span class="g">−${L.damage}</span>`)}
       ${row("MANA", L.manaAsked > L.mana ? `<span class="g">+${L.mana}</span> of ${L.manaAsked} (today's extra Mana is full)` : `<span class="g">+${L.mana}</span>`)}${row("GOLD", L.gold ? `<span class="g">+${L.gold}</span>` : "0")}${L.xp ? row("XP", `<span class="g">+${L.xp}</span>`) : ""}${L.weapon ? row("WEAPON", esc(L.weapon)) : ""}</div>` +
+    (L.damageWhy ? `<p class="center dim">[${L.held != null ? `${L.held} minutes held: −${L.damageWant} earned. ` : ""}${damageNote({ why: L.damageWhy, dayRoom: 0 }, b)}]</p>` : "") +
     trials + dropsHtml(L) +
-    (L.cleared ? "" : `<p class="center dim">[Kept: the damage your trials earned, and the Mana. Lost: the clear loot.]</p>`) +
+    (L.cleared ? "" : `<p class="center dim">[Kept: the boss damage for the minutes you held, and the Mana. Lost: the clear loot.]</p>`) +
     (L.defeated ? `<p class="center g">[${esc(b.name)} has been defeated.]</p><p class="center">[Acquired: <em>${esc(L.drop)}</em>]</p>` : "") +
     (L.cleared ? comms("choi", "clear") : "");
 }
